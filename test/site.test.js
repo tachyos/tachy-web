@@ -64,6 +64,15 @@ test("四个组件均链接到已核验的 GitHub 公开镜像", async () => {
   }
 });
 
+test("社区页提供 tachy-web 镜像并标注生态仓暂不开源", async () => {
+  for (const url of ["/community.html", "/en/community.html"]) {
+    const response = await app.inject({ method: "GET", url });
+    assert.equal(response.statusCode, 200, url);
+    assert.match(response.body, /https:\/\/github\.com\/tachyos\/tachy-web/);
+    assert.match(response.body, /暂不开源|Not currently open source/);
+  }
+});
+
 test("首页恢复吉祥物并移除组件版本标签", async () => {
   const response = await app.inject({ method: "GET", url: "/" });
   assert.equal(response.statusCode, 200);
