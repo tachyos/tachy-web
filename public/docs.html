@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文档中心 — TachyOS</title>
+  <meta name="description" content="TachyOS 文档中心：阅读路线、各仓文档索引与生态术语表（中英对照）。">
+  <meta property="og:title" content="文档中心 — TachyOS">
+  <meta property="og:description" content="阅读路线、文档索引与术语表。">
+  <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/docs.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/docs.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/docs.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="container inner">
+      <a class="brand" href="index.html">
+        <img src="assets/img/favicon.svg" alt="TachyOS 标志">
+        <span class="wordmark">Tachy<b>OS</b></span>
+      </a>
+      <button class="nav-toggle" aria-label="打开菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html">首页</a></li>
+        <li><a href="vision.html">愿景</a></li>
+        <li><a href="ecosystem.html">生态</a></li>
+        <li><a href="docs.html" aria-current="page">文档</a></li>
+        <li><a href="roadmap.html">路线图</a></li>
+        <li><a href="community.html">社区</a></li>
+        <li><a href="brand.html">品牌</a></li>
+        <li><a class="lang-switch" href="en/docs.html" hreflang="en" lang="en">EN</a></li>      </ul>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">Docs</span>
+      <h1>文档中心</h1>
+      <p class="lede">TachyOS 生态以设计文档为权威口径。本页给出推荐阅读路线、各仓文档索引与统一术语表——
+      先读架构，再读专题，最后运行参考实现。</p>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="section" id="inference-ecosystem-paper">
+      <div class="container">
+        <div class="section-head"><span class="kicker">Featured Technical Paper</span><h2>推理生态的整体架构</h2><p>本篇技术宣言围绕开放数据层，阐述推理系统的数据状态、执行边界与验证方法，呈现 Token 工厂和 Agent 工厂共享的系统语义。</p></div>
+        <article class="reference-card">
+          <div class="reference-mark">论文</div>
+          <div><h3>Tachy 生态的推理操作系统：以开放数据层连接 Token 工厂与 Agent 工厂</h3><p>生态技术论文与架构宣言 · v0.1.1 · 2026-12-18 · 完整正文、公式、表格与参考文献</p><p>核心命题：推理系统的第一等对象是带有身份、版本、布局、租约和完成证据的数据状态。控制面在阶段边界编译计划，热路径只消费已验证的结果。</p></div>
+          <a class="ref-link paper-link" href="papers/tachy-inference-ecosystem.html" aria-label="阅读《Tachy 生态的推理操作系统》全文">阅读全文 →</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- 阅读路线 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Reading Path</span>
+          <h2>推荐阅读路线</h2>
+        </div>
+        <div class="grid cols-4">
+          <div class="card">
+            <h3>① 全景</h3>
+            <p>各仓 <code>README.md</code>：定位、核心原则、状态与更改记录。约 30 分钟建立心智地图。</p>
+          </div>
+          <div class="card">
+            <h3>② 架构</h3>
+            <p>各仓 <code>docs/ARCHITECTURE.md</code>：对象模型、状态机、权威边界与不变量。</p>
+          </div>
+          <div class="card">
+            <h3>③ 专题</h3>
+            <p>SCHEDULING（调度控制律）· SECURITY（威胁模型）· CONTROL_API（监督合同）·
+            FRAMEWORK_RELATIONSHIP（框架适配）。</p>
+          </div>
+          <div class="card">
+            <h3>④ 动手</h3>
+            <p><code>docs/LOCAL_DEVELOPMENT.md</code> + <code>cargo test --workspace --locked</code>，
+            阅读参考实现的确定性测试。</p>
+          </div>
+        </div>
+        <div class="note" style="margin-top:22px">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.5"/></svg>
+          <div>跨仓阅读建议从 <a href="warp-runtime.html">Warp</a> 的对象模型开始（最具体），
+          到 <a href="loom-orchestrator.html">Loom</a> 的调度控制律（最抽象）。
+          FRONTIER_REVIEW 系列文档解释了与 Dynamo、Ray、Kueue、Temporal、Firecracker 等前沿项目的对照与取舍。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 生态关系：全站集中说明，避免各组件页反复比较 -->
+    <section class="section soft" id="ecosystem-relationships">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Ecosystem Relationships</span>
+          <h2>与既有基础设施的关系：补充语义，渐进采用</h2>
+          <p>TachyOS 处理的是长期运行、状态恢复、执行授权与推理证据等特定领域问题。它不预设一次性替换既有环境，也不要求所有基础设施同时改变。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>既有层次</th><th>继续承担的工作</th><th>TachyOS 增加的语义</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Docker / OCI 制品与容器工具</strong></td><td>进程隔离、镜像打包、制品分发与基础运行环境；OCI 镜像可以作为一种 ArtifactRef 的具体承载格式。</td><td>执行封体在制品之外补充 Run 身份、状态引用、资源租约、安全合同与恢复策略。Warp 关注这些对象如何形成受控 Activation，而非另造镜像格式。</td></tr>
+              <tr><td><strong>Kubernetes 与通用集群控制面</strong></td><td>通用工作负载、节点与服务管理，以及既有组织的运维体系。它们可以承载底层节点、辅助服务或过渡环境。</td><td>Loom 面向 InferenceRun / AgentRun 维护 Continuation、RunEpoch、ExecutionQuantum 与有效产出等专门事实。二者可以分层协作，TachyOS 的采用不以替换通用控制面为前提。</td></tr>
+              <tr><td><strong>推理引擎与模型运行时</strong></td><td>设备 kernel、连续批处理、分页状态、并行执行与硬件优化。</td><td>TachyInfer 把模型计算、状态更新、后端变体和恢复条件编译成可验证计划，通过 Provider 使用这些引擎能力；推理引擎仍是具体设备执行的权威。</td></tr>
+              <tr><td><strong>Tachy 数据层与其他数据系统</strong></td><td>数据存储、布局、传输、保留和正确性。符合合同的数据系统均可作为后端。</td><td>上层只提交 DataDemand、消费 DataObjectRef / DataLease 并验证 Completion，不复制数据身份，也不在执行层重建传输机制。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note" style="margin-top:22px">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+          <div>判断边界时以“谁拥有这类事实的最终写权威”为准，而不是以产品类别或名词相似度为准。各仓 <code>FRONTIER_REVIEW.md</code> 提供更细的研究对照，本站其余页面不再重复展开。当前“开放标准”是内部目标规范，其事实性仍需独立实现、跨框架测试与真实采用共同证明，不代表已经获得行业采用。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 文档索引 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Index</span>
+          <h2>文档总索引</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>仓库</th><th>文档</th><th>主题</th></tr></thead>
+            <tbody>
+              <tr><td rowspan="6"><code>loom-orchestrator</code></td>
+                  <td><code>ARCHITECTURE.md</code> v0.9</td><td>控制面分层、生命周期与权威、决策接口、价值函数</td></tr>
+              <tr><td><code>SCHEDULING.md</code> v0.3</td><td>调度控制律、硬约束过滤、候选动作、公平与背压</td></tr>
+              <tr><td><code>WEB_CONSOLE.md</code> v0.4</td><td>Web 控制台与模型控制接口设计</td></tr>
+              <tr><td><code>VALIDATION.md</code> v0.7</td><td>验证计划 A0–A5 与必过正确性门</td></tr>
+              <tr><td><code>FRONTIER_REVIEW.md</code> v0.4</td><td>外部前沿对照与差异化判断</td></tr>
+              <tr><td><code>LOCAL_DEVELOPMENT.md</code></td><td>本机构建测试与 M1 流程</td></tr>
+              <tr><td rowspan="5"><code>warp-runtime</code></td>
+                  <td><code>ARCHITECTURE.md</code> v0.10</td><td>对象模型、Activation 状态机、Provider 接口、隔离模型</td></tr>
+              <tr><td><code>SECURITY.md</code> v0.4</td><td>威胁模型、安全不变量、供应链与审计</td></tr>
+              <tr><td><code>FRONTIER_REVIEW.md</code> v0.4</td><td>与 Dynamo / Ray / Firecracker / MCP 等的对照</td></tr>
+              <tr><td><code>VALIDATION.md</code> v0.7</td><td>验证计划 A–F 六道门</td></tr>
+              <tr><td><code>LOCAL_DEVELOPMENT.md</code></td><td>本机构建测试与 M1 示例</td></tr>
+              <tr><td rowspan="4"><code>tachy-infer</code></td>
+                  <td><code>ARCHITECTURE.md</code> v0.2</td><td>编译、适配、验证与回退架构</td></tr>
+              <tr><td><code>FRAMEWORK_RELATIONSHIP.md</code> v0.1</td><td>推理框架关系与接入协议</td></tr>
+              <tr><td><code>CONTRACTS_REFERENCE.md</code> v0.1</td><td>Rust 合同 crate 自述</td></tr>
+              <tr><td><code>DEV_PLAN.md</code> v0.1</td><td>I0–I8 开发计划与 Provider 共同门</td></tr>
+              <tr><td rowspan="5"><code>tachy-console</code></td>
+                  <td><code>CORE_PRINCIPLES.md</code> / <code>ARCHITECTURE.md</code></td><td>核心原则闸门 · 七组件边界与监督状态机</td></tr>
+              <tr><td><code>CONTROL_API.md</code></td><td>Query / Command / Model Control API 合同</td></tr>
+              <tr><td><code>PROMPT_POLICY.md</code> / <code>SECURITY.md</code></td><td>提示词策略 · 身份授权与威胁防护</td></tr>
+              <tr><td><code>MODEL_DEPLOYMENT_AND_PLAN_WORKBENCH.md</code></td><td>模型部署与制品供应链</td></tr>
+              <tr><td><code>VALIDATION.md</code> / <code>DEV_PLAN.md</code> / <code>REVIEW_MATRIX.md</code></td><td>C0–C6 验证 · C0–C7 开发 · 跨仓审阅记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 术语表 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Glossary</span>
+          <h2>术语表（中英对照）</h2>
+          <p>生态统一命名口径：Tachy = 跃迁，Warp = 曲率，Loom = 织机。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>术语</th><th>中文</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><code>Tachy</code></td><td>跃迁</td><td>生态前缀，取超光速粒子之意：数据与执行在集群中跃迁</td></tr>
+              <tr><td><code>TachyOS</code></td><td>—</td><td>规划中的 AI 原生执行与编排体系，连接长期运行、数据状态、资源租约与可验证事实</td></tr>
+              <tr><td><code>Loom</code></td><td>织机</td><td>调度与编排层：把运行、资源、状态、数据路径与质量目标织成可恢复的执行线</td></tr>
+              <tr><td><code>Warp</code></td><td>曲率</td><td>执行层意象：曲率驱动局部时空，执行封体携带状态跨越节点与资源域</td></tr>
+              <tr><td><code>Warp Bubble</code> / <code>ExecutionEnvelope</code></td><td>曲率泡 / 执行封体</td><td>一次隔离执行空间；不等于容器镜像</td></tr>
+              <tr><td><code>Warp Profile</code> / <code>RuntimeProfile</code></td><td>曲率配置</td><td>不可变的 Provider / 制品 / 能力 / 安全组合，绑定固定修订</td></tr>
+              <tr><td><code>Warp Capsule</code> / <code>Continuation</code></td><td>曲率封装 / 续体</td><td>可迁移的恢复位置与状态引用</td></tr>
+              <tr><td><code>Warp Factor</code></td><td>曲率因子</td><td>候选动作相对基线的收益估计（带纪元 / 置信度 / 有效期）</td></tr>
+              <tr><td><code>Factory</code></td><td>工厂</td><td>管理面：制品、Profile、租户、容量与治理</td></tr>
+              <tr><td><code>CapacityCell</code></td><td>容量单元</td><td>故障域、调度局部性与资源核算边界</td></tr>
+              <tr><td><code>Run</code></td><td>运行</td><td>长期逻辑工作（InferenceRun / AgentRun），区别于短命进程</td></tr>
+              <tr><td><code>RuntimeActivation</code></td><td>运行激活</td><td>一次 Provider 执行实例，11 态生命周期</td></tr>
+              <tr><td><code>ExecutionQuantum</code></td><td>执行片</td><td>有界活跃资源租约；一个纪元内最多一个权威 Quantum</td></tr>
+              <tr><td><code>run_epoch</code> / fencing</td><td>运行纪元 / 栅栏</td><td>权威切换递增纪元，旧纪元写入全部拒绝</td></tr>
+              <tr><td><code>goodput</code></td><td>有效产出</td><td>质量 × SLO 达标的产出；生态的价值口径</td></tr>
+              <tr><td><code>InferenceRun / AgentRun</code></td><td>推理运行 / 智能体运行</td><td>Token 工厂与 Agent 工厂的两类 Run</td></tr>
+              <tr><td><code>InferPlan / StateContract / BackendVariant</code></td><td>推理计划 / 状态合同 / 后端变体</td><td>TachyInfer 的核心推理合同</td></tr>
+              <tr><td><code>ProofStatus</code></td><td>证明状态</td><td>Proven / Conservative / Generic / ReplayOnly 四级</td></tr>
+              <tr><td><code>ControlProposal / ApprovalDecision</code></td><td>控制提议 / 审批决定</td><td>Console 的提议—审批状态机对象</td></tr>
+              <tr><td><code>DataObjectRef / DataDemand / DataLease</code></td><td>数据对象引用 / 数据需求 / 数据租约</td><td>Tachy 数据层概念合同</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <img src="assets/img/favicon.svg" alt="">
+            <span>TachyOS</span>
+          </div>
+          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+        </div>
+        <div>
+          <h4>生态组件</h4>
+          <ul>
+            <li><a href="loom-orchestrator.html">Loom Orchestrator</a></li>
+            <li><a href="warp-runtime.html">Warp Runtime</a></li>
+            <li><a href="tachy-infer.html">TachyInfer</a></li>
+            <li><a href="tachy-console.html">Tachy Console</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>资源</h4>
+          <ul>
+            <li><a href="docs.html">文档中心</a></li>
+            <li><a href="roadmap.html">路线图</a></li>
+            <li><a href="brand.html">品牌资源</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>社区</h4>
+          <ul>
+            <li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="community.html">参与贡献</a></li>
+            <li><a href="vision.html">愿景</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-motto">
+        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

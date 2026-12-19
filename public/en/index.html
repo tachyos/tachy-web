@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TachyOS — Recoverable execution for long-running AI</title>
+  <meta name="description" content="TachyOS is an AI-native execution and orchestration substrate for token factories and agent factories, connecting long-running work, state, resource leases, and data through versioned contracts.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="TachyOS — AI-native execution and orchestration"><meta property="og:description" content="Long-running work, state migration, and resource coordination expressed as verifiable system semantics."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/index.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/index.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+  <nav class="site-nav" aria-label="Main navigation"><div class="container inner">
+    <a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <ul class="nav-links" id="nav-links"><li><a href="index.html" aria-current="page">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../index.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul>
+  </div></nav>
+
+  <header class="hero"><div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="hero-eyebrow"><span class="dot"></span>Tachy ecosystem · execution &amp; orchestration</span>
+      <h1>Recoverable execution<br>for <span class="accent">long-running AI</span></h1>
+      <p class="lede">TachyOS describes long-running work, state migration, resource leases, and data requirements in one set of versioned contracts. Every execution in a token factory or agent factory has an explicit identity, boundary, and recovery path.</p>
+      <p class="en-sub">An AI-native execution and orchestration substrate for long-running intelligence.</p>
+      <div class="hero-actions"><a class="btn btn-primary" href="vision.html">Read the design philosophy <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="ecosystem.html">Explore the components</a></div>
+      <div class="hero-facts"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Security and performance as joint constraints</span><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg>Rust · Apache-2.0</span><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Design baseline · local reference implementations</span></div>
+    </div>
+    <figure class="hero-mascot"><img src="../assets/img/hero-mascot.webp?v=20261219" srcset="../assets/img/hero-mascot-800.webp 800w, ../assets/img/hero-mascot.webp?v=20261219 1600w" sizes="(max-width: 860px) calc(100vw - 40px), 45vw" alt="Tachy Ship, the teal TachyOS mascot" width="1600" height="1200"></figure>
+  </div>
+  <div class="hero-strip"><div class="container"><div class="strip-item"><small>01 / IDENTITY</small><b>A Run outlives its processes</b></div><div class="strip-item"><small>02 / STATE</small><b>State has logical coordinates</b></div><div class="strip-item"><small>03 / AUTHORITY</small><b>Epochs and leases bound authority</b></div><div class="strip-item"><small>04 / EVIDENCE</small><b>Results carry verifiable facts</b></div></div></div>
+  </header>
+
+  <main>
+    <section class="section"><div class="container">
+      <div class="section-head"><span class="kicker">Design Premises</span><h2>From process management to data state and running facts</h2><p>The first-class object of an inference system is data state carrying identity, version, layout, lease, and completion evidence. It flows through a logical Run that waits, migrates, resumes, and continuously produces state; TachyOS builds its semantics around that combined chain.</p></div>
+      <div class="grid cols-3">
+        <article class="card"><span class="card-index">01 / CONTINUITY</span><h3>Data state and Runs have continuity</h3><p>DataObjectRef preserves portable data identity, a Run preserves logical identity across activations and nodes, and a Continuation records a recovery position. Execution resources can be released while external events are pending, then resumed from an explicit safe point.</p></article>
+        <article class="card"><span class="card-index">02 / AUTHORITY</span><h3>Facts have authority boundaries</h3><p>Scheduling, execution, data, and supervision own different facts. RunEpoch and fencing reject late writes from obsolete authorities, preventing migration and takeover from creating conflicting realities.</p></article>
+        <article class="card"><span class="card-index">03 / EVIDENCE</span><h3>Optimization requires evidence</h3><p>Capability, layout, permission, and state feasibility come before comparisons of goodput and cost. Unproven optimizations retain a Replay path; capability claims never substitute for validation evidence.</p></article>
+      </div>
+    </div></section>
+
+    <section class="section dark"><div class="container">
+      <div class="section-head"><span class="kicker">System Model</span><h2>Responsibilities along the running-fact chain</h2><p>Components exchange versioned objects instead of sharing implicit state. TachyInfer covers plans and evidence, while the Tachy data layer provides common data identity and lease semantics.</p></div>
+      <div class="arch" data-theme="dark">
+        <div class="arch-layer"><div class="tag"><span class="num">C</span>Tachy Console</div><div class="desc"><b>Supervision and accountability</b> · Query projections, plan drafts, policy approval, and append-only audit, outside the authorized execution path</div></div>
+        <div class="arch-arrow">PlanDraft · ControlCommand · ApprovalDecision</div>
+        <div class="arch-layer"><div class="tag"><span class="num">L</span>Loom Orchestrator</div><div class="desc"><b>Orchestration and commitment</b> · Maintains Run and Cell facts, filters feasible candidates, and commits ExecutionQuantum</div></div>
+        <div class="arch-arrow">RuntimeActivation · RunEpoch · FencingToken</div>
+        <div class="arch-layer"><div class="tag"><span class="num">W</span>Warp Runtime</div><div class="desc"><b>Execution and isolation</b> · Validates grants, establishes execution envelopes, manages Provider lifecycles, and settles resources</div></div>
+        <div class="arch-arrow">InferPlan · StateContract · BackendVariant · Completion</div>
+        <div class="arch-layer"><div class="tag"><span class="num">I</span>TachyInfer</div><div class="desc"><b>Inference semantics and evidence</b> · Compiles incremental plans, describes state updates and recovery sets, and records backend proof status</div></div>
+        <div class="arch-arrow">DataObjectRef · DataDemand · DataLease</div>
+        <div class="arch-layer"><div class="tag"><span class="num">D</span>Tachy data layer</div><div class="desc"><b>Data identity and supply</b> · Unifies files, KV, vectors, and memory objects while retaining final authority over data correctness</div></div>
+      </div>
+    </div></section>
+
+    <section class="section"><div class="container">
+      <div class="section-head"><span class="kicker">Open Components</span><h2>Four fundamental problems we address</h2><p>The components share conceptual contracts and validation discipline without implicit control channels. The ecosystem page details responsibilities, inputs, outputs, and current maturity.</p></div>
+      <div class="grid cols-2">
+        <article class="card repo-card"><div class="repo-name"><h3>loom-orchestrator</h3></div><span class="zh">When, where, and with what resource commitment should a Run continue?</span><p>Admission, fairness, state location, and recovery cost enter one decision process that produces replayable scheduling facts.</p><div class="repo-links"><a class="more" href="loom-orchestrator.html">Explore the orchestration model →</a><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">GitHub ↗</a></div></article>
+        <article class="card repo-card"><div class="repo-name"><h3>warp-runtime</h3></div><span class="zh">How does a logical grant become controlled execution on a node?</span><p>Execution envelopes, the Activation state machine, and fencing checks govern isolation, state binding, suspension, and settlement.</p><div class="repo-links"><a class="more" href="warp-runtime.html">Explore the execution model →</a><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">GitHub ↗</a></div></article>
+        <article class="card repo-card"><div class="repo-name"><h3>tachy-infer</h3></div><span class="zh">How do model semantics become a verifiable incremental inference plan?</span><p>Computation, state, and backend variants are described with explicit evidence levels and Replay conditions before a concrete environment executes them.</p><div class="repo-links"><a class="more" href="tachy-infer.html">Explore inference contracts →</a><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></div></article>
+        <article class="card repo-card"><div class="repo-name"><h3>tachy-console</h3></div><span class="zh">How can an automated system preserve clear human accountability?</span><p>Observation is separated from mutation. Proposals pass identity, version, policy, and approval constraints and leave a complete audit trail.</p><div class="repo-links"><a class="more" href="tachy-console.html">Explore the supervision model →</a><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">GitHub ↗</a></div></article>
+      </div>
+    </div></section>
+
+    <section class="section soft"><div class="container"><div class="grid cols-2" style="align-items:start">
+      <div><div class="section-head" style="margin-bottom:24px"><span class="kicker">Honest Status</span><h2>Design goals and implementation facts are stated separately</h2></div><div class="note"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>All four component repositories currently provide <strong>design baselines and single-process deterministic reference implementations</strong>. Distributed consensus, real GPU scheduling, production sandboxes, and real inference-framework integration remain on the validation roadmap. No performance multipliers are published before reproducible baselines exist.</div></div></div>
+      <div><div class="section-head" style="margin-bottom:24px"><span class="kicker">Start Reading</span><h2>Start with system problems, not terminology</h2></div><div class="card"><p>Read the <a href="vision.html">design philosophy</a> for continuity, authority, contracts, and evidence; visit the <a href="ecosystem.html">ecosystem page</a> for component boundaries; then follow the <a href="docs.html">documentation path</a> through state machines, scheduling control laws, and threat models.</p><a class="more" href="docs.html">Open the reading path →</a></div></div>
+    </div></div></section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">AI-native execution and orchestration<br>for token factories and agent factories.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Data security and performance are joint system constraints.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  <script src="../assets/js/main.js"></script>
+</body></html>

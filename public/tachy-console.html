@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tachy Console — TachyOS 生态</title>
+  <meta name="description" content="人机协同管理、监督与控制台：Query/Command API、策略审批状态机、双人审批与追加式审计。模型只能提议，人类保留批准权。v0.4 设计 + 零依赖骨架。">
+  <meta property="og:title" content="Tachy Console — TachyOS 生态">
+  <meta property="og:description" content="人机协同管理、监督与控制台。">
+  <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/tachy-console.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/tachy-console.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/tachy-console.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="container inner">
+      <a class="brand" href="index.html">
+        <img src="assets/img/favicon.svg" alt="TachyOS 标志">
+        <span class="wordmark">Tachy<b>OS</b></span>
+      </a>
+      <button class="nav-toggle" aria-label="打开菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html">首页</a></li>
+        <li><a href="vision.html">愿景</a></li>
+        <li><a href="ecosystem.html">生态</a></li>
+        <li><a href="docs.html">文档</a></li>
+        <li><a href="roadmap.html">路线图</a></li>
+        <li><a href="community.html">社区</a></li>
+        <li><a href="brand.html">品牌</a></li>
+        <li><a class="lang-switch" href="en/tachy-console.html" hreflang="en" lang="en">EN</a></li>      </ul>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">Ecosystem · 监督面</span>
+      <h1>Tachy Console</h1>
+      <p class="lede">AI 工厂的人机协同管理、监督和控制台。为人工用户提供简洁的运行管理界面，
+      为大模型提供受限的只读与提议工具——所有改变运行事实的动作，交给 Loom 的策略、租约、版本与 fencing 边界。</p>
+      <div class="badge-row">
+        <span class="badge">Rust · Apache-2.0</span>
+        <span class="badge gray">模型提议 · 人类审批</span>
+        <a class="badge" href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">github.com/tachyos/tachy-console ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- 定位 -->
+    <section class="section">
+      <div class="container">
+        <blockquote class="principle">
+          "控制台故障、模型 Worker 故障和观测故障，不能阻塞已经授权的 Run。"
+          <small>—— 热路径旁路化原则</small>
+        </blockquote>
+        <p style="margin-top:22px;max-width:46em">
+          Console 是 <a href="loom-orchestrator.html">Loom Orchestrator</a> 的控制与监督面。
+          它不直接连接执行 Provider、设备、节点 Shell 或数据存储——
+          只读取事件异步投影的物化读模型，命令一律异步、幂等、版本化、可过期、可撤销、可审计。</p>
+      </div>
+    </section>
+
+    <!-- 两条 API 路径 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">APIs</span>
+          <h2>查询与变更 API</h2>
+        </div>
+        <div class="grid cols-2">
+          <div class="card">
+            <h3>Query API · 只读</h3>
+            <p>读取由 RunEvent、Activation、Completion、UsageRecord 等事件异步投影生成的物化读模型，
+            不进入热路径。响应携带 <code>as_of_version</code>、<code>as_of_time</code> 与 <code>freshness</code>，
+            明示读的是哪个版本的投影。</p>
+          </div>
+          <div class="card">
+            <h3>Command API · 受控变更</h3>
+            <p><code>ControlCommand</code> 走完整链路：提出 → 身份 / 范围检查 → 目标版本检查 →
+            硬约束 / 策略检查 → 风险分级 → 人工审批或确定性自动批准 → Loom 命令 →
+            Warp 执行授权 → 结果验证与审计。对象用 <code>expected_version</code> +
+            <code>idempotency_key</code> + <code>expires_at</code> 防陈旧、重复与过期。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 监督状态机 -->
+    <section class="section dark">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Supervision</span>
+          <h2>策略审批状态机</h2>
+          <p>Proposed → ContextChecked → PolicyChecked → AwaitingHuman → Approved → Executing → Executed → Verified，
+          分支 Rejected / Expired / Revoked / Uncertain。已在本机策略参考实现（console-policy crate）中落地并通过测试。</p>
+        </div>
+        <div class="grid cols-3">
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">主体三类</h3>
+            <p style="color:#9DB4BC">Human / ModelAgent / Service 严格隔离；模型代理不能继承人工用户的全部权限，
+            也不能批准自己提出的提议。</p>
+          </div>
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">风险分级</h3>
+            <p style="color:#9DB4BC">Low / Medium / High / Critical。低风险可确定性自动批准；
+            跨租户、权限、网络出口与不可逆副作用须人工或双人审批。</p>
+          </div>
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">双人审批</h3>
+            <p style="color:#9DB4BC">High / Critical 强制绑定两名不同人类主体；
+            模型主体、服务主体与提议人本人不能充当复核者。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模型部署工作台 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Plan Workbench</span>
+          <h2>模型部署：计划草案，不是即席执行</h2>
+          <p>人工和模型都只能提交 <code>PlanDraft</code>；确定性 Planner 生成不可变的
+          <code>DeploymentPlan</code>——模型输出不能直接成为部署计划。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>对象</th><th>职责</th></tr></thead>
+            <tbody>
+              <tr><td><code>ModelArtifactManifest</code></td><td>权重分片、Tokenizer、签名、摘要、许可证、SBOM 与来源；下载由受控 Artifact Service 执行（白名单来源）</td></tr>
+              <tr><td><code>DeploymentPlan</code></td><td>不可变部署计划：stage 只验证入隔离缓存，activate 才接业务流量；支持 dry-run / approve / rollback</td></tr>
+              <tr><td><code>EvidenceBundle</code></td><td>部署证据：金丝雀激活、健康检查、正确性与性能测试的验证材料</td></tr>
+              <tr><td>审计链 <code>AuditEvent</code></td><td>事件只追加不覆盖，更正产生新事件（correction_of）；关联 trace / command / proposal / run / epoch 与策略版本</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 成熟度 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Status</span>
+          <h2>当前能力边界</h2>
+          <p>仓库自我定位：<b>v0.4 设计与 Rust 服务骨架</b>——三个 crate 零第三方依赖
+          （console-contracts / console-policy / console-api）。</p>
+        </div>
+        <div class="split">
+          <div class="col done">
+            <h3>✓ 已实现</h3>
+            <ul>
+              <li>设计文档全套 10 篇与版本记录（v0.1 → v0.4）</li>
+              <li>本机策略参考状态机：模型提议 → 人工审批 → 双人审批 → 主体隔离 → 执行后验证（console-policy，6 个单元测试）</li>
+              <li>5 个版本化 JSON Schema + 3 个示例</li>
+              <li>默认提示词 3 份（均以核心原则提醒开头，离线脚本强制校验）</li>
+              <li>Web UI 视觉 / 交互基线与页面顺序设计（Fleet → Library → Plan Studio → Deployment → Run → Review → Timeline）</li>
+              <li>PlanDraft / DeploymentPlan、确定性规划器、静态 UI 与离线检查；不代表生产 Web API 已完成</li>
+            </ul>
+          </div>
+          <div class="col todo">
+            <h3>○ 规划中</h3>
+            <ul>
+              <li>Console API 生产服务与 Web UI</li>
+              <li>策略存储与身份联邦、模型 Worker、事件投影</li>
+              <li>多租户部署与真实 Loom / Warp / 数据层集成</li>
+              <li>Artifact Service、生产身份与策略存储、真实 M6 / Spark Provider</li>
+              <li>开发计划 C0–C7：合同 → 规划器 → Artifact Service → M6 / Spark Provider → 文本优先 UI → 联合流程 → 双模型案例</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 文档 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Docs</span>
+          <h2>文档与资源</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>文件</th><th>主题</th></tr></thead>
+            <tbody>
+              <tr><td><code>docs/CORE_PRINCIPLES.md</code></td><td>数据安全闸门、性能闸门、决策顺序</td></tr>
+              <tr><td><code>docs/ARCHITECTURE.md</code></td><td>七组件职责与禁止权限、两条 API 路径、监督状态机、故障回退表</td></tr>
+              <tr><td><code>docs/CONTROL_API.md</code></td><td>Query / Command / Model Control API 合同、审批规则、REST 端点与事件清单</td></tr>
+              <tr><td><code>docs/PROMPT_POLICY.md</code></td><td>提示词组装顺序、模型输入 / 输出规则、提示注入防护</td></tr>
+              <tr><td><code>docs/SECURITY.md</code></td><td>身份、授权九要素、双人审批、模型威胁防护、制品供应链</td></tr>
+              <tr><td><code>docs/PERFORMANCE.md</code></td><td>读路径 / 命令路径 / 模型 Worker 性能边界与旁路化对照实验</td></tr>
+              <tr><td><code>docs/MODEL_DEPLOYMENT_AND_PLAN_WORKBENCH.md</code></td><td>模型部署、制品供应链与文本优先编排工作台</td></tr>
+              <tr><td><code>docs/VALIDATION.md</code> / <code>docs/DEV_PLAN.md</code></td><td>C0–C6 验证路线 · C0–C7 开发阶段与出口条件</td></tr>
+              <tr><td><code>docs/REVIEW_MATRIX.md</code></td><td>对 Loom / Warp / 跨仓文档的审阅与 13 条查缺补漏记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:18px;font-size:14.5px;color:var(--ink-soft)">
+          相关组件：<a href="loom-orchestrator.html">Loom Orchestrator</a>（命令权威）·
+          <a href="warp-runtime.html">Warp Runtime</a>（只读其事实）·
+          <a href="tachy-infer.html">TachyInfer</a>（部署审批页须展示其合同与证据）</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <img src="assets/img/favicon.svg" alt="">
+            <span>TachyOS</span>
+          </div>
+          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+        </div>
+        <div>
+          <h4>生态组件</h4>
+          <ul>
+            <li><a href="loom-orchestrator.html">Loom Orchestrator</a></li>
+            <li><a href="warp-runtime.html">Warp Runtime</a></li>
+            <li><a href="tachy-infer.html">TachyInfer</a></li>
+            <li><a href="tachy-console.html">Tachy Console</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>资源</h4>
+          <ul>
+            <li><a href="docs.html">文档中心</a></li>
+            <li><a href="roadmap.html">路线图</a></li>
+            <li><a href="brand.html">品牌资源</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>社区</h4>
+          <ul>
+            <li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="community.html">参与贡献</a></li>
+            <li><a href="vision.html">愿景</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-motto">
+        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

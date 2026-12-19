@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>社区 — TachyOS</title>
+  <meta name="description" content="参与 TachyOS 开源社区：仓库地址、贡献方式与协作原则。设计先行、证据优先、诚实标注成熟度。">
+  <meta property="og:title" content="社区 — TachyOS">
+  <meta property="og:description" content="参与 TachyOS 开源社区：仓库地址、贡献方式与协作原则。">
+  <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/community.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/community.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/community.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="container inner">
+      <a class="brand" href="index.html">
+        <img src="assets/img/favicon.svg" alt="TachyOS 标志">
+        <span class="wordmark">Tachy<b>OS</b></span>
+      </a>
+      <button class="nav-toggle" aria-label="打开菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html">首页</a></li>
+        <li><a href="vision.html">愿景</a></li>
+        <li><a href="ecosystem.html">生态</a></li>
+        <li><a href="docs.html">文档</a></li>
+        <li><a href="roadmap.html">路线图</a></li>
+        <li><a href="community.html" aria-current="page">社区</a></li>
+        <li><a href="brand.html">品牌</a></li>
+        <li><a class="lang-switch" href="en/community.html" hreflang="en" lang="en">EN</a></li>      </ul>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">Community</span>
+      <h1>参与 TachyOS</h1>
+      <p class="lede">TachyOS 生态当前以设计文档与本机参考实现为主，正是参与讨论、
+      影响架构决策的最好时机。欢迎从提出问题开始。</p>
+      <div class="badge-row">
+        <span class="badge">设计先行</span>
+        <span class="badge">证据优先</span>
+        <span class="badge">Apache-2.0</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- 仓库 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Repositories</span>
+          <h2>代码仓库</h2>
+          <p>全部仓库采用 Apache-2.0 许可。四个组件仓库已提供 GitHub 公开镜像，其余仓库的公开入口仍在整理。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>仓库</th><th>定位</th><th>公开入口</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>tachy-ecosystem</code></td>
+                <td>生态总纲：栈清单、机器环境与跨仓协作规范</td>
+                <td>GitHub（迁移中）</td>
+              </tr>
+              <tr>
+                <td><code>loom-orchestrator</code></td>
+                <td>AI 工厂任务调度与编排器</td>
+                <td><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">github.com/tachyos/loom-orchestrator</a></td>
+              </tr>
+              <tr>
+                <td><code>warp-runtime</code></td>
+                <td>AI 原生执行容器与节点运行时</td>
+                <td><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">github.com/tachyos/warp-runtime</a></td>
+              </tr>
+              <tr>
+                <td><code>tachy-infer</code></td>
+                <td>推理合同、计划编译与框架适配层</td>
+                <td><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">github.com/tachyos/tachy-infer</a></td>
+              </tr>
+              <tr>
+                <td><code>tachy-console</code></td>
+                <td>人机协同管理、监督与控制台</td>
+                <td><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">github.com/tachyos/tachy-console</a></td>
+              </tr>
+              <tr>
+                <td><code>tachy-web</code></td>
+                <td>本站源码（tachyos.tech）</td>
+                <td>GitHub（迁移中）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 参与方式 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">How to Contribute</span>
+          <h2>参与方式</h2>
+        </div>
+        <div class="grid cols-3">
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+            <h3>1 · 阅读设计文档</h3>
+            <p>每个仓库的 README 与 <code>docs/</code> 是权威口径。按
+            <a href="docs.html">文档中心的阅读路线</a>从 ARCHITECTURE 开始。</p>
+          </div>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div>
+            <h3>2 · 提出问题与讨论</h3>
+            <p>架构疑问、边界质疑、场景需求，优先在对应仓库的 Issue 中提出，
+            附上你阅读的文档章节与具体段落。</p>
+          </div>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+            <h3>3 · 设计先行的贡献</h3>
+            <p>改动先落在设计文档（含版本记录与理由），评审通过后再写代码与测试。
+            参考实现须保持确定性、可重放。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 协作原则 -->
+    <section class="section dark">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Principles</span>
+          <h2>协作原则</h2>
+        </div>
+        <div class="grid cols-2">
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">证据优先</h3>
+            <p style="color:#9DB4BC">性能声明必须区分实测、推算与设计目标三档；
+            未形成可复现基线前不发布性能倍数。讨论以文档条款与测试结果为依据。</p>
+          </div>
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">诚实标注成熟度</h3>
+            <p style="color:#9DB4BC">各仓库自我定位为"设计基线 + 本机参考实现"，
+            不宣称生产就绪。贡献不应掩盖这一边界，而应逐步推进它。</p>
+          </div>
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">尊重权威边界</h3>
+            <p style="color:#9DB4BC">每类事实只有一个写权威：调度归 Loom、执行归 Warp、
+            数据身份归数据层。跨仓提案先确认权威归属再动手。</p>
+          </div>
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">相互尊重</h3>
+            <p style="color:#9DB4BC">对事不对人；质疑方案先给出替代路径。
+            欢迎新手问题——认真阅读过的疑问都值得认真回答。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 联系 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head center">
+          <span class="kicker">Contact</span>
+          <h2>保持联系</h2>
+          <p>四个组件仓库已可在 GitHub 提交 Issue，欢迎讨论架构、场景与实现边界；
+          其余沟通渠道将随项目推进陆续开通。</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <img src="assets/img/favicon.svg" alt="">
+            <span>TachyOS</span>
+          </div>
+          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+        </div>
+        <div>
+          <h4>生态组件</h4>
+          <ul>
+            <li><a href="loom-orchestrator.html">Loom Orchestrator</a></li>
+            <li><a href="warp-runtime.html">Warp Runtime</a></li>
+            <li><a href="tachy-infer.html">TachyInfer</a></li>
+            <li><a href="tachy-console.html">Tachy Console</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>资源</h4>
+          <ul>
+            <li><a href="docs.html">文档中心</a></li>
+            <li><a href="roadmap.html">路线图</a></li>
+            <li><a href="brand.html">品牌资源</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>社区</h4>
+          <ul>
+            <li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="community.html">参与贡献</a></li>
+            <li><a href="vision.html">愿景</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-motto">
+        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://tachyos.tech/</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://tachyos.tech/vision.html</loc></url>
+  <url><loc>https://tachyos.tech/ecosystem.html</loc></url>
+  <url><loc>https://tachyos.tech/loom-orchestrator.html</loc></url>
+  <url><loc>https://tachyos.tech/warp-runtime.html</loc></url>
+  <url><loc>https://tachyos.tech/tachy-infer.html</loc></url>
+  <url><loc>https://tachyos.tech/tachy-console.html</loc></url>
+  <url><loc>https://tachyos.tech/docs.html</loc></url>
+  <url><loc>https://tachyos.tech/roadmap.html</loc></url>
+  <url><loc>https://tachyos.tech/community.html</loc></url>
+  <url><loc>https://tachyos.tech/brand.html</loc></url>
+  <url><loc>https://tachyos.tech/en/</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://tachyos.tech/en/vision.html</loc></url>
+  <url><loc>https://tachyos.tech/en/ecosystem.html</loc></url>
+  <url><loc>https://tachyos.tech/en/loom-orchestrator.html</loc></url>
+  <url><loc>https://tachyos.tech/en/warp-runtime.html</loc></url>
+  <url><loc>https://tachyos.tech/en/tachy-infer.html</loc></url>
+  <url><loc>https://tachyos.tech/en/tachy-console.html</loc></url>
+  <url><loc>https://tachyos.tech/en/docs.html</loc></url>
+  <url><loc>https://tachyos.tech/en/roadmap.html</loc></url>
+  <url><loc>https://tachyos.tech/en/community.html</loc></url>
+  <url><loc>https://tachyos.tech/en/brand.html</loc></url>
+  <url><loc>https://tachyos.tech/papers/tachy-inference-ecosystem.html</loc><changefreq>monthly</changefreq></url>
+</urlset>

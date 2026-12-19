@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Warp Runtime — TachyOS 生态</title>
+  <meta name="description" content="AI 原生执行容器与节点运行时：Warp Bubble 执行封体、Activation 状态机、fencing 校验、Provider 接口与隔离模型。设计基线 + 本机参考实现。">
+  <meta property="og:title" content="Warp Runtime — TachyOS 生态">
+  <meta property="og:description" content="AI 原生执行容器与节点运行时。">
+  <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/warp-runtime.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/warp-runtime.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/warp-runtime.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="container inner">
+      <a class="brand" href="index.html">
+        <img src="assets/img/favicon.svg" alt="TachyOS 标志">
+        <span class="wordmark">Tachy<b>OS</b></span>
+      </a>
+      <button class="nav-toggle" aria-label="打开菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html">首页</a></li>
+        <li><a href="vision.html">愿景</a></li>
+        <li><a href="ecosystem.html">生态</a></li>
+        <li><a href="docs.html">文档</a></li>
+        <li><a href="roadmap.html">路线图</a></li>
+        <li><a href="community.html">社区</a></li>
+        <li><a href="brand.html">品牌</a></li>
+        <li><a class="lang-switch" href="en/warp-runtime.html" hreflang="en" lang="en">EN</a></li>      </ul>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">Ecosystem · 节点执行权威</span>
+      <h1>Warp Runtime</h1>
+      <p class="lede">AI 原生执行容器与节点运行时。Warp 是 AI 工厂的执行容器层，
+      承载执行封体、运行激活与执行片——曲率泡携带状态跨越节点、Cell 和资源域。</p>
+      <div class="badge-row">
+        <span class="badge">Rust · Apache-2.0</span>
+        <span class="badge gray">Loom 是调度权威，Warp 是节点执行权威</span>
+        <a class="badge" href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">github.com/tachyos/warp-runtime ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- 定位 -->
+    <section class="section">
+      <div class="container">
+        <blockquote class="principle">
+          "执行封体描述一次隔离执行所需的完整逻辑条件：制品、资源、状态、安全、质量与恢复策略。"
+          <small>—— Warp Bubble 的对象设计原则</small>
+        </blockquote>
+        <p style="margin-top:22px;max-width:46em">
+          Warp 消费 <a href="loom-orchestrator.html">Loom</a> 发放的 RuntimeActivation、ExecutionQuantum、
+          run_epoch 与 fencing_token，在节点上完成验证、隔离、租约映射与结算；
+          通过 <a href="tachy-infer.html">TachyInfer</a> Adapter Registry 接入推理框架；
+          Prefill/Decode 的 KV 传输实际执行委托给 Tachy 数据面，不在 Warp 内复制 NIXL / RDMA。</p>
+      </div>
+    </section>
+
+    <!-- 核心概念 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Concepts</span>
+          <h2>核心领域概念</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>概念</th><th>定义</th></tr></thead>
+            <tbody>
+              <tr><td><code>Warp Bubble</code> / <code>ExecutionEnvelope</code></td>
+                  <td>一次隔离的推理 / Agent / 工具执行空间。不等于容器镜像，不能携带裸指针、长期密钥或节点私有路径。
+                  组成：ArtifactRef、RuntimeProfileRef、ResourceContract、StateRef[]、SecurityContract、QualityContract、RecoveryPolicy、created_run_epoch</td></tr>
+              <tr><td><code>RuntimeActivation</code></td>
+                  <td>一次 Run 在某 Provider 上的实际实例；11 态状态机
+                  Proposed → Validating → Starting → Active → {Pausing→Suspended | Canceling | Completing | Failed} → Released，只有结算终态才释放预算</td></tr>
+              <tr><td><code>ExecutionQuantum</code></td>
+                  <td>有界活跃资源租约，可覆盖一次 Prefill、一段 Decode 或一轮工具执行；不是逐 Token 全局许可</td></tr>
+              <tr><td><code>fencing</code> 校验</td>
+                  <td>每次权威切换携带新 run_epoch；新实例必须同时匹配 activation_id、run_epoch、attempt、fencing_token，旧纪元不能产生新业务事实</td></tr>
+              <tr><td><code>StateRef / StateBinding</code></td>
+                  <td>逻辑状态引用与短生命周期本地绑定；发布结果分六类（完整 / 部分 / Miss / 陈旧 / 校验失败 / 权限失败），部分命中不得伪装成完整命中</td></tr>
+              <tr><td><code>Warp Capsule</code></td>
+                  <td>Continuation 的可迁移视图：暂停、恢复、迁移与分叉的状态封装材料</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 架构 -->
+    <section class="section dark">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Architecture</span>
+          <h2>Provider 类型与隔离模型</h2>
+        </div>
+        <div class="grid cols-2">
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">Provider 类型</h3>
+            <p style="color:#9DB4BC">
+              InferenceProvider（经 TachyInfer 接入五框架）· AgentRuntimeProvider ·
+              ToolRuntimeProvider · ArtifactProvider · StateProvider。<br>
+              逻辑接口：<code style="background:rgba(84,214,201,.1);color:var(--cyan)">ValidateProfile / StartActivation / BindState / Invoke / CancelActivation / CheckpointContinuation / SettleActivation</code>。
+              能力声明（可取消 / 可检查点 / 可迁移 / 可分叉…）是必要条件，不是事实证明。</p>
+          </div>
+          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
+            <h3 style="color:#E4F0F2">按风险划分隔离等级</h3>
+            <p style="color:#9DB4BC">
+              可信模型引擎 —— 独立进程 / 设备分区；<br>
+              受信工具 —— Wasm / WASI；<br>
+              不可信代码 —— Firecracker 微型虚拟机；<br>
+              高影响操作 —— 微 VM + 人工确认 / 双重授权。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 成熟度 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Status</span>
+          <h2>当前能力边界</h2>
+          <p>仓库自我定位：<b>设计基线 + 单进程内存参考实现</b>（warp-core crate，依赖仅 serde/serde_json，
+          <code>forbid(unsafe_code)</code>），git 标记"完成 M1 本机联调参考切片"。</p>
+        </div>
+        <div class="split">
+          <div class="col done">
+            <h3>✓ 已实现（本机参考）</h3>
+            <ul>
+              <li>确定性 Activation 状态机（11 态 + 非法迁移拒绝）</li>
+              <li>activation / run_epoch / attempt / fencing_token 四元校验（<code>assert_fenced</code>）</li>
+              <li>Provider 能力与布局硬约束校验；RuntimeProfile 布局漂移（layout drift）拒绝</li>
+              <li>StateBinding 六类发布分类 + 租户 / 布局指纹 / 运行纪元发布前校验</li>
+              <li>ExecutionPlan guards 失败时的 Replay fallback 路径选择</li>
+              <li>NodeAgent、MockInferenceProvider（幂等回执 + fencing 拒绝）、MockToolProvider</li>
+              <li>Completion 携带 fencing token 与 Provider revision；WarpCapsule 与制品签名校验</li>
+              <li>DeviceMemoryPool 逻辑租约：设备、租户、字节数、Activation、运行纪元、尝试与过期状态；不包含真实 GPU 指针</li>
+              <li>JSON 合同序列化回环测试；离线检查（含 gpu_pointer / mr_handle 等不可移植字段拦截）</li>
+            </ul>
+          </div>
+          <div class="col todo">
+            <h3>○ 规划中</h3>
+            <ul>
+              <li>真实节点代理守护进程、真实沙箱（Wasm / 微 VM）与 GPU 生命周期</li>
+              <li>Provider SDK 与 RPC、一致性测试套件</li>
+              <li>跨节点迁移与真实数据面接入</li>
+              <li>制品签名 / 撤回 / 分发工具、运行事实导出、本地故障注入工具</li>
+              <li>M6（Apple MLX / Metal）与 Spark（CUDA / NVIDIA Runtime）两类目标设备适配</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 文档 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Docs</span>
+          <h2>文档与资源</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>文件</th><th>主题</th></tr></thead>
+            <tbody>
+              <tr><td><code>docs/ARCHITECTURE.md</code> <span class="badge gray">v0.10</span></td><td>组件边界、对象模型、状态机、Provider 接口、隔离模型、制品部署（M6 / Spark）、关键不变量</td></tr>
+              <tr><td><code>docs/SECURITY.md</code> <span class="badge gray">v0.4</span></td><td>威胁模型（提示注入 / 旧执行迟到写入 / 侧信道）、安全不变量、供应链与审计</td></tr>
+              <tr><td><code>docs/FRONTIER_REVIEW.md</code> <span class="badge gray">v0.4</span></td><td>外部前沿审阅：Dynamo、Ray Serve LLM、Kueue、Temporal、Firecracker、Wasmtime / Wassette、MCP</td></tr>
+              <tr><td><code>docs/VALIDATION.md</code> <span class="badge gray">v0.7</span></td><td>验证计划 A–F 六道门：契约 / 正确性 / 故障注入 / 性能经济对照 / 运维 / 模型部署</td></tr>
+              <tr><td><code>docs/LOCAL_DEVELOPMENT.md</code></td><td>本机构建测试、M1 流程示例、实现清单</td></tr>
+              <tr><td><code>schema/</code>（6 份）</td><td>execution-envelope · runtime-profile · provider-capabilities · completion · tool-intent · tool-receipt</td></tr>
+              <tr><td><code>crates/warp-core/</code></td><td>唯一 Rust crate：状态机 / fencing / 能力合同 / 状态绑定 / 制品与事实</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:18px;font-size:14.5px;color:var(--ink-soft)">
+          相关组件：<a href="loom-orchestrator.html">Loom Orchestrator</a>（发放 Activation 与租约）·
+          <a href="tachy-infer.html">TachyInfer</a>（推理 Provider 合同）·
+          <a href="tachy-console.html">Tachy Console</a>（只读 Warp 事实，不直连 Provider）</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <img src="assets/img/favicon.svg" alt="">
+            <span>TachyOS</span>
+          </div>
+          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+        </div>
+        <div>
+          <h4>生态组件</h4>
+          <ul>
+            <li><a href="loom-orchestrator.html">Loom Orchestrator</a></li>
+            <li><a href="warp-runtime.html">Warp Runtime</a></li>
+            <li><a href="tachy-infer.html">TachyInfer</a></li>
+            <li><a href="tachy-console.html">Tachy Console</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>资源</h4>
+          <ul>
+            <li><a href="docs.html">文档中心</a></li>
+            <li><a href="roadmap.html">路线图</a></li>
+            <li><a href="brand.html">品牌资源</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>社区</h4>
+          <ul>
+            <li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="community.html">参与贡献</a></li>
+            <li><a href="vision.html">愿景</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-motto">
+        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

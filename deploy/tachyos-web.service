@@ -1,0 +1,28 @@
+[Unit]
+Description=TachyOS website (Fastify)
+After=network.target
+
+[Service]
+Type=simple
+User=tachyos
+Group=tachyos
+WorkingDirectory=/var/www/tachyos-web/current
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=TRUST_PROXY=true
+ExecStart=/usr/bin/node /var/www/tachyos-web/current/server.js
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=15s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

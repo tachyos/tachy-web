@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生态组件 — TachyOS</title>
+  <meta name="description" content="Loom、Warp、TachyInfer 与 Console 的职责、输入、核心机制和输出，以及它们如何通过版本化合同构成运行事实链。">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="生态组件 — TachyOS"><meta property="og:description" content="编排、执行、推理合同与监督的分工及共同约定。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"><link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <nav class="site-nav" aria-label="主导航"><div class="container inner">
+    <a class="brand" href="index.html"><img src="assets/img/favicon.svg" alt="TachyOS 标志"><span class="wordmark">Tachy<b>OS</b></span></a>
+    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <ul class="nav-links" id="nav-links"><li><a href="index.html">首页</a></li><li><a href="vision.html">愿景</a></li><li><a href="ecosystem.html" aria-current="page">生态</a></li><li><a href="docs.html">文档</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="community.html">社区</a></li><li><a href="brand.html">品牌</a></li><li><a class="lang-switch" href="en/ecosystem.html" hreflang="en" lang="en">EN</a></li></ul>
+  </div></nav>
+
+  <header class="page-hero"><div class="container">
+    <span class="kicker">Ecosystem</span><h1>清晰的职责，构成同一条运行事实链</h1>
+    <p class="lede">每个组件都有明确的输入、判断与输出：Console 形成受控提议，Loom 作出资源承诺，Warp 承载具体执行，TachyInfer 提供推理计划与证据。组件之间只通过版本化合同协作。</p>
+    <div class="badge-row"><span class="badge">Rust · 依赖最小化</span><span class="badge">JSON Schema 版本化合同</span><span class="badge">Apache-2.0</span></div>
+  </div></header>
+
+  <main>
+    <section class="section"><div class="container">
+      <div class="section-head"><span class="kicker">Components</span><h2>上层编排带：各自把一件事讲清楚</h2><p>组件简介采用“问题—输入—机制—输出”的同一结构。它们描述设计职责；当前实现范围仍以各页成熟度清单为准。</p></div>
+      <div class="grid cols-2">
+        <article class="card repo-card">
+          <div class="repo-name"><h3>loom-orchestrator</h3></div><span class="zh">运行编排与资源承诺</span>
+          <p class="component-question">一次长期运行，下一步应当在哪里、以什么资源继续？</p>
+          <p><strong>输入：</strong>Run 意图、Provider 能力、数据位置、租约状态、质量目标与历史运行事实。</p>
+          <ul class="component-list"><li>以 Factory / Cell / Run 分层保存管理与运行事实</li><li>先过滤不可行候选，再评估有效产出、成本与恢复风险</li><li>用 RunEpoch、ExecutionQuantum 与 Continuation 约束切换和恢复</li></ul>
+          <p><strong>输出：</strong>可重放的调度决策、RuntimeActivation 授权与有界资源租约。</p>
+          <div class="repo-links"><a class="more" href="loom-orchestrator.html">阅读对象模型与控制律 →</a><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">GitHub ↗</a></div>
+        </article>
+        <article class="card repo-card">
+          <div class="repo-name"><h3>warp-runtime</h3></div><span class="zh">节点执行与隔离生命周期</span>
+          <p class="component-question">一份逻辑授权，如何在真实节点上成为受控、可结算的执行？</p>
+          <p><strong>输入：</strong>RuntimeActivation、ExecutionQuantum、执行封体、状态引用与 fencing 信息。</p>
+          <ul class="component-list"><li>校验身份、纪元、尝试序号、布局与 Provider 能力</li><li>以 Warp Bubble 组织制品、资源、安全、状态与恢复合同</li><li>管理 Activation 的启动、暂停、取消、完成、失败和释放</li></ul>
+          <p><strong>输出：</strong>节点执行事实、StateBinding、Completion 与资源结算记录。</p>
+          <div class="repo-links"><a class="more" href="warp-runtime.html">阅读执行封体与状态机 →</a><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">GitHub ↗</a></div>
+        </article>
+        <article class="card repo-card">
+          <div class="repo-name"><h3>tachy-infer</h3></div><span class="zh">推理计划、状态语义与后端证据</span>
+          <p class="component-question">模型的前向计算，如何成为可验证、可恢复的增量推理？</p>
+          <p><strong>输入：</strong>模型图制品、示例输入、状态约束、后端变体与数值容差。</p>
+          <ul class="component-list"><li>用 InferPlan 描述每步计算、守卫、Provider 候选与 Replay 条件</li><li>用 StateContract 描述生产者、更新律、保留范围与恢复集合</li><li>用 ProofStatus 区分已证明、保守、通用和仅重放路径</li></ul>
+          <p><strong>输出：</strong>可验证的推理计划、状态合同、后端证据与显式回退事实。</p>
+          <div class="repo-links"><a class="more" href="tachy-infer.html">阅读合同与设计启发 →</a><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></div>
+        </article>
+        <article class="card repo-card">
+          <div class="repo-name"><h3>tachy-console</h3></div><span class="zh">人机协同监督与责任链</span>
+          <p class="component-question">系统高度自动化之后，谁能够观察、提议、批准并追溯变更？</p>
+          <p><strong>输入：</strong>异步事件投影、用户或模型提议、身份权限、目标版本与策略。</p>
+          <ul class="component-list"><li>Query 路径只读物化投影，并显式报告数据新鲜度</li><li>Command 路径经过幂等、过期、版本、风险与审批检查</li><li>模型可以生成计划草案，但不能批准自己的提议</li></ul>
+          <p><strong>输出：</strong>受控命令、审批决定、部署计划与追加式审计事件。</p>
+          <div class="repo-links"><a class="more" href="tachy-console.html">阅读监督状态机与 API →</a><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">GitHub ↗</a></div>
+        </article>
+      </div>
+    </div></section>
+
+    <section class="section dark"><div class="container">
+      <div class="section-head"><span class="kicker">Fact Flow</span><h2>对象沿职责流动，事实不向回伪造</h2><p>下图是逻辑关系而非严格同步调用链。TachyInfer 的计划可以被 Loom 用于决策、由 Warp 的 Provider 消费；Console 则从异步投影读取各阶段事实。</p></div>
+      <div class="flow-line">
+        <article class="flow-step"><small>01 / PROPOSE</small><h3>意图与提议</h3><p>人或模型提交运行意图、计划草案与变更请求。</p><span class="flow-code">RUN REQUEST / PLANDRAFT</span></article>
+        <article class="flow-step"><small>02 / COMMIT</small><h3>决策与授权</h3><p>Loom 固定版本、纪元和资源边界，形成可验证承诺。</p><span class="flow-code">QUANTUM / ACTIVATION</span></article>
+        <article class="flow-step"><small>03 / EXECUTE</small><h3>执行与状态</h3><p>Warp 和 Provider 依据推理合同执行，并绑定逻辑状态。</p><span class="flow-code">STATEBINDING / COMPLETION</span></article>
+        <article class="flow-step"><small>04 / OBSERVE</small><h3>监督与审计</h3><p>Console 投影事实、验证结果并保存完整责任轨迹。</p><span class="flow-code">PROJECTION / AUDITEVENT</span></article>
+      </div>
+    </div></section>
+
+    <section class="section soft"><div class="container">
+      <div class="section-head"><span class="kicker">Boundaries</span><h2>职责边界与协作结果</h2></div>
+      <div class="table-wrap"><table><thead><tr><th>组件</th><th>持有的权威</th><th>必须委托的能力</th></tr></thead><tbody>
+        <tr><td><code>tachy-console</code></td><td>读模型、控制提议、审批决定与监督审计</td><td>运行事实由 Loom / Warp 产生，数据事实由数据层产生</td></tr>
+        <tr><td><code>loom-orchestrator</code></td><td>准入、调度决策、运行纪元、资源租约与公平性</td><td>节点隔离由 Warp 执行，数据供给由数据层完成</td></tr>
+        <tr><td><code>warp-runtime</code></td><td>节点激活、执行隔离、状态绑定与资源结算</td><td>全局决策来自 Loom，推理语义来自 TachyInfer</td></tr>
+        <tr><td><code>tachy-infer</code></td><td>推理计划、状态合同、后端描述与证明状态</td><td>具体设备执行由 Provider 和后端运行时承担</td></tr>
+        <tr><td>Tachy 数据层</td><td>数据身份、布局、保留、供给与数据正确性</td><td>运行编排与执行生命周期由上层组件负责</td></tr>
+      </tbody></table></div>
+    </div></section>
+
+    <section class="section"><div class="container">
+      <div class="section-head"><span class="kicker">Shared Discipline</span><h2>共同约定比共享代码更重要</h2></div>
+      <div class="grid cols-3">
+        <article class="card"><h3>合同可离线检查</h3><p>跨仓交互使用版本化 JSON Schema，以示例和离线脚本校验字段一致性。兄弟仓无需引入彼此实现即可验证合同。</p></article>
+        <article class="card"><h3>参考实现保持确定性</h3><p>本机实现使用显式时钟、事件日志与可重放状态机，让相同输入产生相同事实序列，为后续分布式实现保留判断基线。</p></article>
+        <article class="card"><h3>证据等级不可越级</h3><p>能力声明、设计推演、本机测试与生产实测分别标注。一个组件的完成不能替代另一个组件的验证。</p></article>
+      </div>
+      <div class="note" style="margin-top:24px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>与既有基础设施、推理引擎及数据面的关系集中在<a href="docs.html#ecosystem-relationships">文档中心</a>说明；各组件页专注于自身对象与机制。完整的跨层数据状态、完成证据与故障语义见<a href="papers/tachy-inference-ecosystem.html">《Tachy 生态的推理操作系统》全文</a>。</div></div>
+    </div></section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p></div><div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>资源</h4><ul><li><a href="docs.html">文档中心</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div><div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div></div><div class="footer-motto"><span class="motto">数据安全与性能，共同构成系统设计的约束。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  <script src="assets/js/main.js"></script>
+</body></html>

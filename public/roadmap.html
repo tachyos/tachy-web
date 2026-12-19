@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>路线图 — TachyOS</title>
+  <meta name="description" content="TachyOS 与生态四仓的路线图：TachyOS A0–A4 验证路径、各仓版本时间线与验证门。不构成时间承诺。">
+  <meta property="og:title" content="路线图 — TachyOS">
+  <meta property="og:description" content="TachyOS 验证路径与各仓路线。">
+  <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/roadmap.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/roadmap.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/roadmap.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="container inner">
+      <a class="brand" href="index.html">
+        <img src="assets/img/favicon.svg" alt="TachyOS 标志">
+        <span class="wordmark">Tachy<b>OS</b></span>
+      </a>
+      <button class="nav-toggle" aria-label="打开菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html">首页</a></li>
+        <li><a href="vision.html">愿景</a></li>
+        <li><a href="ecosystem.html">生态</a></li>
+        <li><a href="docs.html">文档</a></li>
+        <li><a href="roadmap.html" aria-current="page">路线图</a></li>
+        <li><a href="community.html">社区</a></li>
+        <li><a href="brand.html">品牌</a></li>
+        <li><a class="lang-switch" href="en/roadmap.html" hreflang="en" lang="en">EN</a></li>      </ul>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">Roadmap</span>
+      <h1>路线图</h1>
+      <p class="lede">生态的路线图以"验证门"组织，而不是以日期承诺组织。
+      每道门都有明确的退出条件；未通过的门不进入下一阶段。</p>
+      <div class="badge-row">
+        <span class="badge status">本页内容不构成任何时间承诺</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="section" id="inference-validation">
+      <div class="container">
+        <div class="section-head"><span class="kicker">Inference Ecosystem</span><h2>推理生态验证路径 D0–D4</h2><p>与技术宣言 v0.1.1 一致，按语义依赖逐层验证合同、垂直切片、后端路径与端到端证据。</p></div>
+        <div class="table-wrap"><table><thead><tr><th>阶段</th><th>验证范围</th></tr></thead><tbody>
+          <tr><td><code>D0</code></td><td>核心合同：Schema、未知语义拒绝、租户隔离、布局、租约、取消与释放、数据就绪负向测试和黄金计划重放</td></tr>
+          <tr><td><code>D1</code></td><td>单框架 Token 垂直切片：Prefill / Decode、命中分类、校验失败、取消、GPU reset、旧 Activation 与 Replay</td></tr>
+          <tr><td><code>D2</code></td><td>Agent 垂直切片：工具意图、能力租约、未知副作用、等待释放、恢复、风扇出限制与人工确认</td></tr>
+          <tr><td><code>D3</code></td><td>多后端与设备路径：框架合同、取消、恢复、布局、主机与直接设备路径、强制回退和异构设备</td></tr>
+          <tr><td><code>D4</code></td><td>端到端性能与采用证据：同轨迹同质量对照、兼容矩阵、失败语料、独立实现与跨语言 SDK 一致性</td></tr>
+        </tbody></table></div>
+        <p style="margin-top:18px;font-size:14px"><a href="papers/tachy-inference-ecosystem.html">阅读技术宣言全文与验证证据要求 →</a></p>
+      </div>
+    </section>
+
+    <!-- TachyOS 路径 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">TachyOS</span>
+          <h2>TachyOS 验证路径 A0–A4</h2>
+          <p>适用于可选的 Tachy OS 产品层，不是数据层标准的前置条件。</p>
+        </div>
+        <div class="timeline">
+          <div class="tl-item">
+            <span class="tl-date">A0</span>
+            <h4>冻结合同</h4>
+            <p>执行封体、调度决策、运行事实等核心 JSON Schema 定稿——当前四仓的版本化合同正在通过实际使用迭代这一步。</p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-date">A1</span>
+            <h4>Token 工厂垂直切片</h4>
+            <p>推理 Run 的提交—调度—执行—结算闭环（对应 TachyInfer I7 联合闭环）。</p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-date">A2</span>
+            <h4>Agent 工厂垂直切片</h4>
+            <p>工具副作用、背压、等待释放与续体恢复。</p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-date">A3</span>
+            <h4>迁移、fencing 与公平性</h4>
+            <p>跨节点 / 跨 Cell 的安全点迁移与旧纪元拒绝。</p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-date">A4</span>
+            <h4>多 Cell 运营与治理</h4>
+            <p>租户、配额、审计与控制台监督。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 各仓验证门 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Gates</span>
+          <h2>各仓验证门</h2>
+        </div>
+        <div class="grid cols-2">
+          <div class="card">
+            <h3>Loom · A0–A5</h3>
+            <p>契约基线 → Token 切片 → Agent 切片 → 迁移公平 → 运营价值 → 模型部署。
+            包含必过的正确性检查；性能声明须来自预注册对照实验。</p>
+          </div>
+          <div class="card">
+            <h3>Warp · A–F 六道门</h3>
+            <p>契约 → 正确性 → 故障注入 → 性能经济对照 → 运维 → 模型部署。
+            当前为验证设计，不是已通过的测试报告。</p>
+          </div>
+          <div class="card">
+            <h3>TachyInfer · I0–I8</h3>
+            <p>I0 合同与参考执行器<b>已完成</b>；I1 Planner；I2–I6 按规划接入推理框架；
+            I7 联合闭环；I8 双节点案例（M6 / Spark）。</p>
+          </div>
+          <div class="card">
+            <h3>Console · C0–C7</h3>
+            <p>合同 → 规划器 → Artifact Service → M6 / Spark Provider →
+            文本优先 UI → 联合流程 → 双模型案例；验证路线 C0–C6。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 版本时间线 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Versions</span>
+          <h2>版本演进</h2>
+          <p>四个仓均建立于 2026 年 12 月中旬，以密集的设计迭代推进（此处节选关键节点，完整记录见各仓 README 更改记录）。</p>
+        </div>
+        <div class="grid cols-2">
+          <div>
+            <h3 style="font-size:16px;margin-bottom:16px"><a href="loom-orchestrator.html">loom-orchestrator</a> · v0.1 → v0.9</h3>
+            <div class="timeline">
+              <div class="tl-item"><span class="tl-date">v0.5</span><h4>loom-core 参考实现</h4><p>本机 Rust 参考实现 + v0.3 调度 Schema</p></div>
+              <div class="tl-item"><span class="tl-date">v0.6</span><h4>确定性 replay</h4><p>MockClock、EventJournal、LocalOrchestrator</p></div>
+              <div class="tl-item"><span class="tl-date">v0.8</span><h4>模型部署编排</h4><p>PlanDraft → DeploymentPlan、金丝雀激活</p></div>
+              <div class="tl-item"><span class="tl-date">v0.9</span><h4>TachyInfer Registry</h4><p>推理框架 Provider 边界（当前版本）</p></div>
+            </div>
+          </div>
+          <div>
+            <h3 style="font-size:16px;margin-bottom:16px"><a href="warp-runtime.html">warp-runtime</a> · v0.1 → v0.10</h3>
+            <div class="timeline">
+              <div class="tl-item"><span class="tl-date">v0.5</span><h4>warp-core 参考实现</h4><p>本机 Rust 参考实现（前身 kiln-runtime 更名）</p></div>
+              <div class="tl-item"><span class="tl-date">v0.7</span><h4>NodeAgent + Mock Provider</h4><p>节点代理与模拟推理 / 工具 Provider</p></div>
+              <div class="tl-item"><span class="tl-date">v0.8</span><h4>Completion fencing</h4><p>fencing token 校验、布局漂移拒绝、Capsule 校验</p></div>
+              <div class="tl-item"><span class="tl-date">v0.10</span><h4>TachyInfer Adapter Registry</h4><p>五框架接入边界（当前版本）</p></div>
+            </div>
+          </div>
+          <div>
+            <h3 style="font-size:16px;margin-bottom:16px"><a href="tachy-infer.html">tachy-infer</a> · v0.1 → v0.2</h3>
+            <div class="timeline">
+              <div class="tl-item"><span class="tl-date">v0.1</span><h4>设计基线</h4><p>四大合同设计与框架关系矩阵</p></div>
+              <div class="tl-item"><span class="tl-date">v0.2</span><h4>合同参考切片</h4><p>Rust 合同 + 确定性参考执行器 + I0 完成（当前版本）</p></div>
+            </div>
+          </div>
+          <div>
+            <h3 style="font-size:16px;margin-bottom:16px"><a href="tachy-console.html">tachy-console</a> · v0.1 → v0.4</h3>
+            <div class="timeline">
+              <div class="tl-item"><span class="tl-date">v0.2</span><h4>策略状态机</h4><p>模型提议 → 人工审批 → 双人审批的本机实现</p></div>
+              <div class="tl-item"><span class="tl-date">v0.3</span><h4>模型部署工作台</h4><p>制品供应链与文本优先编排设计</p></div>
+              <div class="tl-item"><span class="tl-date">v0.4</span><h4>推理证据监督</h4><p>TachyInfer 计划与框架选择的审批展示（当前版本）</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TachyOS 建仓 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.5"/></svg>
+          <div><b>tachy-os 独立仓库尚未建仓</b>（TachyOS 目前以"概念合同 + 四组件仓"的形态推进，
+          接口语义面已冻结、实现随后、不预实现）。本站将随建仓与版本推进持续更新。</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <img src="assets/img/favicon.svg" alt="">
+            <span>TachyOS</span>
+          </div>
+          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+        </div>
+        <div>
+          <h4>生态组件</h4>
+          <ul>
+            <li><a href="loom-orchestrator.html">Loom Orchestrator</a></li>
+            <li><a href="warp-runtime.html">Warp Runtime</a></li>
+            <li><a href="tachy-infer.html">TachyInfer</a></li>
+            <li><a href="tachy-console.html">Tachy Console</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>资源</h4>
+          <ul>
+            <li><a href="docs.html">文档中心</a></li>
+            <li><a href="roadmap.html">路线图</a></li>
+            <li><a href="brand.html">品牌资源</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>社区</h4>
+          <ul>
+            <li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="community.html">参与贡献</a></li>
+            <li><a href="vision.html">愿景</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-motto">
+        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tachy 生态的推理操作系统 — TachyOS 技术论文</title>
+<meta name="description" content="以开放数据层连接 Token 工厂与 Agent 工厂：Tachy 生态推理系统架构、数据合同、组件边界与验证路线。">
+<meta name="theme-color" content="#06131d">
+<link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+<style>
+/* ── 调色板（浅色学术主题）──────────────────────────── */
+:root {
+  --ink:        #1c1e21;
+  --ink-soft:   #4a4f57;
+  --ink-faint:  #767c85;
+  --paper:      #fbfaf8;
+  --card:       #ffffff;
+  --line:       #e4e2dd;
+  --line-soft:  #eeeee8;
+  --brand:      #117f7a;
+  --brand-deep: #0b5856;
+  --brand-tint: #e8f4f2;
+  --accent:     #9a6a25;
+  --code-bg:    #f4f5f7;
+  --serif:      -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+                "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", Arial, sans-serif;
+  --sans:       -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+                "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", Arial, sans-serif;
+  --mono:       "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.95;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ── 阅读进度条 ────────────────────────────────────── */
+#progress {
+  position: fixed; top: 0; left: 0; height: 2.5px; width: 0;
+  background: linear-gradient(90deg, var(--brand), var(--accent));
+  z-index: 100; transition: width .1s linear;
+}
+
+/* ── 布局 ─────────────────────────────────────────── */
+.shell { display: flex; align-items: flex-start; max-width: 1500px; margin: 0 auto; }
+
+/* ── 侧边栏 TOC ───────────────────────────────────── */
+.sidebar {
+  position: sticky; top: 0; flex: 0 0 292px; height: 100vh;
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 34px 20px 60px 30px;
+  border-right: 1px solid var(--line);
+  background: linear-gradient(180deg, #f7f6f3 0%, #fbfaf8 240px);
+  font-family: var(--sans);
+}
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: #d8d5d0; border-radius: 3px; }
+.sb-title {
+  font-size: 13px; font-weight: 600; letter-spacing: .16em;
+  color: var(--brand); text-transform: uppercase; margin: 0 0 4px;
+}
+.sb-sub { font-size: 11.5px; color: var(--ink-faint); margin: 0 0 20px; line-height: 1.6; }
+.sb-nav { list-style: none; margin: 0; padding: 0; }
+.sb-nav a {
+  display: block; padding: 6px 10px 6px 12px; margin: 1px 0;
+  color: var(--ink-soft); text-decoration: none; font-size: 13.5px;
+  border-left: 2px solid transparent; border-radius: 0 4px 4px 0;
+  line-height: 1.55; transition: background .15s, color .15s;
+}
+.sb-nav a:hover { background: #ecebe7; color: var(--brand-deep); }
+.sb-nav a.lv2 { font-weight: 600; color: var(--ink); margin-top: 8px; }
+.sb-nav a.lv3 { padding-left: 24px; font-size: 12.8px; color: var(--ink-faint); }
+.sb-nav a.lv3:hover { color: var(--brand); }
+.sb-nav a.active {
+  border-left-color: var(--brand); background: var(--brand-tint);
+  color: var(--brand-deep); font-weight: 600;
+}
+.sb-nav a.lv3.active { border-left-color: var(--accent); background: #f6f1e9; color: var(--accent); }
+
+/* ── 正文栏 ───────────────────────────────────────── */
+.main { flex: 1 1 auto; min-width: 0; padding: 0 56px 140px; }
+.content { max-width: 830px; margin: 0 auto; }
+
+/* ── 题头 ─────────────────────────────────────────── */
+.doc-head { padding: 76px 0 34px; margin-bottom: 34px; border-bottom: 2px solid var(--ink); }
+h1.entry-title {
+  font-family: var(--sans); font-size: 34px; font-weight: 700;
+  line-height: 1.35; letter-spacing: .01em; color: var(--ink); margin: 0 0 14px;
+}
+h2.entry-sub {
+  font-family: var(--sans); font-size: 16px; font-weight: 400;
+  color: var(--ink-faint); letter-spacing: .04em; margin: 0; padding: 0; border: none;
+}
+h2.entry-sub::before { display: none; }
+.doc-meta {
+  font-family: var(--sans); font-size: 12.5px; color: var(--ink-faint);
+  margin-top: 20px; letter-spacing: .03em; text-indent: 0;
+}
+.doc-byline {
+  font-family: var(--sans); font-size: 13.5px; color: var(--ink-soft);
+  margin-top: 22px; letter-spacing: .03em; text-indent: 0;
+  padding-left: 11px; border-left: 2px solid var(--line);
+}
+
+/* ── 章节标题 ─────────────────────────────────────── */
+h2 {
+  font-family: var(--sans); font-size: 25px; font-weight: 700;
+  color: var(--brand-deep); line-height: 1.4;
+  margin: 74px 0 22px; padding-top: 22px;
+  border-top: 1px solid var(--line); letter-spacing: .01em;
+}
+h2::before {
+  content: ""; display: block; width: 46px; height: 3px;
+  background: var(--accent); margin-bottom: 18px; border-radius: 2px;
+}
+h3 {
+  font-family: var(--sans); font-size: 19px; font-weight: 600;
+  color: var(--ink); line-height: 1.5; margin: 44px 0 14px;
+  padding-left: 13px; border-left: 3px solid var(--brand);
+}
+h4 {
+  font-family: var(--sans); font-size: 16.5px; font-weight: 600;
+  color: var(--brand); margin: 30px 0 10px;
+}
+
+/* ── 正文段落 ─────────────────────────────────────── */
+p { margin: 0 0 1.15em; text-indent: 2em; }
+h1 + p, h2 + p, h3 + p, h4 + p, blockquote p,
+li p, td p, .math-block, .toc-grid, .doc-meta { text-indent: 0; }
+
+strong { font-weight: 700; color: var(--brand-deep); }
+em { font-style: italic; color: var(--ink-soft); }
+a { color: var(--brand); text-decoration: none; border-bottom: 1px solid #c3d4e2; }
+a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── 列表 ─────────────────────────────────────────── */
+ul, ol { margin: 0 0 1.2em; padding-left: 1.9em; }
+li { margin: .38em 0; }
+li::marker { color: var(--brand); }
+ol > li::marker { font-family: var(--sans); font-weight: 600; }
+
+/* ── 引用块 ───────────────────────────────────────── */
+blockquote {
+  margin: 22px 0; padding: 16px 22px; background: var(--brand-tint);
+  border-left: 3px solid var(--brand); border-radius: 0 6px 6px 0;
+  font-size: 15.6px; color: var(--ink-soft);
+}
+blockquote p { margin: 0 0 .6em; }
+blockquote p:last-child { margin-bottom: 0; }
+
+/* ── 表格 ─────────────────────────────────────────── */
+.table-wrap {
+  margin: 24px 0; overflow-x: auto;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+}
+.table-wrap::-webkit-scrollbar { height: 8px; }
+.table-wrap::-webkit-scrollbar-thumb { background: #d8d5d0; border-radius: 4px; }
+table {
+  border-collapse: collapse; width: 100%; min-width: 620px;
+  font-family: var(--sans); font-size: 13.6px;
+}
+thead th {
+  background: #f0f3f6; color: var(--brand-deep);
+  font-weight: 600; font-size: 13px; text-align: left;
+  padding: 10px 13px; border-bottom: 2px solid #d6dee6; white-space: nowrap;
+}
+tbody td {
+  padding: 9px 13px; border-bottom: 1px solid var(--line-soft);
+  vertical-align: top; line-height: 1.72; color: var(--ink-soft);
+  overflow-wrap: break-word;
+}
+tbody tr:nth-child(even) { background: #fafbfc; }
+tbody tr:hover { background: var(--brand-tint); }
+tbody tr:last-child td { border-bottom: none; }
+td strong { color: var(--ink); }
+/* 宽屏下表格允许比正文栏更宽，减少列内换行 */
+@media (min-width: 1200px) {
+  .table-wrap { margin-left: -34px; margin-right: -34px; }
+}
+
+/* ── 代码 ─────────────────────────────────────────── */
+.code-block {
+  position: relative; margin: 22px 0; background: var(--code-bg);
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+}
+.code-lang {
+  display: block; font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--ink-faint);
+  background: #e9ebee; padding: 4px 14px; border-bottom: 1px solid var(--line);
+}
+.code-block pre {
+  margin: 0; padding: 15px 18px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.8px; line-height: 1.75;
+  background: none; border: none;
+}
+.code-block code { background: none; padding: 0; border: none; font-size: inherit; }
+code {
+  font-family: var(--mono); font-size: .875em; background: #eef0f3;
+  color: #8a3d55; padding: 1.5px 5px; border-radius: 4px;
+}
+
+/* ── 公式（构建期已渲染为内联 SVG）────────────────── */
+.math-block {
+  margin: 26px 0; text-align: center;
+  overflow-x: auto; overflow-y: hidden; padding: 2px 0 6px;
+}
+.math-block svg { vertical-align: baseline !important; max-width: 100%; height: auto; }
+.math-inline svg { max-width: none; }
+.math-block::-webkit-scrollbar { height: 6px; }
+.math-block::-webkit-scrollbar-thumb { background: #d8d5d0; border-radius: 3px; }
+
+/* ── 分隔线 ───────────────────────────────────────── */
+hr {
+  border: none; height: 1px; margin: 42px 0;
+  background: linear-gradient(90deg, transparent, var(--line) 20%, var(--line) 80%, transparent);
+}
+
+/* ── 章节卡片网格（原「目录」）────────────────────── */
+.toc-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 11px; margin: 26px 0 34px;
+}
+.ch-card {
+  display: flex; align-items: baseline; gap: 11px; padding: 13px 16px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  font-family: var(--sans); transition: border-color .16s, box-shadow .16s, transform .16s;
+}
+.ch-card:hover {
+  border-color: var(--brand); box-shadow: 0 2px 10px rgba(26,77,122,.09);
+  transform: translateY(-1px);
+}
+.ch-no {
+  flex: 0 0 auto; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  color: var(--accent); padding-top: 2px;
+}
+.ch-t { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.55; }
+
+/* ── 响应式 ───────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .sidebar { display: none; }
+  .main { padding: 0 24px 100px; }
+  body { font-size: 16px; }
+}
+
+/* ── 打印：headless Chrome 出 PDF ─────────────────── */
+@media print {
+  :root { --paper: #fff; }
+  @page { size: A4; margin: 19mm 17mm 20mm; }
+  body { font-size: 10.6pt; line-height: 1.72; background: #fff; }
+  #progress, .sidebar { display: none !important; }
+  .shell { display: block; max-width: none; }
+  .main { padding: 0; }
+  .content { max-width: none; }
+  .doc-head { padding-top: 0; border-bottom-width: 1.5pt; }
+  h1.entry-title { font-size: 22pt; }
+  h2 { font-size: 15pt; page-break-before: always; page-break-after: avoid; margin-top: 0; }
+  h2::before { margin-bottom: 10px; }
+  .doc-head + * h2, h2:first-of-type { page-break-before: avoid; }
+  h3, h4 { page-break-after: avoid; font-size: 12pt; }
+  p, li { orphans: 2; widows: 2; }
+  .table-wrap, .code-block, .math-block, blockquote { page-break-inside: avoid; }
+  .table-wrap { margin-left: 0 !important; margin-right: 0 !important; }
+  table { min-width: 0; font-size: 8.6pt; }
+  thead th, tbody td { padding: 5px 7px; white-space: normal; }
+  a { color: var(--ink); border-bottom: none; }
+  .toc-grid { page-break-inside: avoid; grid-template-columns: repeat(2, 1fr); }
+  .ch-card { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs><path id="MJXG-TEX-I-1D447" d="M40 437Q21 437 21 445Q21 450 37 501T71 602L88 651Q93 669 101 677H569H659Q691 677 697 676T704 667Q704 661 687 553T668 444Q668 437 649 437Q640 437 637 437T631 442L629 445Q629 451 635 490T641 551Q641 586 628 604T573 629Q568 630 515 631Q469 631 457 630T439 622Q438 621 368 343T298 60Q298 48 386 46Q418 46 427 45T436 36Q436 31 433 22Q429 4 424 1L422 0Q419 0 415 0Q410 0 363 1T228 2Q99 2 64 0H49Q43 6 43 9T45 27Q49 40 55 46H83H94Q174 46 189 55Q190 56 191 56Q196 59 201 76T241 233Q258 301 269 344Q339 619 339 625Q339 630 310 630H279Q212 630 191 624Q146 614 121 583T67 467Q60 445 57 441T43 437H40Z"/><path id="MJXG-TEX-I-1D44E" d="M33 157Q33 258 109 349T280 441Q331 441 370 392Q386 422 416 422Q429 422 439 414T449 394Q449 381 412 234T374 68Q374 43 381 35T402 26Q411 27 422 35Q443 55 463 131Q469 151 473 152Q475 153 483 153H487Q506 153 506 144Q506 138 501 117T481 63T449 13Q436 0 417 -8Q409 -10 393 -10Q359 -10 336 5T306 36L300 51Q299 52 296 50Q294 48 292 46Q233 -10 172 -10Q117 -10 75 30T33 157ZM351 328Q351 334 346 350T323 385T277 405Q242 405 210 374T160 293Q131 214 119 129Q119 126 119 118T118 106Q118 61 136 44T179 26Q217 26 254 59T298 110Q300 114 325 217T351 328Z"/><path id="MJXG-TEX-N-3D" d="M56 347Q56 360 70 367H707Q722 359 722 347Q722 336 708 328L390 327H72Q56 332 56 347ZM56 153Q56 168 72 173H708Q722 163 722 153Q722 140 707 133H70Q56 140 56 153Z"/><path id="MJXG-TEX-I-1D45E" d="M33 157Q33 258 109 349T280 441Q340 441 372 389Q373 390 377 395T388 406T404 418Q438 442 450 442Q454 442 457 439T460 434Q460 425 391 149Q320 -135 320 -139Q320 -147 365 -148H390Q396 -156 396 -157T393 -175Q389 -188 383 -194H370Q339 -192 262 -192Q234 -192 211 -192T174 -192T157 -193Q143 -193 143 -185Q143 -182 145 -170Q149 -154 152 -151T172 -148Q220 -148 230 -141Q238 -136 258 -53T279 32Q279 33 272 29Q224 -10 172 -10Q117 -10 75 30T33 157ZM352 326Q329 405 277 405Q242 405 210 374T160 293Q131 214 119 129Q119 126 119 118T118 106Q118 61 136 44T179 26Q233 26 290 98L298 109L352 326Z"/><path id="MJXG-TEX-I-1D462" d="M21 287Q21 295 30 318T55 370T99 420T158 442Q204 442 227 417T250 358Q250 340 216 246T182 105Q182 62 196 45T238 27T291 44T328 78L339 95Q341 99 377 247Q407 367 413 387T427 416Q444 431 463 431Q480 431 488 421T496 402L420 84Q419 79 419 68Q419 43 426 35T447 26Q469 29 482 57T512 145Q514 153 532 153Q551 153 551 144Q550 139 549 130T540 98T523 55T498 17T462 -8Q454 -10 438 -10Q372 -10 347 46Q345 45 336 36T318 21T296 6T267 -6T233 -11Q189 -11 155 7Q103 38 103 113Q103 170 138 262T173 379Q173 380 173 381Q173 390 173 393T169 400T158 404H154Q131 404 112 385T82 344T65 302T57 280Q55 278 41 278H27Q21 284 21 287Z"/><path id="MJXG-TEX-I-1D452" d="M39 168Q39 225 58 272T107 350T174 402T244 433T307 442H310Q355 442 388 420T421 355Q421 265 310 237Q261 224 176 223Q139 223 138 221Q138 219 132 186T125 128Q125 81 146 54T209 26T302 45T394 111Q403 121 406 121Q410 121 419 112T429 98T420 82T390 55T344 24T281 -1T205 -11Q126 -11 83 42T39 168ZM373 353Q367 405 305 405Q272 405 244 391T199 357T170 316T154 280T149 261Q149 260 169 260Q282 260 327 284T373 353Z"/><path id="MJXG-TEX-N-2B" d="M56 237T56 250T70 270H369V420L370 570Q380 583 389 583Q402 583 409 568V270H707Q722 262 722 250T707 230H409V-68Q401 -82 391 -82H389H387Q375 -82 369 -68V230H70Q56 237 56 250Z"/><path id="MJXG-TEX-I-1D459" d="M117 59Q117 26 142 26Q179 26 205 131Q211 151 215 152Q217 153 225 153H229Q238 153 241 153T246 151T248 144Q247 138 245 128T234 90T214 43T183 6T137 -11Q101 -11 70 11T38 85Q38 97 39 102L104 360Q167 615 167 623Q167 626 166 628T162 632T157 634T149 635T141 636T132 637T122 637Q112 637 109 637T101 638T95 641T94 647Q94 649 96 661Q101 680 107 682T179 688Q194 689 213 690T243 693T254 694Q266 694 266 686Q266 675 193 386T118 83Q118 81 118 75T117 65V59Z"/><path id="MJXG-TEX-I-1D45C" d="M201 -11Q126 -11 80 38T34 156Q34 221 64 279T146 380Q222 441 301 441Q333 441 341 440Q354 437 367 433T402 417T438 387T464 338T476 268Q476 161 390 75T201 -11ZM121 120Q121 70 147 48T206 26Q250 26 289 58T351 142Q360 163 374 216T388 308Q388 352 370 375Q346 405 306 405Q243 405 195 347Q158 303 140 230T121 120Z"/><path id="MJXG-TEX-I-1D458" d="M121 647Q121 657 125 670T137 683Q138 683 209 688T282 694Q294 694 294 686Q294 679 244 477Q194 279 194 272Q213 282 223 291Q247 309 292 354T362 415Q402 442 438 442Q468 442 485 423T503 369Q503 344 496 327T477 302T456 291T438 288Q418 288 406 299T394 328Q394 353 410 369T442 390L458 393Q446 405 434 405H430Q398 402 367 380T294 316T228 255Q230 254 243 252T267 246T293 238T320 224T342 206T359 180T365 147Q365 130 360 106T354 66Q354 26 381 26Q429 26 459 145Q461 153 479 153H483Q499 153 499 144Q499 139 496 130Q455 -11 378 -11Q333 -11 305 15T277 90Q277 108 280 121T283 145Q283 167 269 183T234 206T200 217T182 220H180Q168 178 159 139T145 81T136 44T129 20T122 7T111 -2Q98 -11 83 -11Q66 -11 57 -1T48 16Q48 26 85 176T158 471L195 616Q196 629 188 632T149 637H144Q134 637 131 637T124 640T121 647Z"/><path id="MJXG-TEX-I-1D45D" d="M23 287Q24 290 25 295T30 317T40 348T55 381T75 411T101 433T134 442Q209 442 230 378L240 387Q302 442 358 442Q423 442 460 395T497 281Q497 173 421 82T249 -10Q227 -10 210 -4Q199 1 187 11T168 28L161 36Q160 35 139 -51T118 -138Q118 -144 126 -145T163 -148H188Q194 -155 194 -157T191 -175Q188 -187 185 -190T172 -194Q170 -194 161 -194T127 -193T65 -192Q-5 -192 -24 -194H-32Q-39 -187 -39 -183Q-37 -156 -26 -148H-6Q28 -147 33 -136Q36 -130 94 103T155 350Q156 355 156 364Q156 405 131 405Q109 405 94 377T71 316T59 280Q57 278 43 278H29Q23 284 23 287ZM178 102Q200 26 252 26Q282 26 310 49T356 107Q374 141 392 215T411 325V331Q411 405 350 405Q339 405 328 402T306 393T286 380T269 365T254 350T243 336T235 326L232 322Q232 321 229 308T218 264T204 212Q178 106 178 102Z"/><path id="MJXG-TEX-I-1D461" d="M26 385Q19 392 19 395Q19 399 22 411T27 425Q29 430 36 430T87 431H140L159 511Q162 522 166 540T173 566T179 586T187 603T197 615T211 624T229 626Q247 625 254 615T261 596Q261 589 252 549T232 470L222 433Q222 431 272 431H323Q330 424 330 420Q330 398 317 385H210L174 240Q135 80 135 68Q135 26 162 26Q197 26 230 60T283 144Q285 150 288 151T303 153H307Q322 153 322 145Q322 142 319 133Q314 117 301 95T267 48T216 6T155 -11Q125 -11 98 4T59 56Q57 64 57 83V101L92 241Q127 382 128 383Q128 385 77 385H26Z"/><path id="MJXG-TEX-I-1D45F" d="M21 287Q22 290 23 295T28 317T38 348T53 381T73 411T99 433T132 442Q161 442 183 430T214 408T225 388Q227 382 228 382T236 389Q284 441 347 441H350Q398 441 422 400Q430 381 430 363Q430 333 417 315T391 292T366 288Q346 288 334 299T322 328Q322 376 378 392Q356 405 342 405Q286 405 239 331Q229 315 224 298T190 165Q156 25 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 114 189T154 366Q154 405 128 405Q107 405 92 377T68 316T57 280Q55 278 41 278H27Q21 284 21 287Z"/><path id="MJXG-TEX-I-1D45B" d="M21 287Q22 293 24 303T36 341T56 388T89 425T135 442Q171 442 195 424T225 390T231 369Q231 367 232 367L243 378Q304 442 382 442Q436 442 469 415T503 336T465 179T427 52Q427 26 444 26Q450 26 453 27Q482 32 505 65T540 145Q542 153 560 153Q580 153 580 145Q580 144 576 130Q568 101 554 73T508 17T439 -10Q392 -10 371 17T350 73Q350 92 386 193T423 345Q423 404 379 404H374Q288 404 229 303L222 291L189 157Q156 26 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 112 180T152 343Q153 348 153 366Q153 405 129 405Q91 405 66 305Q60 285 60 284Q58 278 41 278H27Q21 284 21 287Z"/><path id="MJXG-TEX-I-1D460" d="M131 289Q131 321 147 354T203 415T300 442Q362 442 390 415T419 355Q419 323 402 308T364 292Q351 292 340 300T328 326Q328 342 337 354T354 372T367 378Q368 378 368 379Q368 382 361 388T336 399T297 405Q249 405 227 379T204 326Q204 301 223 291T278 274T330 259Q396 230 396 163Q396 135 385 107T352 51T289 7T195 -10Q118 -10 86 19T53 87Q53 126 74 143T118 160Q133 160 146 151T160 120Q160 94 142 76T111 58Q109 57 108 57T107 55Q108 52 115 47T146 34T201 27Q237 27 263 38T301 66T318 97T323 122Q323 150 302 164T254 181T195 196T148 231Q131 256 131 289Z"/><path id="MJXG-TEX-I-1D453" d="M118 -162Q120 -162 124 -164T135 -167T147 -168Q160 -168 171 -155T187 -126Q197 -99 221 27T267 267T289 382V385H242Q195 385 192 387Q188 390 188 397L195 425Q197 430 203 430T250 431Q298 431 298 432Q298 434 307 482T319 540Q356 705 465 705Q502 703 526 683T550 630Q550 594 529 578T487 561Q443 561 443 603Q443 622 454 636T478 657L487 662Q471 668 457 668Q445 668 434 658T419 630Q412 601 403 552T387 469T380 433Q380 431 435 431Q480 431 487 430T498 424Q499 420 496 407T491 391Q489 386 482 386T428 385H372L349 263Q301 15 282 -47Q255 -132 212 -173Q175 -205 139 -205Q107 -205 81 -186T55 -132Q55 -95 76 -78T118 -61Q162 -61 162 -103Q162 -122 151 -136T127 -157L118 -162Z"/><path id="MJXG-TEX-I-1D450" d="M34 159Q34 268 120 355T306 442Q362 442 394 418T427 355Q427 326 408 306T360 285Q341 285 330 295T319 325T330 359T352 380T366 386H367Q367 388 361 392T340 400T306 404Q276 404 249 390Q228 381 206 359Q162 315 142 235T121 119Q121 73 147 50Q169 26 205 26H209Q321 26 394 111Q403 121 406 121Q410 121 419 112T429 98T420 83T391 55T346 25T282 0T202 -11Q127 -11 81 37T34 159Z"/><path id="MJXG-TEX-I-1D463" d="M173 380Q173 405 154 405Q130 405 104 376T61 287Q60 286 59 284T58 281T56 279T53 278T49 278T41 278H27Q21 284 21 287Q21 294 29 316T53 368T97 419T160 441Q202 441 225 417T249 361Q249 344 246 335Q246 329 231 291T200 202T182 113Q182 86 187 69Q200 26 250 26Q287 26 319 60T369 139T398 222T409 277Q409 300 401 317T383 343T365 361T357 383Q357 405 376 424T417 443Q436 443 451 425T467 367Q467 340 455 284T418 159T347 40T241 -11Q177 -11 139 22Q102 54 102 117Q102 148 110 181T151 298Q173 362 173 380Z"/><path id="MJXG-TEX-I-1D456" d="M184 600Q184 624 203 642T247 661Q265 661 277 649T290 619Q290 596 270 577T226 557Q211 557 198 567T184 600ZM21 287Q21 295 30 318T54 369T98 420T158 442Q197 442 223 419T250 357Q250 340 236 301T196 196T154 83Q149 61 149 51Q149 26 166 26Q175 26 185 29T208 43T235 78T260 137Q263 149 265 151T282 153Q302 153 302 143Q302 135 293 112T268 61T223 11T161 -11Q129 -11 102 10T74 74Q74 91 79 106T122 220Q160 321 166 341T173 380Q173 404 156 404H154Q124 404 99 371T61 287Q60 286 59 284T58 281T56 279T53 278T49 278T41 278H27Q21 284 21 287Z"/><path id="MJXG-TEX-I-1D44F" d="M73 647Q73 657 77 670T89 683Q90 683 161 688T234 694Q246 694 246 685T212 542Q204 508 195 472T180 418L176 399Q176 396 182 402Q231 442 283 442Q345 442 383 396T422 280Q422 169 343 79T173 -11Q123 -11 82 27T40 150V159Q40 180 48 217T97 414Q147 611 147 623T109 637Q104 637 101 637H96Q86 637 83 637T76 640T73 647ZM336 325V331Q336 405 275 405Q258 405 240 397T207 376T181 352T163 330L157 322L136 236Q114 150 114 114Q114 66 138 42Q154 26 178 26Q211 26 245 58Q270 81 285 114T318 219Q336 291 336 325Z"/><path id="MJXG-TEX-I-1D466" d="M21 287Q21 301 36 335T84 406T158 442Q199 442 224 419T250 355Q248 336 247 334Q247 331 231 288T198 191T182 105Q182 62 196 45T238 27Q261 27 281 38T312 61T339 94Q339 95 344 114T358 173T377 247Q415 397 419 404Q432 431 462 431Q475 431 483 424T494 412T496 403Q496 390 447 193T391 -23Q363 -106 294 -155T156 -205Q111 -205 77 -183T43 -117Q43 -95 50 -80T69 -58T89 -48T106 -45Q150 -45 150 -87Q150 -107 138 -122T115 -142T102 -147L99 -148Q101 -153 118 -160T152 -167H160Q177 -167 186 -165Q219 -156 247 -127T290 -65T313 -9T321 21L315 17Q309 13 296 6T270 -6Q250 -11 231 -11Q185 -11 150 11T104 82Q103 89 103 113Q103 170 138 262T173 379Q173 380 173 381Q173 390 173 393T169 400T158 404H154Q131 404 112 385T82 344T65 302T57 280Q55 278 41 278H27Q21 284 21 287Z"/><path id="MJXG-TEX-I-1D45A" d="M21 287Q22 293 24 303T36 341T56 388T88 425T132 442T175 435T205 417T221 395T229 376L231 369Q231 367 232 367L243 378Q303 442 384 442Q401 442 415 440T441 433T460 423T475 411T485 398T493 385T497 373T500 364T502 357L510 367Q573 442 659 442Q713 442 746 415T780 336Q780 285 742 178T704 50Q705 36 709 31T724 26Q752 26 776 56T815 138Q818 149 821 151T837 153Q857 153 857 145Q857 144 853 130Q845 101 831 73T785 17T716 -10Q669 -10 648 17T627 73Q627 92 663 193T700 345Q700 404 656 404H651Q565 404 506 303L499 291L466 157Q433 26 428 16Q415 -11 385 -11Q372 -11 364 -4T353 8T350 18Q350 29 384 161L420 307Q423 322 423 345Q423 404 379 404H374Q288 404 229 303L222 291L189 157Q156 26 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 112 181Q151 335 151 342Q154 357 154 369Q154 405 129 405Q107 405 92 377T69 316T57 280Q55 278 41 278H27Q21 284 21 287Z"/><path id="MJXG-TEX-I-1D454" d="M311 43Q296 30 267 15T206 0Q143 0 105 45T66 160Q66 265 143 353T314 442Q361 442 401 394L404 398Q406 401 409 404T418 412T431 419T447 422Q461 422 470 413T480 394Q480 379 423 152T363 -80Q345 -134 286 -169T151 -205Q10 -205 10 -137Q10 -111 28 -91T74 -71Q89 -71 102 -80T116 -111Q116 -121 114 -130T107 -144T99 -154T92 -162L90 -164H91Q101 -167 151 -167Q189 -167 211 -155Q234 -144 254 -122T282 -75Q288 -56 298 -13Q311 35 311 43ZM384 328L380 339Q377 350 375 354T369 368T359 382T346 393T328 402T306 405Q262 405 221 352Q191 313 171 233T151 117Q151 38 213 38Q269 38 323 108L331 118L384 328Z"/><path id="MJXG-TEX-D-1D53C" d="M12 666Q12 675 24 683H582Q590 680 593 672V588Q593 514 591 502T575 490Q567 490 563 495T555 517Q552 556 517 590Q486 623 445 634T340 648H282Q266 636 264 620T260 492V370H277Q329 375 358 391T404 439Q420 480 420 506Q420 529 436 529Q445 529 451 521Q455 517 455 361Q455 333 455 298T456 253Q456 217 453 207T437 197Q420 196 420 217Q420 240 406 270Q377 328 284 335H260V201Q261 174 261 134Q262 73 264 61T278 38Q281 36 282 35H331Q400 35 449 50Q571 93 602 179Q605 203 622 203Q629 203 634 197T640 183Q638 181 624 95T604 3L600 -1H24Q12 5 12 16Q12 35 51 35Q92 38 97 52Q102 60 102 341T97 632Q91 645 51 648Q12 648 12 666ZM137 341Q137 131 136 89T130 37Q129 36 129 35H235Q233 41 231 48L226 61V623L231 635L235 648H129Q132 641 133 638T135 603T137 517T137 341ZM557 603V648H504Q504 646 515 639Q527 634 542 619L557 603ZM420 317V397L406 383Q394 370 380 363L366 355Q373 350 382 346Q400 333 409 328L420 317ZM582 61L586 88Q585 88 582 83Q557 61 526 46L511 37L542 35H577Q577 36 578 39T580 49T582 61Z"/><path id="MJXG-TEX-N-5B" d="M118 -250V750H255V710H158V-210H255V-250H118Z"/><path id="MJXG-TEX-N-5D" d="M22 710V750H159V-250H22V-210H119V710H22Z"/></defs></svg>
+<div class="shell">
+  <aside class="sidebar">
+    <p class="sb-title">目录</p>
+    <p class="sb-sub">共 18 章 · 45 节<br><a href="../docs.html">← 返回 TachyOS 文档中心</a></p>
+    <ul class="sb-nav"><li><a class="lv2" href="#h-2">摘要</a></li>
+      <li><a class="lv2" href="#h-3">1. 引言　推理系统的重心已经转移</a></li>
+      <li><a class="lv2" href="#h-4">2. 设计宣言</a></li>
+      <li><a class="lv3" href="#h-5">2.1 数据是系统的一等对象</a></li>
+      <li><a class="lv3" href="#h-6">2.2 安全先于优化，证据先于结论</a></li>
+      <li><a class="lv3" href="#h-7">2.3 控制面与数据面各自服从自己的时间尺度</a></li>
+      <li><a class="lv3" href="#h-8">2.4 编排器中立，语义权威不分裂</a></li>
+      <li><a class="lv3" href="#h-9">2.5 让安全策略跟随数据流动</a></li>
+      <li><a class="lv3" href="#h-10">2.6 可重算不等于可出错</a></li>
+      <li><a class="lv3" href="#h-11">2.7 以有效产出而不是孤立峰值定义性能</a></li>
+      <li><a class="lv3" href="#h-12">2.8 开放标准先稳定语义，再扩展实现</a></li>
+      <li><a class="lv2" href="#h-13">3. 整体架构</a></li>
+      <li><a class="lv3" href="#h-14">3.1 四个控制回路</a></li>
+      <li><a class="lv3" href="#h-15">3.2 组件职责矩阵</a></li>
+      <li><a class="lv2" href="#h-16">4. Tachy data layer 的开放语义面</a></li>
+      <li><a class="lv3" href="#h-17">4.1 核心对象</a></li>
+      <li><a class="lv3" href="#h-18">4.2 布局和完成</a></li>
+      <li><a class="lv3" href="#h-19">4.3 计划、回退和成本</a></li>
+      <li><a class="lv3" href="#h-20">4.4 编排器、框架与硬件中立</a></li>
+      <li><a class="lv2" href="#h-21">5. Token 工厂</a></li>
+      <li><a class="lv3" href="#h-22">5.1 一次推理的生命周期</a></li>
+      <li><a class="lv3" href="#h-23">5.2 KV 状态的正确性边界</a></li>
+      <li><a class="lv3" href="#h-24">5.3 Token 工厂的性能闭环</a></li>
+      <li><a class="lv2" href="#h-25">6. Agent 工厂</a></li>
+      <li><a class="lv3" href="#h-26">6.1 业务图与数据图分域</a></li>
+      <li><a class="lv3" href="#h-27">6.2 工具调用的副作用协议</a></li>
+      <li><a class="lv3" href="#h-28">6.3 等待、恢复与背压</a></li>
+      <li><a class="lv3" href="#h-29">6.4 Agent 工厂的性能闭环</a></li>
+      <li><a class="lv2" href="#h-30">7. TachyInfer　把模型定义变成可验证的推理计划</a></li>
+      <li><a class="lv3" href="#h-31">7.1 四类合同</a></li>
+      <li><a class="lv3" href="#h-32">7.2 增量执行与 Replay</a></li>
+      <li><a class="lv3" href="#h-33">7.3 与主流推理框架的关系</a></li>
+      <li><a class="lv3" href="#h-34">7.4 英文论文带来的方法启示</a></li>
+      <li><a class="lv2" href="#h-35">8. Warp Runtime　让执行封体跨越资源域而保持一致</a></li>
+      <li><a class="lv3" href="#h-36">8.1 Activation 与 Quantum</a></li>
+      <li><a class="lv3" href="#h-37">8.2 Provider 与隔离</a></li>
+      <li><a class="lv3" href="#h-38">8.3 设备内存租约</a></li>
+      <li><a class="lv2" href="#h-39">9. Loom Orchestrator　让长期运行可恢复、可公平和可重放</a></li>
+      <li><a class="lv3" href="#h-40">9.1 运行纪元和安全点</a></li>
+      <li><a class="lv3" href="#h-41">9.2 调度候选与 Warp Factor</a></li>
+      <li><a class="lv3" href="#h-42">9.3 事件和使用量</a></li>
+      <li><a class="lv2" href="#h-43">10. Tachy Console　人机协同而不侵入热路径</a></li>
+      <li><a class="lv3" href="#h-44">10.1 模型与人工的权限边界</a></li>
+      <li><a class="lv3" href="#h-45">10.2 控制台的性能边界</a></li>
+      <li><a class="lv2" href="#h-46">11. 贯穿两类工厂的数据安全机制</a></li>
+      <li><a class="lv3" href="#h-47">11.1 身份、范围和制品</a></li>
+      <li><a class="lv3" href="#h-48">11.2 租约、fencing 和释放</a></li>
+      <li><a class="lv3" href="#h-49">11.3 数据就绪证据</a></li>
+      <li><a class="lv3" href="#h-50">11.4 故障诚实性</a></li>
+      <li><a class="lv2" href="#h-51">12. 面向极致性能的系统方法</a></li>
+      <li><a class="lv3" href="#h-52">12.1 热路径预算</a></li>
+      <li><a class="lv3" href="#h-53">12.2 计划与状态的性能协同</a></li>
+      <li><a class="lv3" href="#h-54">12.3 统一的端到端度量</a></li>
+      <li><a class="lv2" href="#h-55">13. 代码与设计的现状</a></li>
+      <li><a class="lv2" href="#h-56">14. 验证路线</a></li>
+      <li><a class="lv3" href="#h-57">D0　核心合同</a></li>
+      <li><a class="lv3" href="#h-58">D1　单框架 Token 垂直切片</a></li>
+      <li><a class="lv3" href="#h-59">D2　Agent 垂直切片</a></li>
+      <li><a class="lv3" href="#h-60">D3　多后端与设备路径</a></li>
+      <li><a class="lv3" href="#h-61">D4　端到端性能和采用证据</a></li>
+      <li><a class="lv2" href="#h-62">15. 结语　让数据成为可信的系统中心</a></li>
+      <li><a class="lv2" href="#h-63">更改记录</a></li>
+      <li><a class="lv2" href="#h-64">参考文献</a></li></ul>
+  </aside>
+  <main class="main">
+    <article class="content" id="content">
+<header class="doc-head">
+<h1 id="h-1" class="entry-title">Tachy 生态的推理操作系统</h1>
+<h2 class="entry-sub">以开放数据层连接 Token 工厂与 Agent 工厂</h2>
+<p class="doc-meta">TachyOS 生态技术论文与架构宣言 · v0.1.1 · 2026-12-18</p>
+</header>
+<blockquote>
+<p>文档类型　生态技术论文与架构宣言
+文内版本　v0.1.1
+日期　2026-12-18
+适用范围　loom-orchestrator、tachy-infer、warp-runtime、tachy-console，以及与其相连的 Tachy 数据层</p>
+</blockquote>
+<h2 id="h-2">摘要</h2>
+<p>大模型推理正在从单一模型服务演化为一种长期运行的系统活动。模型权重、KV Cache、前缀状态、工具结果和 Agent 记忆在 GPU 显存、主机内存、本地 NVMe、远程节点与共享数据服务之间持续流动。推理质量因此同时受计算语义、数据位置、状态生命周期、权限边界和故障恢复约束。单独提高某个引擎的算子效率，已经不足以说明系统是否真正变快，也不足以说明系统是否仍然安全。</p>
+<p>本文提出 Tachy 生态的推理系统架构。其核心判断是，推理系统的第一等对象应当是带有身份、版本、布局、租约和完成证据的数据状态，而不是孤立的进程或容器。Tachy 以开放的 Tachy data layer 作为语义接缝，将数据需求、数据预算、状态布局、传输计划、完成发布和回退路径表达为独立契约。Loom 负责长期运行的编排、预算、公平与运行纪元，TachyInfer 负责从模型图与状态合同生成可验证的推理计划，Warp 负责把计划放入受保护的节点执行封体，Tachy Console 负责查询、监督、策略与人工审批。推理框架仍然拥有模型算子、采样、连续批处理和局部执行调度。</p>
+<p>本文以 Token 工厂和 Agent 工厂为两个应用场景，说明一条贯穿请求、状态、数据路径、执行片和审计事实的系统链路。Token 工厂的目标是让 Prefill 与 Decode 在正确的布局和状态下持续产生合格 Token。Agent 工厂的目标是让长期任务在工具等待、人工确认、节点故障和资源回收之后仍能确定性恢复。两者共享数据身份、租约、fencing、Completion 和证据规则，业务图和数据图保持分域。</p>
+<p>Tachy 的首要原则是数据安全和性能同时成立。安全性包括身份、权限、租户隔离、完整性、计算正确性、故障诚实性和审计可重放性。性能包括减少复制、等待、无效调度和资源空转，并以端到端有效产出衡量。任何性能优化都必须先通过安全闸门，再以可复现实验确认收益。本文也区分设计目标、参考实现和已验证事实，避免把架构意图误写成生产能力。</p>
+<p><strong>关键词</strong>　数据中心架构，推理系统，KV Cache，Token 工厂，Agent 工厂，状态合同，运行纪元，fencing，推理计划，数据安全，高吞吐</p>
+<h2 id="h-3">1. 引言　推理系统的重心已经转移</h2>
+<p>传统服务系统把进程、容器或请求视作主要调度对象，数据由文件系统、页缓存或外部数据库隐式提供。在短状态、单一设备和稳定访问模式下，这种分工足以支撑工程实践。大模型推理改变了这一前提。一个请求的上下文可能很长，KV Cache 会跨越多个生成步骤持续存在，模型实例需要在 Prefill 和 Decode 之间共享有限的高带宽内存，Agent 则会把状态带入工具调用和人工确认等长时间等待。</p>
+<p>已有关于数据中心架构的研究把这一变化概括为数据从被动附属物变成系统中的主要惯性。这个判断对 Tachy 的启发有两层。第一，系统必须让数据身份、位置、布局和生命周期成为可观察的合同。第二，调度器不应把每个数据决定都变成一次全局控制面往返。计划应在安全边界和阶段边界编译，热路径只消费已经验证的结果。</p>
+<p>Tachy 由此采用一种中间立场。系统以数据为中心，却保持对模型执行和业务编排的克制。数据层定义开放接口，推理框架继续负责算子和批处理，Loom 负责长期运行权威，Warp 负责节点执行安全，Console 负责监督与控制。这种分工使系统能够在不同框架、硬件和编排器之间迁移，同时保留一条可验证的端到端路径。</p>
+<p>本文有三个目的。其一，给出 Tachy 生态的整体架构和哲学边界。其二，解释四个重点仓如何在推理场景中协同。其三，提出一套同时面向安全与性能的验证方法，使论文中的主张能够逐步转化为可重复的工程证据。</p>
+<h2 id="h-4">2. 设计宣言</h2>
+<h3 id="h-5">2.1 数据是系统的一等对象</h3>
+<p>Tachy 把数据对象、状态引用和缓冲描述视为具有明确语义的系统对象。一个 KV 页、一个前缀状态、一份模型制品或一段 Agent 工作区，都必须能够回答以下问题。</p>
+<ul>
+<li>它属于哪个租户和隔离域。</li>
+<li>它对应哪个模型、权重、会话或业务版本。</li>
+<li>它使用什么布局、数据类型、分片和更新律。</li>
+<li>它目前位于哪里，哪些位置只是提示，哪些位置已经由本次执行验证。</li>
+<li>它能否丢弃后重算，还是必须恢复已提交版本。</li>
+<li>谁可以读取、更新、固定、迁移或释放它。</li>
+</ul>
+<p>这些问题由数据层的 <code>DataObjectRef</code>、<code>BufferDesc</code>、<code>LayoutFingerprint</code>、<code>DataLease</code> 和 <code>Completion</code> 表达。引用描述身份和契约，物理指针、内存注册句柄、队列对和文件描述符只存在于短生命周期的本地绑定中。</p>
+<h3 id="h-6">2.2 安全先于优化，证据先于结论</h3>
+<p>安全不是一个在性能优化之后添加的模块。Tachy 的所有路径都先检查身份、权限、租户范围、版本、布局、完整性、可见性、租约和运行纪元，再讨论复制、预取、迁移或重算的成本。性能模型可以选择更快的安全路径，也可以选择显式回退。它不能把一个不满足合同的路径评分为“更优”。</p>
+<p>证据也有同样的优先级。设计目标是合同中写明的希望，参考实现是本机可运行的确定性切片，实测事实必须带有轨迹、硬件、模型、质量和服务等级条件。Tachy 不把局部带宽、单元测试通过或框架文档中的能力描述直接当作端到端性能证明。</p>
+<h3 id="h-7">2.3 控制面与数据面各自服从自己的时间尺度</h3>
+<p>控制面可以执行计划编译、能力发现、策略审查、准入、迁移候选和人工审批。数据面执行查找、传输、完成和释放。Loom 只在提交、阶段边界、等待结束、故障、租约临近到期和显式迁移等事件上作出全局决策。TachyInfer 的编译和校验在控制面完成。Warp 的运行时只在启动和执行边界验证既定合同。Console 的查询、模型建议、审计投影和 UI 推送完全旁路化。</p>
+<p>这种时间尺度分离有两个效果。它避免控制面查询、模型调用和审计写入进入逐 Token 热路径，也让控制面故障具有可定义的行为。已经下发且仍在租约内的计划可以安全完成或进入有界回退。新的未授权能力则必须停止发放。</p>
+<h3 id="h-8">2.4 编排器中立，语义权威不分裂</h3>
+<p>Tachy data layer 可以由裸机系统、Kubernetes、其他编排器或 Tachy 上层参考系统采用。编排器决定运行在哪个资源域，数据层决定数据需求如何被满足。推理框架可以拥有局部队列和批处理器，不能由此获得跨请求公平、租户身份、全局数据身份或运行纪元权威。</p>
+<p>语义权威只有一份。Tachy data layer 不复制 Agent 事件史，Loom 不重建 KV 索引，Warp 不创造第二套 StateRef，Console 不直接修改 Run。每个组件通过版本化引用交换事实，通过明确的失败状态表达无法确认的结果。</p>
+<h3 id="h-9">2.5 让安全策略跟随数据流动</h3>
+<p>数据会在显存、主机内存、NVMe、网络和共享服务之间移动，安全策略必须覆盖这些驻留和传输边界。本文把“策略跟随数据”的原则收敛为工程合同。数据对象携带租户、隔离域、持久性和授权引用。每次解析重新检查授权，每次绑定重新检查布局和环境纪元，每次完成重新检查完整性、可见性和 fencing。</p>
+<p>在更高的保护等级中，数据可以使用信封加密、平台度量、位置断言和主体断言，完整性可以使用页级哈希或 Merkle 证明。这些机制是可替换的 Provider 能力，开放数据层只固定其结果语义和失败分类。数据层标准不假定某种密钥服务，也不把特定安全芯片写入核心接口。</p>
+<h3 id="h-10">2.6 可重算不等于可出错</h3>
+<p>KV Cache 和部分 Agent 状态可以标记为 <code>recomputeable</code>。这只表示丢失后允许消费者重新计算，并不允许返回错误的命中结果。部分命中必须报告连续前缀长度和首个缺失位置。校验失败、布局不匹配、消费者不可见或租约过期都必须进入明确回退。</p>
+<h3 id="h-11">2.7 以有效产出而不是孤立峰值定义性能</h3>
+<p>推理系统的目标是合格 Token、成功任务和满足服务等级的工作量。单一的带宽、吞吐或缓存命中率没有足够的语义。Token 工厂需要同时观察 TTFT、TPOT、E2E、数据就绪、GPU 空转、恢复流量和失败总体。Agent 工厂需要观察成功任务、任务完成时间、工具等待、恢复次数和外部副作用风险。</p>
+<h3 id="h-12">2.8 开放标准先稳定语义，再扩展实现</h3>
+<p>Tachy data layer 以稳定的对象、操作、完成和错误语义形成开放标准。具体存储引擎、网络传输、内存注册方式和设备后端都可以替换。厂商扩展使用显式命名空间，不能改写核心完成语义。标准的事实性来自独立实现、跨框架测试和真实采用，而来自接口数量的推断不成立。</p>
+<h2 id="h-13">3. 整体架构</h2>
+<p>Tachy 的推理架构可以写成一条纵向的数据与执行链，也可以写成四个相互约束的控制回路。</p>
+<div class="code-block"><span class="code-lang">text</span><pre><code>应用、推理服务、Agent 平台
+             │
+             ▼
+Tachy Console
+查询物化视图 · 命令 · 策略 · 审批 · 审计
+             │ 旁路控制
+             ▼
+Loom Orchestrator
+Factory · Cell · Run · Quantum · Continuation · 预算 · 公平 · fencing
+             │ 阶段级执行合同
+             ▼
+TachyInfer
+ModelGraphArtifact · InferPlan · StateContract · BackendVariant
+             │ 不可变计划
+             ▼
+Warp Runtime
+ExecutionEnvelope · RuntimeProfile · Activation · Provider · 沙箱
+             │
+             ├────────────── 推理框架 Provider
+             │               vLLM · SGLang · TensorRT-LLM · TGI · FastGen
+             │
+             └────────────── Tachy data layer
+                             DataObjectRef · DataDemand · PlanBundle
+                             TransferRequest · Completion · DataLease</code></pre></div>
+<h3 id="h-14">3.1 四个控制回路</h3>
+<p><strong>Factory 回路</strong>维护制品、RuntimeProfile、Provider、租户策略、容量、质量评价和长期配额。它不接收逐 Token 请求。</p>
+<p><strong>Cell 回路</strong>维护本地运行目录、Run Journal、RunEpoch、Continuation、预算和恢复仲裁。跨 Cell 迁移需要新的运行纪元，旧纪元只能清理，不能继续发布业务事实。</p>
+<p><strong>Node 回路</strong>由 Warp 承担。它把已经准入的 ExecutionQuantum 映射到 CPU、GPU、HBM、DRAM、网络和 NVMe，验证 Provider 能力，绑定状态并提交 Completion。</p>
+<p><strong>Data 回路</strong>由开放的数据层合同承载。它在 Lookup、Load、Prefetch、Save、Offload 和 RecomputeRequired 之间选择路径，返回实际路径、数据就绪同步、失败原因和释放许可。Data 回路不推进 Agent 业务图，也不运行模型算子。</p>
+<h3 id="h-15">3.2 组件职责矩阵</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>组件</th>
+<th>主要权威</th>
+<th>进入逐 Token 热路径的内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tachy data layer</td>
+<td>数据身份、布局、数据需求、传输完成与回退语义</td>
+<td>预编译计划、租约和轻量完成谓词</td>
+</tr>
+<tr>
+<td>Loom</td>
+<td>Run、RunEpoch、Quantum、根预算、长期公平与可重放事件</td>
+<td>已提交的阶段级租约和局部事实</td>
+</tr>
+<tr>
+<td>TachyInfer</td>
+<td>模型图、状态合同、增量计划、后端变体与 Replay 条件</td>
+<td>不可变 InferPlan 和状态引用</td>
+</tr>
+<tr>
+<td>Warp</td>
+<td>节点执行封体、Provider 能力、Activation、资源租约与沙箱</td>
+<td>已验证的 Activation 和本地状态绑定</td>
+</tr>
+<tr>
+<td>Tachy Console</td>
+<td>物化查询、命令策略、人工审批和审计关联</td>
+<td>不进入 Token、Decode、GPU、KV 传输热路径</td>
+</tr>
+<tr>
+<td>推理框架</td>
+<td>模型算子、采样、连续批处理、局部 KV 管理与设备执行</td>
+<td>由 Warp 绑定的局部执行片</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="h-16">4. Tachy data layer 的开放语义面</h2>
+<p>本文只讨论数据层的标准接口，不讨论其内部组件如何实现。标准必须足以让不同的数据后端、框架适配器和编排器交换可验证的事实。</p>
+<h3 id="h-17">4.1 核心对象</h3>
+<div class="code-block"><span class="code-lang">text</span><pre><code>DataObjectRef {
+  data_object_id, tenant_id, kind, object_version,
+  durability, model_revision, layout_fingerprint,
+  byte_length, checksum, location_hints, consistency_token,
+  environment_epoch
+}
+
+BufferDesc {
+  domain, allocation_handle, allocation_generation,
+  offset, length, alignment, dtype, shape, stride,
+  owner, registration_handle, producer_sync,
+  consumer_sync, release_rule
+}
+
+DataDemand {
+  demand_id, consumer_id, correlation_id,
+  operations, data_refs, destination_buffers,
+  data_slo, budget, allowed_fallbacks, hints
+}
+
+DataLease {
+  lease_id, data_object_id, buffer_or_location,
+  holder_id, lease_epoch, mode, expires_at, fencing_token
+}</code></pre></div>
+<p><code>DataObjectRef</code> 是可迁移的身份描述，不包含 GPU 裸指针、内存注册句柄或节点私有文件描述符。<code>BufferDesc</code> 描述目标缓冲的内存域和生命周期。<code>DataDemand</code> 只表达数据需求，<code>correlation_id</code> 可以关联上层 Run，但数据层不解释业务图。<code>DataLease</code> 约束在飞操作和状态位置，旧租约不能释放新租约的资源。</p>
+<h3 id="h-18">4.2 布局和完成</h3>
+<p><code>LayoutFingerprint</code> 至少覆盖数据格式、块或页几何、dtype、层与头排列、stride、并行分片、量化语义和格式版本。只有完整指纹兼容时才允许直接命中。跨框架共享容量不自动产生跨框架字节复用。</p>
+<div class="code-block"><span class="code-lang">text</span><pre><code>TransferRequest {
+  transfer_id, demand_id, plan_id, task_id,
+  direction, data_refs, buffers, deadline,
+  lease_epoch, labels
+}
+
+Completion {
+  completion_id, transfer_id, status,
+  bytes_completed, hit_prefix_length,
+  actual_path, fallback_reason,
+  data_ready_sync, release_permitted, labels
+}</code></pre></div>
+<p>完成状态必须区分 <code>Hit</code>、<code>PartialHit</code>、<code>Miss</code>、<code>Timeout</code>、<code>Cancelled</code>、<code>IntegrityFail</code>、<code>CapabilityMismatch</code>、<code>BackendUnavailable</code>、<code>PlanStale</code>、<code>PermissionDenied</code>、<code>RecomputeRequired</code> 和 <code>FallbackUsed</code>。数据就绪的发布谓词至少需要五类既有证据。</p>
+<ol>
+<li>本次完成确实代表完整数据可供消费者安全使用。</li>
+<li>实际布局与计划和消费者要求兼容。</li>
+<li>数据通过适用的完整性校验。</li>
+<li>目标内存域已经建立消费者可见性。</li>
+<li>租约纪元和 fencing 仍然属于当前权威。</li>
+</ol>
+<p><code>PartialHit</code> 不能转化为完整就绪，数据就绪也不自动等同于释放许可。发布路径只消费已经产生的本地证据，不查询在线控制面，不遍历完整证据链，不同步写入观测后端，不为断言引入全局锁。</p>
+<h3 id="h-19">4.3 计划、回退和成本</h3>
+<p><code>LogicalPlan</code> 表达数据操作、引用、预算、布局和失败政策。<code>PlanBundle</code> 由主计划、回退计划、任务依赖、有效条件、观测点和完成分类组成，并绑定合同版本、编译器版本、环境纪元和布局指纹。计划在部署期、准入期或阶段边界生成。</p>
+<p>候选路径可以包括本地复用、远程加载、预取、卸载、主机回退、后端切换、消费者重算和显式失败。路径先过权限、对象版本、布局、缓冲能力、持久性、配额和环境纪元检查，再按成本排序。一个可解释的时延模型是</p>
+<div class="math-block"><svg xmlns="http://www.w3.org/2000/svg" width="87.546ex" height="2.364ex" role="img" focusable="false" viewBox="0 -750 38695.4 1045" xmlns:xlink="http://www.w3.org/1999/xlink"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="mi" transform="translate(617,-150) scale(0.707)"><use data-c="1D44E" xlink:href="#MJXG-TEX-I-1D44E"></use></g></g><g data-mml-node="mo" transform="translate(1318.8,0)"><use data-c="3D" xlink:href="#MJXG-TEX-N-3D"></use></g><g data-mml-node="msub" transform="translate(2374.6,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45E" xlink:href="#MJXG-TEX-I-1D45E"></use></g><g data-mml-node="mi" transform="translate(460,0)"><use data-c="1D462" xlink:href="#MJXG-TEX-I-1D462"></use></g><g data-mml-node="mi" transform="translate(1032,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(1498,0)"><use data-c="1D462" xlink:href="#MJXG-TEX-I-1D462"></use></g><g data-mml-node="mi" transform="translate(2070,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g></g></g><g data-mml-node="mo" transform="translate(5057.1,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(6057.3,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D459" xlink:href="#MJXG-TEX-I-1D459"></use></g><g data-mml-node="mi" transform="translate(298,0)"><use data-c="1D45C" xlink:href="#MJXG-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(783,0)"><use data-c="1D45C" xlink:href="#MJXG-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(1268,0)"><use data-c="1D458" xlink:href="#MJXG-TEX-I-1D458"></use></g><g data-mml-node="mi" transform="translate(1789,0)"><use data-c="1D462" xlink:href="#MJXG-TEX-I-1D462"></use></g><g data-mml-node="mi" transform="translate(2361,0)"><use data-c="1D45D" xlink:href="#MJXG-TEX-I-1D45D"></use></g></g></g><g data-mml-node="mo" transform="translate(8971.7,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(9971.9,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D461" xlink:href="#MJXG-TEX-I-1D461"></use></g><g data-mml-node="mi" transform="translate(361,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(812,0)"><use data-c="1D44E" xlink:href="#MJXG-TEX-I-1D44E"></use></g><g data-mml-node="mi" transform="translate(1341,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(1941,0)"><use data-c="1D460" xlink:href="#MJXG-TEX-I-1D460"></use></g><g data-mml-node="mi" transform="translate(2410,0)"><use data-c="1D453" xlink:href="#MJXG-TEX-I-1D453"></use></g><g data-mml-node="mi" transform="translate(2960,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(3426,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g></g></g><g data-mml-node="mo" transform="translate(13602.6,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(14602.8,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJXG-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="1D45C" xlink:href="#MJXG-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(918,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(1518,0)"><use data-c="1D463" xlink:href="#MJXG-TEX-I-1D463"></use></g><g data-mml-node="mi" transform="translate(2003,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(2469,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(2920,0)"><use data-c="1D460" xlink:href="#MJXG-TEX-I-1D460"></use></g><g data-mml-node="mi" transform="translate(3389,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(3734,0)"><use data-c="1D45C" xlink:href="#MJXG-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(4219,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g></g></g><g data-mml-node="mo" transform="translate(18899.5,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(19899.8,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D463" xlink:href="#MJXG-TEX-I-1D463"></use></g><g data-mml-node="mi" transform="translate(485,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(830,0)"><use data-c="1D460" xlink:href="#MJXG-TEX-I-1D460"></use></g><g data-mml-node="mi" transform="translate(1299,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(1644,0)"><use data-c="1D44F" xlink:href="#MJXG-TEX-I-1D44F"></use></g><g data-mml-node="mi" transform="translate(2073,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(2418,0)"><use data-c="1D459" xlink:href="#MJXG-TEX-I-1D459"></use></g><g data-mml-node="mi" transform="translate(2716,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(3061,0)"><use data-c="1D461" xlink:href="#MJXG-TEX-I-1D461"></use></g><g data-mml-node="mi" transform="translate(3422,0)"><use data-c="1D466" xlink:href="#MJXG-TEX-I-1D466"></use></g></g></g><g data-mml-node="mo" transform="translate(23555.2,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(24555.4,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45A" xlink:href="#MJXG-TEX-I-1D45A"></use></g><g data-mml-node="mi" transform="translate(878,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(1344,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(1795,0)"><use data-c="1D454" xlink:href="#MJXG-TEX-I-1D454"></use></g><g data-mml-node="mi" transform="translate(2272,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g></g></g><g data-mml-node="mo" transform="translate(27380.7,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(28380.9,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(345,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(945,0)"><use data-c="1D461" xlink:href="#MJXG-TEX-I-1D461"></use></g><g data-mml-node="mi" transform="translate(1306,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(1772,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(2223,0)"><use data-c="1D453" xlink:href="#MJXG-TEX-I-1D453"></use></g><g data-mml-node="mi" transform="translate(2773,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(3239,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(3690,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(4156,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(4756,0)"><use data-c="1D450" xlink:href="#MJXG-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(5189,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g></g></g><g data-mml-node="mo" transform="translate(33268.8,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(34269.1,0)"><g data-mml-node="mi"><use data-c="1D53C" xlink:href="#MJXG-TEX-D-1D53C"></use></g></g><g data-mml-node="mo" transform="translate(34936.1,0)"><use data-c="5B" xlink:href="#MJXG-TEX-N-5B"></use></g><g data-mml-node="msub" transform="translate(35214.1,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D453" xlink:href="#MJXG-TEX-I-1D453"></use></g><g data-mml-node="mi" transform="translate(550,0)"><use data-c="1D44E" xlink:href="#MJXG-TEX-I-1D44E"></use></g><g data-mml-node="mi" transform="translate(1079,0)"><use data-c="1D459" xlink:href="#MJXG-TEX-I-1D459"></use></g><g data-mml-node="mi" transform="translate(1377,0)"><use data-c="1D459" xlink:href="#MJXG-TEX-I-1D459"></use></g><g data-mml-node="mi" transform="translate(1675,0)"><use data-c="1D44F" xlink:href="#MJXG-TEX-I-1D44F"></use></g><g data-mml-node="mi" transform="translate(2104,0)"><use data-c="1D44E" xlink:href="#MJXG-TEX-I-1D44E"></use></g><g data-mml-node="mi" transform="translate(2633,0)"><use data-c="1D450" xlink:href="#MJXG-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(3066,0)"><use data-c="1D458" xlink:href="#MJXG-TEX-I-1D458"></use></g></g></g><g data-mml-node="mo" transform="translate(38417.4,0)"><use data-c="5D" xlink:href="#MJXG-TEX-N-5D"></use></g></g></g></svg></div>
+<p>货币成本、能耗和介质磨损保持独立记录。数据层返回 <code>RecomputeRequired</code> 时，由推理引擎或其他消费者完成重算。</p>
+<h3 id="h-20">4.4 编排器、框架与硬件中立</h3>
+<p>数据层只提供版本化 API、SDK、事实和计划。它不要求采用者使用 Loom、Tachy OS、Kubernetes 或任何特定容器系统。框架适配器应使用框架正式扩展接口，硬件后端分别声明注册、传输、同步、可见性、取消和释放能力。直接设备路径和通用主机回退具有相同的完成语义。</p>
+<h2 id="h-21">5. Token 工厂</h2>
+<p>Token 工厂把模型制品、推理引擎、请求、KV 状态和服务等级组合成长期运行的 <code>InferenceRun</code>。它的调度对象不是一个裸进程，而是带模型修订、状态布局、SLO、恢复策略和数据需求的运行。</p>
+<h3 id="h-22">5.1 一次推理的生命周期</h3>
+<div class="code-block"><span class="code-lang">text</span><pre><code>提交请求
+  → Console 或外部系统提交受限意图
+  → Loom 建立 InferenceRun、RunEpoch 和根预算
+  → TachyInfer 选择已签名 InferPlan 与 BackendVariant
+  → Warp 验证 RuntimeProfile、Provider 能力和资源合同
+  → data layer 处理 Prefill 状态 DataDemand
+  → Provider 执行 Prefill 并产生可绑定的 KV 状态
+  → data layer 处理 Decode 的局部状态需求
+  → Provider 在 Quantum 内连续批处理和采样
+  → Completion、QualityResult、UsageRecord 与回退事实异步汇聚</code></pre></div>
+<p>Loom 可以把 Prefill 和 Decode 放在不同资源池，也可以在同一资源池内按阶段租约运行。具体选择需要真实负载和硬件验证。每个 Quantum 覆盖一个阶段、一段 Decode、一次恢复预取或一个安全点区间，推理框架在 Quantum 内部完成连续批处理。</p>
+<h3 id="h-23">5.2 KV 状态的正确性边界</h3>
+<p>Loom 向数据层提交布局、截止时间、保留意图和恢复预算。数据层判断本地复用、远程加载、预取、卸载或重算。Loom 不建立第二套 KV 索引，框架也不能把缓存命中率当作正确性依据。</p>
+<p>状态命中必须经过租户、模型修订、KV Schema、布局、量化、并行语义和环境纪元检查。增量计划的状态不可用时，系统使用完整前缀 Replay 或合同规定的安全重算路径。它可以增加 TTFT，不能返回一个看似命中而实际上语义不一致的状态。</p>
+<h3 id="h-24">5.3 Token 工厂的性能闭环</h3>
+<p>Token 工厂用合格 Token、TTFT、TPOT、E2E、数据就绪时延、GPU 空转、复制字节、恢复流量、预热成本和失败总体描述有效产出。缓存命中、设备带宽和单次 Provider 延迟是诊断变量。只有在相同模型、相同输入轨迹、相同输出质量、相同 SLO、相同命中条件和相同故障注入下，它们才可以用于端到端比较。</p>
+<p>Loom 的 Warp Factor 可以参与候选路径排序。它必须绑定基线、环境纪元、策略版本、置信度、校准样本和过期时间。它在硬约束过滤之后才生效，不能取代布局校验、数据就绪证据、权限、租约或 fencing。</p>
+<h2 id="h-25">6. Agent 工厂</h2>
+<p>Agent 工厂面对的是长生命周期的 <code>AgentRun</code>。它必须容纳模型调用、工具调用、等待、人工确认、子运行、分叉、补偿和恢复。Agent 业务图决定下一步业务动作和工具权限，数据 DAG 只执行为该阶段形成的有界数据计划。</p>
+<h3 id="h-26">6.1 业务图与数据图分域</h3>
+<div class="code-block"><span class="code-lang">text</span><pre><code>AgentRun 需要状态
+  → StateProvider 形成 DataDemand
+  → data layer 执行有界数据计划
+  → Completion 返回状态和实际路径
+  → AgentRuntimeProvider 推进业务续体</code></pre></div>
+<p>这种分域使数据层能够服务不同的 Agent 平台，也避免把业务节点、工具语义和外部副作用写入数据计划。<code>StateRef</code> 可以引用 DataObjectRef，但数据身份仍由数据层维护。</p>
+<h3 id="h-27">6.2 工具调用的副作用协议</h3>
+<div class="code-block"><span class="code-lang">text</span><pre><code>PersistToolIntent
+  → AcquireToolLease
+  → ExecuteTool
+  → PersistToolOutcome
+  → PublishOutcome
+  → ReleaseToolLease</code></pre></div>
+<p>工具意图先进入事件史，再取得能力授权和工具租约。幂等工具可以在验证条件下重试。非幂等外部 API 需要查询、回执、去重或补偿机制。无法确认结果时进入 <code>Uncertain</code>，系统不得把超时解释成“没有副作用”，也不得自动重放一个可能已经成功的操作。</p>
+<h3 id="h-28">6.3 等待、恢复与背压</h3>
+<p>Agent 在等待工具、计时器或人工确认时，可以释放 GPU、模型执行槽和非必要沙箱。工作区、事件史和必要状态引用保留版本，KV 是否保留由 DataDemand 和成本模型决定。恢复时，Loom 从 Continuation、Run Journal 和 StateRef 重新获得资源和数据，原始进程、TCP 连接和 GPU 上下文都不需要继续存在。</p>
+<p>风扇出之前检查根预算、深度、子运行数、并发工具数、事件字节、状态字节和能力授予。背压沿 ToolRun、AgentRun 和 root Run 传播。超过上限时只能进入有界等待、明确降级或失败。模型文本中的“创建更多任务”是意图，不是授权。</p>
+<h3 id="h-29">6.4 Agent 工厂的性能闭环</h3>
+<p>Agent 工厂以成功任务、任务完成时间、工具等待、恢复次数、资源成本和副作用风险衡量有效产出。它不把 Token 数与任务数直接相加。模型建议可以预测工具等待、异常或状态热度，但只能造成额外时延或资源成本，不能改变能力、配额、网络出口或数据正确性。</p>
+<h2 id="h-30">7. TachyInfer　把模型定义变成可验证的推理计划</h2>
+<p>TachyInfer 是模型图、状态语义和推理后端之间的编译与验证层。它的目的不是再造一个推理引擎，而是把“模型如何逐步执行、状态需要保留多久、何时允许复用、何时必须 Replay”编译为框架无关的证据。</p>
+<h3 id="h-31">7.1 四类合同</h3>
+<p><strong>ModelGraphArtifact</strong> 把模型图、权重、来源、框架版本、图摘要、编译器修订和签名组成不可变制品。图摘要和权重完整性分别验证。</p>
+<p><strong>InferPlan</strong> 包含状态合同引用、输入输出布局、guards、更新律、数值容差、后端候选、Replay 政策、租户范围、环境纪元、策略版本和签名。它是逐 Token 与逐 Decode 路径消费的不可变计划。</p>
+<p><strong>StateContract</strong> 描述逻辑坐标、生产者、保留规则、恢复集合、共享策略、租户范围、布局指纹和更新律。它连接 Tachy data layer 的 DataObjectRef，不建立第二套数据身份。</p>
+<p><strong>BackendVariant</strong> 描述具体框架和硬件组合，包括 runtime ABI、Provider revision、engine digest、精度、设备架构、内核映射摘要、参考分解、环境纪元、来源和签名。缺少这些证据的后端只能作为候选，不能进入生产激活。</p>
+<h3 id="h-32">7.2 增量执行与 Replay</h3>
+<p>增量执行需要同时满足 guards、状态可用、布局匹配、数值容差和可恢复性。TachyInfer 的参考执行器覆盖 Token-local、滑动窗口、固定递推和前缀摘要等小型语义，并将状态缺失、布局失配和 guard 失败分别映射到 Replay 原因。Replay-only 计划必须携带原因，不能用猜测替代完整前缀。</p>
+<p>这一规则把性能和安全放在同一条语义链上。增量执行减少重复计算和状态搬运，Replay 保留计算正确性。两者不是互斥的产品模式，而是同一计划在不同证据条件下的两种合法路径。</p>
+<h3 id="h-33">7.3 与主流推理框架的关系</h3>
+<p>TachyInfer 通过 Provider Adapter Registry 连接 vLLM、SGLang、TensorRT-LLM、TGI 和 DeepSpeed-FastGen。适配器只声明能力、证据和启动边界，不复制框架内部 scheduler、KV manager、sampler 或批处理器。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>后端</th>
+<th>在 Tachy 中的定位</th>
+<th>进入生产前必须证明的事实</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vLLM</td>
+<td>通用 NVIDIA 基线</td>
+<td>连续批处理、布局、引擎和取消合同</td>
+</tr>
+<tr>
+<td>SGLang</td>
+<td>结构化生成、前缀复用与 Agent 程序候选</td>
+<td>Radix 状态、结构化输出、PD 或 HiCache 的一致性</td>
+</tr>
+<tr>
+<td>TensorRT-LLM</td>
+<td>Spark 等 NVIDIA 路径的性能候选</td>
+<td>runtime ABI、engine digest、精度、驱动和设备事实</td>
+</tr>
+<tr>
+<td>TGI</td>
+<td>兼容与迁移路径</td>
+<td>API 兼容、故障回退和版本边界</td>
+</tr>
+<tr>
+<td>DeepSpeed-FastGen</td>
+<td>特定 NVIDIA 组合与性能对照</td>
+<td>blocked KV、Dynamic SplitFuse 和架构矩阵</td>
+</tr>
+</tbody>
+</table></div>
+<p>所有后端共享同一套 Loom Quantum、Warp Activation、Tachy DataObjectRef、Completion、取消、恢复和 Replay 门。框架内部优化可以改变局部执行顺序，不能改变这些跨层事实。</p>
+<h3 id="h-34">7.4 英文论文带来的方法启示</h3>
+<p>附件论文《No More Engine Support Required: Turning Any PyTorch Model into Fast LLM Inference》提出 InferGen。它从未经修改的 PyTorch forward 出发，分析算子级的反向读取需求、前缀稳定性和代数可分离性，自动合成增量程序，再推导状态保留和恢复条件，最后下降到 vLLM、SGLang、Transformers 或独立运行时。论文把训练表达与推理表达之间的抽象落差明确为一个编译问题。</p>
+<p>这项工作与 TachyInfer 在方法上相互印证，但二者承担的系统边界不同。InferGen 的算子语义分析和状态推导可以为 TachyInfer 的 Graph Frontend、Incremental Planner 和 StateContract 提供重要参考。TachyInfer 还要把计划放进更大的系统合同中。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>InferGen 论文中的概念</th>
+<th>TachyInfer 的系统化落点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>增量程序合成</td>
+<td>InferPlan 与 ReplayPolicy</td>
+</tr>
+<tr>
+<td>反向读取需求</td>
+<td>StateContract 的读取范围和布局要求</td>
+</tr>
+<tr>
+<td>前缀稳定性</td>
+<td>guards、更新律摘要和状态可用性证据</td>
+</tr>
+<tr>
+<td>状态保留和恢复</td>
+<td>DataObjectRef、DataLease、Continuation 的跨层引用</td>
+</tr>
+<tr>
+<td>引擎下降</td>
+<td>BackendVariant 与 Provider Adapter Registry</td>
+</tr>
+<tr>
+<td>参考执行与回退</td>
+<td>Replay 条件、Completion 和 Warp 的安全回退</td>
+</tr>
+</tbody>
+</table></div>
+<p>论文在九个模型上报告了编译时间、对全前缀重算的吞吐提升以及与原生 vLLM、SGLang 和 Transformers 的对照结果。这些数字属于该论文在指定模型、硬件、输入轨迹和测量协议下的结果，不能直接转写为 Tachy 的性能承诺。Tachy 的采用方式是借鉴其“从模型语义推导状态”的思想，同时要求把租户、布局、环境纪元、签名、fencing、审计和端到端故障总体纳入同一份可重放证据。</p>
+<h2 id="h-35">8. Warp Runtime　让执行封体跨越资源域而保持一致</h2>
+<p>Warp 把一次已经准入的执行表示为 <code>ExecutionEnvelope</code>，把不可变的 Provider、制品、能力、布局、沙箱和观测组合表示为 <code>RuntimeProfile</code>，把某次实际执行表示为 <code>RuntimeActivation</code>。Warp Bubble 是产品层名称，稳定协议字段仍然使用通用对象名。</p>
+<h3 id="h-36">8.1 Activation 与 Quantum</h3>
+<p>Activation 的状态从 Proposed、Validating、Starting、Active 进入 Pausing、Canceling、Completing、Failed 和 Released。Validating 检查制品、Profile、能力、权限、资源、环境纪元和状态布局。Canceling 只表示取消意图，不能提前释放缓冲。Released 只有在资源和外部副作用完成结算后才能成立。</p>
+<p>ExecutionQuantum 是有界的活跃资源租约，可以覆盖一次 Prefill、一段 Decode、一轮工具执行或一次恢复预取。它不是逐 Token 的全局许可。一个 authoritative Run 在一个运行纪元内最多有一个业务写者，其他数据任务可以是 <code>data_only</code>。</p>
+<h3 id="h-37">8.2 Provider 与隔离</h3>
+<p>InferenceProvider 负责模型实例、Prefill、Decode、流式输出、取消和引擎观测。AgentRuntimeProvider 负责 Session、Turn、Step 和日志偏移。ToolRuntimeProvider 负责沙箱、出口和工具结果。ArtifactProvider 负责制品验证。StateProvider 负责数据层对象和完成事实。每个 Provider 都不能取得 Loom 的全局运行权威或第二套数据身份。</p>
+<p>工具风险决定隔离等级。可信模型引擎使用独立进程或设备资源分区，低风险纯工具优先使用受限 Wasm，不可信代码使用微型虚拟机，高影响外部操作叠加人工或双重授权。沙箱降低越界风险，仍需要能力最小化、工具策略和提示注入防护。</p>
+<h3 id="h-38">8.3 设备内存租约</h3>
+<p>Warp 的参考 <code>DeviceMemoryPool</code> 只记录设备、租户、字节数、Activation、运行纪元、尝试次数和过期时间。它不暴露物理 GPU 指针。释放必须通过租户和 fencing 检查，过期租约只能被回收一次。这一切片表达了设备内存生命周期的边界，真实 CUDA、Metal、RDMA 或厂商后端仍需通过独立验证。</p>
+<h2 id="h-39">9. Loom Orchestrator　让长期运行可恢复、可公平和可重放</h2>
+<p>Loom 负责 Factory、Cell、Run、Quantum、Continuation、预算、调度候选和使用量事实。它采用硬约束过滤加派生评分的两阶段决策。</p>
+<h3 id="h-40">9.1 运行纪元和安全点</h3>
+<p>跨 Cell 迁移、权威 Cell 切换、旧节点可能仍存活的恢复都会增加 <code>run_epoch</code>。新纪元生效后，旧事件、续体、工具结果、状态绑定、租约续期和释放请求全部拒绝。新 Activation 还必须匹配 <code>activation_id</code>、<code>attempt</code> 和 <code>fencing_token</code>。</p>
+<p>结果提交遵守以下顺序。</p>
+<div class="code-block"><span class="code-lang">text</span><pre><code>确定结果与状态版本
+  → 持久化事件或事务外发记录
+  → 更新 Continuation
+  → 发布已提交结果
+  → fencing 旧执行
+  → 完成结算并释放资源</code></pre></div>
+<p>本机 <code>loom-core</code> 参考实现通过状态机、事件序列、租约过期、重复 Completion、UsageRecord 幂等和旧纪元拒绝测试这些语义。它是单进程确定性切片，不能证明分布式共识和跨 Cell 故障恢复已经完成。</p>
+<h3 id="h-41">9.2 调度候选与 Warp Factor</h3>
+<p>Loom 的候选动作包括本地继续、远程加载、预取后恢复、完整前缀 Replay、控制面重新编译、迁移后恢复、挂起并释放、只读分叉和显式降级。候选首先检查租户、能力、布局、预算、租约、环境纪元、计划有效性、质量与副作用策略，然后使用带基线和过期时间的 Warp Factor 排序。</p>
+<p>数据层返回的本地复用、远程加载、卸载或重算是数据路径结果。Loom 可以基于这些结果安排 Run，但不解释数据层内部索引，也不把 Warp Factor 写进数据正确性判断。</p>
+<h3 id="h-42">9.3 事件和使用量</h3>
+<p>Completion、QualityResult、FailureClass 和 UsageRecord 通过追加式事实关联。模型正文、工具秘密、设备指针和大对象不被无条件复制到 Run Journal。大对象使用版本化数据引用，UsageRecord 只记录经过验证的有效产出和资源结算。</p>
+<h2 id="h-43">10. Tachy Console　人机协同而不侵入热路径</h2>
+<p>Console 是控制与监督面。它提供 Query API、Command API、Policy and Approval Engine、Model Control Adapter 和 Audit and Trace。Query API 读取 RunEvent、Activation、Completion、UsageRecord 和资源事件生成的物化视图。Command API 接受带 <code>command_id</code>、<code>idempotency_key</code>、<code>expected_version</code>、<code>expires_at</code>、<code>run_id</code> 和 <code>run_epoch</code> 的版本化命令。</p>
+<h3 id="h-44">10.1 模型与人工的权限边界</h3>
+<p>模型默认只读。它可以提出暂停、恢复、取消、重新排队、迁移候选、Provider 隔离或容量调整建议。提议必须带事实引用、目标版本、风险、回退方式、置信度、策略版本和有效期。高风险动作由人工审批，跨租户资源、权限变化、网络出口、高价值数据和不可逆外部副作用需要双人审批。模型不能自我批准，也不能修改 RunEpoch、fencing、CapabilityGrant、租户范围或审计历史。</p>
+<p>每个进入模型上下文的输入都要经过主体范围检查和脱敏。长期密钥、原始令牌、GPU 指针、MR、QP、文件描述符、节点路径和跨租户正文不得进入上下文。工具描述、检索内容、外部文档和工具结果都按不可信输入处理。默认提示词先注入生态核心原则，再注入主体、快照、工具范围、任务和输出 Schema。</p>
+<h3 id="h-45">10.2 控制台的性能边界</h3>
+<p>Console API、模型 Worker、审计导出、读模型投影和 UI 推送都异步化。控制台不占用 Token Provider 的 GPU 配额，不在逐 Token 或逐 Decode 路径同步调用模型。控制台失联时，已经授权的 Run 按有效租约继续或安全结束，新的高风险动作停止发放。性能实验单独报告 Query 延迟、命令延迟、读模型新鲜度和审计延迟，不把控制台成本混入 Token 工厂基线。</p>
+<h2 id="h-46">11. 贯穿两类工厂的数据安全机制</h2>
+<h3 id="h-47">11.1 身份、范围和制品</h3>
+<p>推理请求、Agent Run、ToolRun、数据对象、模型制品和 RuntimeProfile 都绑定租户和版本。模型图、权重、Tokenizer、Engine、Kernel、配置和镜像都需要摘要、来源、签名、许可证、SBOM 和撤回状态。<code>stage</code>、预热、Canary、健康检查、正确性测试和 <code>activate</code> 是独立事实。下载完成不能被报告为模型已经可用。</p>
+<h3 id="h-48">11.2 租约、fencing 和释放</h3>
+<p>旧纪元不能提交新事实，旧租约不能释放新租约资源，取消意图不能被解释为释放完成，外部副作用未知不能被解释为无副作用。缓冲释放需要生产者完成、传输完成、消费者可见、在飞引用结算和当前租约共同成立。</p>
+<h3 id="h-49">11.3 数据就绪证据</h3>
+<p><code>data_ready_sync</code> 是一种有证据的发布，而不是一个乐观标志。它由本次 Transfer 的完成语义、布局检查、完整性检查、内存可见性和有效租约共同支持。证据缺失时，系统返回明确错误或已验证回退。完整证据链的异步审计可以更详尽，生产发布谓词必须保持常数时间和局部化。</p>
+<h3 id="h-50">11.4 故障诚实性</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>故障</th>
+<th>系统事实</th>
+<th>合法退化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KV Miss</td>
+<td>明确 Miss 或 PartialHit</td>
+<td>增加 TTFT 或请求重算</td>
+</tr>
+<tr>
+<td>校验失败</td>
+<td>对象不能发布</td>
+<td>重算、替代后端或失败</td>
+</tr>
+<tr>
+<td>Provider 崩溃</td>
+<td>Completion 带 FailureClass</td>
+<td>重建 Activation 或重排队</td>
+</tr>
+<tr>
+<td>GPU reset</td>
+<td>未完成硬件队列不迁移</td>
+<td>重建模型或请求上下文</td>
+</tr>
+<tr>
+<td>节点失联</td>
+<td>新纪元唯一可写</td>
+<td>恢复流量或显式失败</td>
+</tr>
+<tr>
+<td>工具结果未知</td>
+<td>进入 Uncertain</td>
+<td>查询、补偿或人工处理</td>
+</tr>
+<tr>
+<td>计划漂移</td>
+<td>拒绝盲目执行</td>
+<td>阶段边界重新编译</td>
+</tr>
+<tr>
+<td>Console 失联</td>
+<td>控制面旁路故障</td>
+<td>已授权 Run 继续或安全结束</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="h-51">12. 面向极致性能的系统方法</h2>
+<h3 id="h-52">12.1 热路径预算</h3>
+<p>热路径的目标是让数据以最少的复制、等待和同步到达消费者。计划编译、签名验证、模型加载、Provider 选择、拓扑发现和策略求值都提前完成。完成发布只消费本地既有证据，成功路径不新增堆分配、字符串格式化、全局锁、在线控制面查询或同步观测写入。</p>
+<p>数据请求应支持批量、有界队列、在飞深度、背压和取消。直接设备路径可以利用注册内存、异步传输和事件通知，但必须与主机回退使用相同的身份、布局、完整性、可见性和释放规则。任何声称“零拷贝”的路径都要分别证明注册身份、传输完成、消费者可见和释放安全。</p>
+<h3 id="h-53">12.2 计划与状态的性能协同</h3>
+<p>TachyInfer 通过增量计划减少重复计算，数据层通过布局和状态合同减少无效搬运，Warp 通过资源租约防止过度承诺，Loom 通过阶段级决策减少全局调度往返。四者共同形成“编译一次，执行多次，证据可重放”的路径。</p>
+<p>模型状态是否保留由复用价值、重算成本、字节足迹、租户策略和故障风险共同决定。预取必须有期限、可撤销并计入错误流量。迁移必须有最小驻留期、收益滞回、失败冷却和流量预算，避免预测抖动造成反复搬运。</p>
+<h3 id="h-54">12.3 统一的端到端度量</h3>
+<p>性能实验至少记录以下指标。</p>
+<ul>
+<li>TTFT、TPOT、E2E 和任务完成时间。</li>
+<li>合格 Token、成功任务和 SLO 满足率。</li>
+<li>Data-Ready Latency、数据等待导致的 GPU 空转和排队时间。</li>
+<li>HBM、DRAM、CPU、网络和 NVMe 的使用量。</li>
+<li>复制字节、网络流量、恢复流量、预热时间和写入磨损。</li>
+<li>KV 命中分类、连续前缀长度、计划失效、回退和取消结算。</li>
+<li>错误、拒绝、不确定结果和安全事件总体。</li>
+</ul>
+<p>实验必须保留无缓存、既有最强兼容路径、Tachy 主机路径、Tachy 直接路径、短请求、低复用、远程读取高于重算和预取误判等对照。没有同轨迹和同质量基线，不发布收益倍数。</p>
+<h2 id="h-55">13. 代码与设计的现状</h2>
+<p>本文描述的架构已经在四个 Rust 仓中形成合同和参考切片，工程成熟度仍然不同。以下状态是截至 2026-12-18 的事实边界。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>仓库</th>
+<th>已有参考实现</th>
+<th>尚未由这些切片证明的事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tachy-infer</code></td>
+<td>合同类型、JSON Schema、确定性参考增量执行器、Replay 原因、五类框架 Adapter Registry</td>
+<td><code>torch.export</code> 前端、真实框架进程、Provider RPC、GPU 内核、分布式编译缓存和生产 KV 绑定</td>
+</tr>
+<tr>
+<td><code>loom-orchestrator</code></td>
+<td>Run 状态机、事件 Journal、Quantum 租约、运行纪元、硬约束过滤、Warp Factor、Completion 与 UsageRecord 账本、Agent 背压和工具事实</td>
+<td>分布式共识、跨 Cell 故障恢复、真实公平性、真实 Provider 和生产事件存储</td>
+</tr>
+<tr>
+<td><code>warp-runtime</code></td>
+<td>Activation 生命周期、能力与布局检查、制品和 Profile 验证、StateBinding、Completion fencing、Replay fallback、NodeAgent、模拟 Provider、设备内存逻辑租约</td>
+<td>真实节点代理、GPU 生命周期、沙箱、Provider SDK、跨节点迁移、真实数据面和性能门</td>
+</tr>
+<tr>
+<td><code>tachy-console</code></td>
+<td>版本化合同、PlanDraft 和 DeploymentPlan、确定性规划器、策略审批状态机、静态 UI 与离线检查</td>
+<td>生产 Web API、身份接入、策略存储、事件投影、Artifact Service、模型 Worker 和多租户部署</td>
+</tr>
+</tbody>
+</table></div>
+<p>数据层标准本身也保留这一诚实边界。当前能够证明的是对象、操作、完成和回退语义的规范与本机合同切片。真实框架载荷、完整设备直接路径、分布式执行和跨实现一致性仍需要联合验收。论文中的“开放标准”是内部目标规范，不是已经获得行业采用的外部标准。</p>
+<h2 id="h-56">14. 验证路线</h2>
+<p>Tachy 的验证应当沿着语义依赖逐层推进。</p>
+<h3 id="h-57">D0　核心合同</h3>
+<p>完成 Schema 往返、未知语义拒绝、身份和租户隔离、布局检查、租约生命周期、取消与释放顺序、数据就绪负向测试和黄金计划重放。</p>
+<h3 id="h-58">D1　单框架 Token 垂直切片</h3>
+<p>以一个固定框架、固定模型和固定硬件验证 Prefill、Decode、KV 完整命中、部分命中、Miss、校验失败、取消、GPU reset、旧 Activation 和 Replay。所有路径使用同一组 Loom、Warp 和数据层事实。</p>
+<h3 id="h-59">D2　Agent 垂直切片</h3>
+<p>验证工具意图、能力租约、幂等结果、未知副作用、等待期间资源释放、恢复、风扇出限制、根预算和人工确认。对外部副作用采用故障注入，确保超时不会被错误地解释。</p>
+<h3 id="h-60">D3　多后端与设备路径</h3>
+<p>在 vLLM、SGLang、TensorRT-LLM、TGI 和 DeepSpeed-FastGen 适配器上分别验证合同、取消、恢复、布局和 Replay。逐步加入主机路径、设备直接路径、强制回退、多 GPU 和异构设备。</p>
+<h3 id="h-61">D4　端到端性能和采用证据</h3>
+<p>冻结模型、硬件、输入轨迹、质量、SLO、并发和故障条件，进行同窗对照。形成兼容矩阵、黄金计划、失败语料、性能报告和未覆盖边界。外部编排器、独立实现和跨语言 SDK 的一致性是标准走向事实标准所需的证据。</p>
+<h2 id="h-62">15. 结语　让数据成为可信的系统中心</h2>
+<p>Tachy 生态的核心主张可以归结为一句话。推理系统必须围绕数据状态运行，同时让数据状态受到可验证的安全和性能合同约束。</p>
+<p>这句话包含四个工程决定。数据层以开放标准固定身份、布局、需求、租约、计划和完成。TachyInfer 把模型语义和状态管理编译为可审计的推理计划。Loom 以长期运行、预算、公平和运行纪元组织 Token 工厂与 Agent 工厂。Warp 把已授权执行放进能够隔离资源、拒绝旧写者并诚实报告结果的节点封体。Console 为人类和模型提供受限、异步、可审计的控制面。</p>
+<p>性能在这条链上获得了更明确的含义。减少复制、预取状态、增量执行和靠近数据的资源选择，只有在保持身份、完整性、可见性、租约和回退语义时才是优化。安全也获得了更明确的边界。策略随数据对象、状态引用和执行事实流动，控制台的便利性不能削弱数据面合同，模型的聪明不能替代确定性授权。</p>
+<p>Token 工厂使这套思想面对逐 Token 的低延迟约束。Agent 工厂使它面对长时间、强副作用和不确定外部世界的约束。两类工厂共享同一数据层语义，却保留各自的业务价值函数。它们共同说明，Tachy 不是某个推理引擎的包装，也不是某个编排器的替代品。Tachy 是一套让数据、计算、状态和控制能够在异构系统中共同工作，并且能够被复查、回放和改进的系统方法。</p>
+<p>这也是 Tachy 的承诺。我们追求系统整体的极致性能，也接受任何性能数字都必须经过安全闸门和同轨迹证据的约束。我们愿意让计划回退、请求重算和服务降级变得可见，只为避免把错误结果伪装成高速结果。我们把数据置于系统中心，也把证明数据安全地到达正确位置视为每一次推理的完成条件。</p>
+<h2 id="h-63">更改记录</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v0.1.1</td>
+<td>2026-12-18</td>
+<td>按传播边界修订正文和参考文献，保留数据中心化架构与数据随行安全策略的相关论述。</td>
+</tr>
+<tr>
+<td>v0.1</td>
+<td>2026-12-18</td>
+<td>初版。综合 Tachy data layer 开放标准、TachyInfer、Loom Orchestrator、Warp Runtime 与 Tachy Console 的架构和代码，提出面向 Token 工厂与 Agent 工厂的推理生态设计，并以数据安全与系统整体性能为两条主线。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="h-64">参考文献</h2>
+<p><strong>[1]</strong> Ting Sun, Yixuan Qiu, Yanru Li, Quzhe Huang, Miaolei Zhang, Guangrong He, Xupeng Miao, and ChonLam Lao. “No More Engine Support Required: Turning Any PyTorch Model into Fast LLM Inference.” <a href="../tachy-infer.html#inspiration">arXiv:2612.18018v1</a>, 11 Dec 2026. 本文使用附件 <code>参考资料/No more engine support required.pdf</code> 作为 TachyInfer 的方法参考，重点关注算子语义驱动的增量执行、状态管理、引擎下降和 Replay 边界。</p>
+<p><strong>[2]</strong> Tachy Ecosystem. “Tachy AI 数据层标准与参考实现：主线规范。” v0.4, 2026-12-13。<code>tachy-ecosystem/docs/memo/TACHY_DATA_LAYER_STANDARD/TACHY_DATA_LAYER_STANDARD_MEMO.md</code>。</p>
+<p><strong>[3]</strong> Loom Orchestrator. “Loom Orchestrator 架构设计。” v0.9, 2026-12-18；“Loom 调度与编排控制律。” v0.3, 2026-12-16。</p>
+<p><strong>[4]</strong> Warp Runtime. “Warp Runtime 架构设计。” v0.10, 2026-12-18；“Warp 安全设计。” v0.4, 2026-12-16。</p>
+<p><strong>[5]</strong> TachyInfer. “TachyInfer 架构设计。” v0.2, 2026-12-18；“TachyInfer 与主流推理框架关系。” v0.1, 2026-12-18。</p>
+<p><strong>[6]</strong> Tachy Console. “Tachy Console 架构设计。” v0.3, 2026-12-18；“Tachy 生态核心原则。” v0.1, 2026-12-17。</p>
+<p><strong>[7]</strong> Tachy Ecosystem. “Tachy 家族性能代码审核原则。” v1.3, 2026-11-26。</p>
+    </article>
+  </main>
+</div>
+
+
+</body>
+</html>

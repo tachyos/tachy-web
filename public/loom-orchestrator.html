@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loom Orchestrator — TachyOS 生态</title>
+  <meta name="description" content="AI 工厂任务调度与编排器：Factory/Cell/Run/Quantum 分域，可行性先于优化，确定性 replay。v0.9 设计基线 + 本机参考实现。">
+  <meta property="og:title" content="Loom Orchestrator — TachyOS 生态">
+  <meta property="og:description" content="AI 工厂任务调度与编排器。">
+  <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/loom-orchestrator.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/loom-orchestrator.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/loom-orchestrator.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="container inner">
+      <a class="brand" href="index.html">
+        <img src="assets/img/favicon.svg" alt="TachyOS 标志">
+        <span class="wordmark">Tachy<b>OS</b></span>
+      </a>
+      <button class="nav-toggle" aria-label="打开菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html">首页</a></li>
+        <li><a href="vision.html">愿景</a></li>
+        <li><a href="ecosystem.html">生态</a></li>
+        <li><a href="docs.html">文档</a></li>
+        <li><a href="roadmap.html">路线图</a></li>
+        <li><a href="community.html">社区</a></li>
+        <li><a href="brand.html">品牌</a></li>
+        <li><a class="lang-switch" href="en/loom-orchestrator.html" hreflang="en" lang="en">EN</a></li>      </ul>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">Ecosystem · 调度权威</span>
+      <h1>Loom Orchestrator</h1>
+      <p class="lede">AI 工厂任务调度与编排器。Loom 把逻辑运行、资源、状态、数据路径和质量目标，
+      织成一条可恢复的执行线——它是 Token 工厂与 Agent 工厂的调度和编排层。</p>
+      <div class="badge-row">
+        <span class="badge">Rust · Apache-2.0</span>
+        <span class="badge gray">Run · Cell · Quantum 领域模型</span>
+        <a class="badge" href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">github.com/tachyos/loom-orchestrator ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- 定位 -->
+    <section class="section">
+      <div class="container">
+        <blockquote class="principle">
+          "可行性先于优化；运行与执行分离；一次只有一个业务写权威；等待即释放；价值以有效产出衡量。"
+          <small>—— 摘自仓库 README 的设计承诺</small>
+        </blockquote>
+        <p style="margin-top:22px;max-width:46em">
+          Loom 不进入模型逐 Token 热路径。它只在提交、阶段边界、等待结束、节点故障、租约临期与显式迁移时做决策：
+          先用硬约束（能力、布局、租约、纪元）过滤候选，再用 Warp Factor（收益估计，带环境纪元与置信度）排序，
+          最后提交 Quantum 并绑定数据状态版本。与 <a href="warp-runtime.html">Warp Runtime</a> 配套使用：
+          Loom 作全局与 Cell 级决策，Warp 作节点执行与隔离。</p>
+      </div>
+    </section>
+
+    <!-- 核心概念 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Concepts</span>
+          <h2>核心领域概念</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>概念</th><th>定义</th></tr></thead>
+            <tbody>
+              <tr><td><code>Factory</code></td><td>管理面：制品、Profile、Provider、租户、容量、质量与运营治理</td></tr>
+              <tr><td><code>CapacityCell</code></td><td>故障域、调度局部性与资源核算边界（Cell 控制面持有 Run Journal 与预算）</td></tr>
+              <tr><td><code>Run</code></td><td>长期逻辑工作：Token 工厂为 <code>InferenceRun</code>，Agent 工厂为 <code>AgentRun</code></td></tr>
+              <tr><td><code>RuntimeActivation</code></td><td>一次 Provider 执行实例；一个 Run 可有多个 Activation（Loom 与 Warp 的联合事实）</td></tr>
+              <tr><td><code>ExecutionQuantum</code></td><td>一次活跃资源租约；一个 run_epoch 内最多一个权威 Quantum</td></tr>
+              <tr><td><code>Continuation</code></td><td>可序列化恢复位置，支撑"等待即释放"与安全点迁移</td></tr>
+              <tr><td><code>ToolRun</code></td><td>一次受控工具调用及其副作用（意图持久化 → 租约 → 执行 → 结果发布）</td></tr>
+              <tr><td><code>UsageRecord</code></td><td>资源、质量、有效产出与副作用的异步账本（Factory 旁路）</td></tr>
+              <tr><td><code>run_epoch</code></td><td>运行纪元：迁移 / Cell 切换 / 接管时递增，旧纪元写入全部拒绝</td></tr>
+              <tr><td><code>Warp Factor</code></td><td>候选动作相对基线的收益估计（带环境纪元 / 校准来源 / 置信度 / 有效期），只在硬约束通过后参与排序</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 架构 -->
+    <section class="section dark">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Architecture</span>
+          <h2>控制面分层与控制回路</h2>
+          <p>以版本化事实和有界租约连接：节点回路（Provider/引擎）、Cell 回路（Run/Quantum/挂起恢复迁移/公平）、Factory 回路（Profile/容量/版本/长期配额）。</p>
+        </div>
+        <div class="arch" data-theme="dark">
+          <div class="arch-layer">
+            <div class="tag"><span class="num">F</span>Factory 管理面</div>
+            <div class="desc">RuntimeProfile / Provider Registry / 制品目录 / 策略 · UsageRecord / 审计 / 容量</div>
+          </div>
+          <div class="arch-arrow">↓</div>
+          <div class="arch-layer">
+            <div class="tag"><span class="num">C</span>Cell 运行控制面</div>
+            <div class="desc">Run Journal / RunEpoch / Continuation · 准入 / 公平 / 配额 / 恢复 · ExecutionQuantum / RuntimeActivation</div>
+          </div>
+          <div class="arch-arrow">↓</div>
+          <div class="arch-layer">
+            <div class="tag"><span class="num">N</span>Node 执行层</div>
+            <div class="desc">Warp Runtime → Provider（经 TachyInfer Adapter Registry 接入推理框架）</div>
+          </div>
+          <div class="arch-arrow">↕ DataDemand / DataObjectRef / PlanBundle / Completion</div>
+          <div class="arch-layer">
+            <div class="tag"><span class="num">D</span>Tachy 数据层</div>
+            <div class="desc">Loom 只提交数据需求和偏好，数据复用 / 预取 / 卸载 / 重算由数据层权威决定</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 调度机制 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Scheduling</span>
+          <h2>调度决策：过滤 → 排序 → 提交</h2>
+        </div>
+        <div class="grid cols-3">
+          <div class="card">
+            <h3>候选动作</h3>
+            <p>ContinueLocal · RemoteLoadAndResume · PrefetchThenResume · ReplayFullPrefix ·
+            ControlPlaneCompile · MigrateAndResume · SuspendAndRelease · ForkReadOnly · RejectOrDegrade</p>
+          </div>
+          <div class="card">
+            <h3>价值函数</h3>
+            <p>argmax[ΔU<sub>goodput</sub> − λ<sub>c</sub>C − λ<sub>e</sub>E − λ<sub>w</sub>W − λ<sub>r</sub>R]，
+            以 goodput（质量 × SLO × 时间）为价值口径；Warp Factor = 候选 / 基线的收益比。</p>
+          </div>
+          <div class="card">
+            <h3>决策接口（逻辑层）</h3>
+            <p><code>SubmitRun</code> · <code>ProposeQuantum</code> · <code>CommitQuantum</code> ·
+            <code>SuspendRun</code> / <code>ResumeRun</code> · <code>ForkRun</code> · <code>MigrateRun</code> ·
+            <code>CheckpointContinuation</code> · <code>DeriveUsageRecord</code> 等纯逻辑接口，不绑定 RPC 编码</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 成熟度 -->
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Status</span>
+          <h2>当前能力边界</h2>
+          <p>仓库自我定位：<b>设计基线 + 单进程确定性参考实现</b>（loom-core crate，约 1.7k 行，依赖仅 serde）。</p>
+        </div>
+        <div class="split">
+          <div class="col done">
+            <h3>✓ 已实现（本机参考）</h3>
+            <ul>
+              <li>确定性内存 Cell 与 Run 状态机、submission key 幂等提交、run epoch fencing</li>
+              <li>根预算、租户并发上限、事件与状态字节上限</li>
+              <li>硬约束过滤先于 Warp Factor 排序的调度器（含置信度与过期检查）</li>
+              <li>MockClock、EventJournal、确定性 <code>replay_run</code>、LocalOrchestrator 全流程</li>
+              <li>ExecutionQuantum 租约生命周期（proposed→reserved→committed→released/expired）</li>
+              <li>Agent 背压与 ToolRun 状态机、Completion fencing 校验、UsageRecord 幂等派生、AuditEvent</li>
+              <li>JSON Schema v0.1–v0.3 与示例离线校验、与 Warp 仓的共享 Schema 一致性校验</li>
+            </ul>
+          </div>
+          <div class="col todo">
+            <h3>○ 规划中</h3>
+            <ul>
+              <li>分布式共识、跨 Cell 一致性仲裁、持久事件存储</li>
+              <li>Tachy 数据面真实接入（DataDemand / PlanBundle 真实准备）</li>
+              <li>真实 Provider SDK、GPU 调度与真实硬件接入、跨节点恢复</li>
+              <li>Console API 与 Web 控制台（设计见 WEB_CONSOLE.md，C0–C6 阶段）</li>
+              <li>性能结论：须来自预注册、同轨迹、同质量、同服务等级的对照实验</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 文档 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Docs</span>
+          <h2>文档与资源</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>文件</th><th>主题</th></tr></thead>
+            <tbody>
+              <tr><td><code>docs/ARCHITECTURE.md</code> <span class="badge gray">v0.9</span></td><td>总架构：控制平面三层、生命周期与权威、调度决策接口、Provider 表、价值函数、失败语义、模型部署编排</td></tr>
+              <tr><td><code>docs/SCHEDULING.md</code> <span class="badge gray">v0.3</span></td><td>调度控制律：决策周期、硬约束、候选动作、成本分解、公平与背压、参考伪代码</td></tr>
+              <tr><td><code>docs/WEB_CONSOLE.md</code> <span class="badge gray">v0.4</span></td><td>Web 控制台与模型控制接口：ControlCommand、工具白名单、人工监督、C0–C6 阶段</td></tr>
+              <tr><td><code>docs/VALIDATION.md</code> <span class="badge gray">v0.7</span></td><td>验证计划 A0–A5：契约基线、Token/Agent 切片、迁移公平、运营价值、模型部署</td></tr>
+              <tr><td><code>docs/FRONTIER_REVIEW.md</code> <span class="badge gray">v0.4</span></td><td>外部系统研究对照：服务编排、工作流、隔离与推理基础设施的边界判断</td></tr>
+              <tr><td><code>docs/LOCAL_DEVELOPMENT.md</code></td><td>本机构建测试、M1 单进程流程、实现清单与边界</td></tr>
+              <tr><td><code>schema/</code>（8 份）</td><td>Factory / Run Request / Schedule Decision（v0.1–v0.3）/ Completion / Tool Intent / Tool Receipt</td></tr>
+              <tr><td><code>crates/loom-core/</code></td><td>唯一 Rust crate：Run / Cell / Scheduler / 事件日志 / 事实账本 / Agent 背压</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:18px;font-size:14.5px;color:var(--ink-soft)">
+          相关组件：<a href="warp-runtime.html">Warp Runtime</a>（节点执行权威）·
+          <a href="tachy-console.html">Tachy Console</a>（Loom 的监督面）·
+          <a href="tachy-infer.html">TachyInfer</a>（推理 Provider 的合同来源）</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <img src="assets/img/favicon.svg" alt="">
+            <span>TachyOS</span>
+          </div>
+          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+        </div>
+        <div>
+          <h4>生态组件</h4>
+          <ul>
+            <li><a href="loom-orchestrator.html">Loom Orchestrator</a></li>
+            <li><a href="warp-runtime.html">Warp Runtime</a></li>
+            <li><a href="tachy-infer.html">TachyInfer</a></li>
+            <li><a href="tachy-console.html">Tachy Console</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>资源</h4>
+          <ul>
+            <li><a href="docs.html">文档中心</a></li>
+            <li><a href="roadmap.html">路线图</a></li>
+            <li><a href="brand.html">品牌资源</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>社区</h4>
+          <ul>
+            <li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="community.html">参与贡献</a></li>
+            <li><a href="vision.html">愿景</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-motto">
+        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

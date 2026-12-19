@@ -1,0 +1,21 @@
+{
+  "name": "tachy-web",
+  "version": "2.1.0",
+  "private": true,
+  "description": "TachyOS 官网：Fastify 多页面站点与 Nginx HTTPS 部署配置",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.6.1"
+  },
+  "license": "Apache-2.0"
+}
