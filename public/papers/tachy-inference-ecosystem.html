@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tachy 生态的推理操作系统 — TachyOS 技术论文</title>
-<meta name="description" content="以开放数据层连接 Token 工厂与 Agent 工厂：Tachy 生态推理系统架构、数据合同、组件边界与验证路线。">
+<meta name="description" content="以开放数据层连接 Token 工厂与 Agent 工厂：Tachy 生态推理系统架构、数据契约、组件边界与验证路线。">
 <meta name="theme-color" content="#06131d">
 <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 <style>
@@ -311,7 +311,7 @@ hr {
       <li><a class="lv3" href="#h-28">6.3 等待、恢复与背压</a></li>
       <li><a class="lv3" href="#h-29">6.4 Agent 工厂的性能闭环</a></li>
       <li><a class="lv2" href="#h-30">7. TachyInfer　把模型定义变成可验证的推理计划</a></li>
-      <li><a class="lv3" href="#h-31">7.1 四类合同</a></li>
+      <li><a class="lv3" href="#h-31">7.1 四类契约</a></li>
       <li><a class="lv3" href="#h-32">7.2 增量执行与 Replay</a></li>
       <li><a class="lv3" href="#h-33">7.3 与主流推理框架的关系</a></li>
       <li><a class="lv3" href="#h-34">7.4 英文论文带来的方法启示</a></li>
@@ -337,7 +337,7 @@ hr {
       <li><a class="lv3" href="#h-54">12.3 统一的端到端度量</a></li>
       <li><a class="lv2" href="#h-55">13. 代码与设计的现状</a></li>
       <li><a class="lv2" href="#h-56">14. 验证路线</a></li>
-      <li><a class="lv3" href="#h-57">D0　核心合同</a></li>
+      <li><a class="lv3" href="#h-57">D0　核心契约</a></li>
       <li><a class="lv3" href="#h-58">D1　单框架 Token 垂直切片</a></li>
       <li><a class="lv3" href="#h-59">D2　Agent 垂直切片</a></li>
       <li><a class="lv3" href="#h-60">D3　多后端与设备路径</a></li>
@@ -351,23 +351,23 @@ hr {
 <header class="doc-head">
 <h1 id="h-1" class="entry-title">Tachy 生态的推理操作系统</h1>
 <h2 class="entry-sub">以开放数据层连接 Token 工厂与 Agent 工厂</h2>
-<p class="doc-meta">TachyOS 生态技术论文与架构宣言 · v0.1.1 · 2026-12-18</p>
+<p class="doc-meta">TachyOS 生态技术论文与架构宣言 · v0.1.2 · 2026-12-19</p>
 </header>
 <blockquote>
 <p>文档类型　生态技术论文与架构宣言
-文内版本　v0.1.1
-日期　2026-12-18
+文内版本　v0.1.2
+日期　2026-12-19
 适用范围　loom-orchestrator、tachy-infer、warp-runtime、tachy-console，以及与其相连的 Tachy 数据层</p>
 </blockquote>
 <h2 id="h-2">摘要</h2>
 <p>大模型推理正在从单一模型服务演化为一种长期运行的系统活动。模型权重、KV Cache、前缀状态、工具结果和 Agent 记忆在 GPU 显存、主机内存、本地 NVMe、远程节点与共享数据服务之间持续流动。推理质量因此同时受计算语义、数据位置、状态生命周期、权限边界和故障恢复约束。单独提高某个引擎的算子效率，已经不足以说明系统是否真正变快，也不足以说明系统是否仍然安全。</p>
-<p>本文提出 Tachy 生态的推理系统架构。其核心判断是，推理系统的第一等对象应当是带有身份、版本、布局、租约和完成证据的数据状态，而不是孤立的进程或容器。Tachy 以开放的 Tachy data layer 作为语义接缝，将数据需求、数据预算、状态布局、传输计划、完成发布和回退路径表达为独立契约。Loom 负责长期运行的编排、预算、公平与运行纪元，TachyInfer 负责从模型图与状态合同生成可验证的推理计划，Warp 负责把计划放入受保护的节点执行封体，Tachy Console 负责查询、监督、策略与人工审批。推理框架仍然拥有模型算子、采样、连续批处理和局部执行调度。</p>
+<p>本文提出 Tachy 生态的推理系统架构。其核心判断是，推理系统的第一等对象应当是带有身份、版本、布局、租约和完成证据的数据状态，而不是孤立的进程或容器。Tachy 以开放的 Tachy data layer 作为语义接缝，将数据需求、数据预算、状态布局、传输计划、完成发布和回退路径表达为独立契约。Loom 负责长期运行的编排、预算、公平与运行纪元，TachyInfer 负责从模型图与状态契约生成可验证的推理计划，Warp 负责把计划放入受保护的节点执行封体，Tachy Console 负责查询、监督、策略与人工审批。推理框架仍然拥有模型算子、采样、连续批处理和局部执行调度。</p>
 <p>本文以 Token 工厂和 Agent 工厂为两个应用场景，说明一条贯穿请求、状态、数据路径、执行片和审计事实的系统链路。Token 工厂的目标是让 Prefill 与 Decode 在正确的布局和状态下持续产生合格 Token。Agent 工厂的目标是让长期任务在工具等待、人工确认、节点故障和资源回收之后仍能确定性恢复。两者共享数据身份、租约、fencing、Completion 和证据规则，业务图和数据图保持分域。</p>
 <p>Tachy 的首要原则是数据安全和性能同时成立。安全性包括身份、权限、租户隔离、完整性、计算正确性、故障诚实性和审计可重放性。性能包括减少复制、等待、无效调度和资源空转，并以端到端有效产出衡量。任何性能优化都必须先通过安全闸门，再以可复现实验确认收益。本文也区分设计目标、参考实现和已验证事实，避免把架构意图误写成生产能力。</p>
-<p><strong>关键词</strong>　数据中心架构，推理系统，KV Cache，Token 工厂，Agent 工厂，状态合同，运行纪元，fencing，推理计划，数据安全，高吞吐</p>
+<p><strong>关键词</strong>　数据中心架构，推理系统，KV Cache，Token 工厂，Agent 工厂，状态契约，运行纪元，fencing，推理计划，数据安全，高吞吐</p>
 <h2 id="h-3">1. 引言　推理系统的重心已经转移</h2>
 <p>传统服务系统把进程、容器或请求视作主要调度对象，数据由文件系统、页缓存或外部数据库隐式提供。在短状态、单一设备和稳定访问模式下，这种分工足以支撑工程实践。大模型推理改变了这一前提。一个请求的上下文可能很长，KV Cache 会跨越多个生成步骤持续存在，模型实例需要在 Prefill 和 Decode 之间共享有限的高带宽内存，Agent 则会把状态带入工具调用和人工确认等长时间等待。</p>
-<p>已有关于数据中心架构的研究把这一变化概括为数据从被动附属物变成系统中的主要惯性。这个判断对 Tachy 的启发有两层。第一，系统必须让数据身份、位置、布局和生命周期成为可观察的合同。第二，调度器不应把每个数据决定都变成一次全局控制面往返。计划应在安全边界和阶段边界编译，热路径只消费已经验证的结果。</p>
+<p>已有关于数据中心架构的研究把这一变化概括为数据从被动附属物变成系统中的主要惯性。这个判断对 Tachy 的启发有两层。第一，系统必须让数据身份、位置、布局和生命周期成为可观察的契约。第二，调度器不应把每个数据决定都变成一次全局控制面往返。计划应在安全边界和阶段边界编译，热路径只消费已经验证的结果。</p>
 <p>Tachy 由此采用一种中间立场。系统以数据为中心，却保持对模型执行和业务编排的克制。数据层定义开放接口，推理框架继续负责算子和批处理，Loom 负责长期运行权威，Warp 负责节点执行安全，Console 负责监督与控制。这种分工使系统能够在不同框架、硬件和编排器之间迁移，同时保留一条可验证的端到端路径。</p>
 <p>本文有三个目的。其一，给出 Tachy 生态的整体架构和哲学边界。其二，解释四个重点仓如何在推理场景中协同。其三，提出一套同时面向安全与性能的验证方法，使论文中的主张能够逐步转化为可重复的工程证据。</p>
 <h2 id="h-4">2. 设计宣言</h2>
@@ -383,16 +383,16 @@ hr {
 </ul>
 <p>这些问题由数据层的 <code>DataObjectRef</code>、<code>BufferDesc</code>、<code>LayoutFingerprint</code>、<code>DataLease</code> 和 <code>Completion</code> 表达。引用描述身份和契约，物理指针、内存注册句柄、队列对和文件描述符只存在于短生命周期的本地绑定中。</p>
 <h3 id="h-6">2.2 安全先于优化，证据先于结论</h3>
-<p>安全不是一个在性能优化之后添加的模块。Tachy 的所有路径都先检查身份、权限、租户范围、版本、布局、完整性、可见性、租约和运行纪元，再讨论复制、预取、迁移或重算的成本。性能模型可以选择更快的安全路径，也可以选择显式回退。它不能把一个不满足合同的路径评分为“更优”。</p>
-<p>证据也有同样的优先级。设计目标是合同中写明的希望，参考实现是本机可运行的确定性切片，实测事实必须带有轨迹、硬件、模型、质量和服务等级条件。Tachy 不把局部带宽、单元测试通过或框架文档中的能力描述直接当作端到端性能证明。</p>
+<p>安全不是一个在性能优化之后添加的模块。Tachy 的所有路径都先检查身份、权限、租户范围、版本、布局、完整性、可见性、租约和运行纪元，再讨论复制、预取、迁移或重算的成本。性能模型可以选择更快的安全路径，也可以选择显式回退。它不能把一个不满足契约的路径评分为“更优”。</p>
+<p>证据也有同样的优先级。设计目标是契约中写明的要求，参考实现是本机可运行的确定性切片，实测事实必须带有轨迹、硬件、模型、质量和服务等级条件。Tachy 不把局部带宽、单元测试通过或框架文档中的能力描述直接当作端到端性能证明。</p>
 <h3 id="h-7">2.3 控制面与数据面各自服从自己的时间尺度</h3>
-<p>控制面可以执行计划编译、能力发现、策略审查、准入、迁移候选和人工审批。数据面执行查找、传输、完成和释放。Loom 只在提交、阶段边界、等待结束、故障、租约临近到期和显式迁移等事件上作出全局决策。TachyInfer 的编译和校验在控制面完成。Warp 的运行时只在启动和执行边界验证既定合同。Console 的查询、模型建议、审计投影和 UI 推送完全旁路化。</p>
+<p>控制面可以执行计划编译、能力发现、策略审查、准入、迁移候选和人工审批。数据面执行查找、传输、完成和释放。Loom 只在提交、阶段边界、等待结束、故障、租约临近到期和显式迁移等事件上作出全局决策。TachyInfer 的编译和校验在控制面完成。Warp 的运行时只在启动和执行边界验证既定契约。Console 的查询、模型建议、审计投影和 UI 推送完全旁路化。</p>
 <p>这种时间尺度分离有两个效果。它避免控制面查询、模型调用和审计写入进入逐 Token 热路径，也让控制面故障具有可定义的行为。已经下发且仍在租约内的计划可以安全完成或进入有界回退。新的未授权能力则必须停止发放。</p>
 <h3 id="h-8">2.4 编排器中立，语义权威不分裂</h3>
 <p>Tachy data layer 可以由裸机系统、Kubernetes、其他编排器或 Tachy 上层参考系统采用。编排器决定运行在哪个资源域，数据层决定数据需求如何被满足。推理框架可以拥有局部队列和批处理器，不能由此获得跨请求公平、租户身份、全局数据身份或运行纪元权威。</p>
 <p>语义权威只有一份。Tachy data layer 不复制 Agent 事件史，Loom 不重建 KV 索引，Warp 不创造第二套 StateRef，Console 不直接修改 Run。每个组件通过版本化引用交换事实，通过明确的失败状态表达无法确认的结果。</p>
 <h3 id="h-9">2.5 让安全策略跟随数据流动</h3>
-<p>数据会在显存、主机内存、NVMe、网络和共享服务之间移动，安全策略必须覆盖这些驻留和传输边界。本文把“策略跟随数据”的原则收敛为工程合同。数据对象携带租户、隔离域、持久性和授权引用。每次解析重新检查授权，每次绑定重新检查布局和环境纪元，每次完成重新检查完整性、可见性和 fencing。</p>
+<p>数据会在显存、主机内存、NVMe、网络和共享服务之间移动，安全策略必须覆盖这些驻留和传输边界。本文把“策略跟随数据”的原则收敛为工程契约。数据对象携带租户、隔离域、持久性和授权引用。每次解析重新检查授权，每次绑定重新检查布局和环境纪元，每次完成重新检查完整性、可见性和 fencing。</p>
 <p>在更高的保护等级中，数据可以使用信封加密、平台度量、位置断言和主体断言，完整性可以使用页级哈希或 Merkle 证明。这些机制是可替换的 Provider 能力，开放数据层只固定其结果语义和失败分类。数据层标准不假定某种密钥服务，也不把特定安全芯片写入核心接口。</p>
 <h3 id="h-10">2.6 可重算不等于可出错</h3>
 <p>KV Cache 和部分 Agent 状态可以标记为 <code>recomputeable</code>。这只表示丢失后允许消费者重新计算，并不允许返回错误的命中结果。部分命中必须报告连续前缀长度和首个缺失位置。校验失败、布局不匹配、消费者不可见或租约过期都必须进入明确回退。</p>
@@ -411,7 +411,7 @@ Tachy Console
              ▼
 Loom Orchestrator
 Factory · Cell · Run · Quantum · Continuation · 预算 · 公平 · fencing
-             │ 阶段级执行合同
+             │ 阶段级执行契约
              ▼
 TachyInfer
 ModelGraphArtifact · InferPlan · StateContract · BackendVariant
@@ -430,7 +430,7 @@ ExecutionEnvelope · RuntimeProfile · Activation · Provider · 沙箱
 <p><strong>Factory 回路</strong>维护制品、RuntimeProfile、Provider、租户策略、容量、质量评价和长期配额。它不接收逐 Token 请求。</p>
 <p><strong>Cell 回路</strong>维护本地运行目录、Run Journal、RunEpoch、Continuation、预算和恢复仲裁。跨 Cell 迁移需要新的运行纪元，旧纪元只能清理，不能继续发布业务事实。</p>
 <p><strong>Node 回路</strong>由 Warp 承担。它把已经准入的 ExecutionQuantum 映射到 CPU、GPU、HBM、DRAM、网络和 NVMe，验证 Provider 能力，绑定状态并提交 Completion。</p>
-<p><strong>Data 回路</strong>由开放的数据层合同承载。它在 Lookup、Load、Prefetch、Save、Offload 和 RecomputeRequired 之间选择路径，返回实际路径、数据就绪同步、失败原因和释放许可。Data 回路不推进 Agent 业务图，也不运行模型算子。</p>
+<p><strong>Data 回路</strong>由开放的数据层契约承载。它在 Lookup、Load、Prefetch、Save、Offload 和 RecomputeRequired 之间选择路径，返回实际路径、数据就绪同步、失败原因和释放许可。Data 回路不推进 Agent 业务图，也不运行模型算子。</p>
 <h3 id="h-15">3.2 组件职责矩阵</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -453,7 +453,7 @@ ExecutionEnvelope · RuntimeProfile · Activation · Provider · 沙箱
 </tr>
 <tr>
 <td>TachyInfer</td>
-<td>模型图、状态合同、增量计划、后端变体与 Replay 条件</td>
+<td>模型图、状态契约、增量计划、后端变体与 Replay 条件</td>
 <td>不可变 InferPlan 和状态引用</td>
 </tr>
 <tr>
@@ -525,7 +525,7 @@ Completion {
 </ol>
 <p><code>PartialHit</code> 不能转化为完整就绪，数据就绪也不自动等同于释放许可。发布路径只消费已经产生的本地证据，不查询在线控制面，不遍历完整证据链，不同步写入观测后端，不为断言引入全局锁。</p>
 <h3 id="h-19">4.3 计划、回退和成本</h3>
-<p><code>LogicalPlan</code> 表达数据操作、引用、预算、布局和失败政策。<code>PlanBundle</code> 由主计划、回退计划、任务依赖、有效条件、观测点和完成分类组成，并绑定合同版本、编译器版本、环境纪元和布局指纹。计划在部署期、准入期或阶段边界生成。</p>
+<p><code>LogicalPlan</code> 表达数据操作、引用、预算、布局和失败政策。<code>PlanBundle</code> 由主计划、回退计划、任务依赖、有效条件、观测点和完成分类组成，并绑定契约版本、编译器版本、环境纪元和布局指纹。计划在部署期、准入期或阶段边界生成。</p>
 <p>候选路径可以包括本地复用、远程加载、预取、卸载、主机回退、后端切换、消费者重算和显式失败。路径先过权限、对象版本、布局、缓冲能力、持久性、配额和环境纪元检查，再按成本排序。一个可解释的时延模型是</p>
 <div class="math-block"><svg xmlns="http://www.w3.org/2000/svg" width="87.546ex" height="2.364ex" role="img" focusable="false" viewBox="0 -750 38695.4 1045" xmlns:xlink="http://www.w3.org/1999/xlink"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="mi" transform="translate(617,-150) scale(0.707)"><use data-c="1D44E" xlink:href="#MJXG-TEX-I-1D44E"></use></g></g><g data-mml-node="mo" transform="translate(1318.8,0)"><use data-c="3D" xlink:href="#MJXG-TEX-N-3D"></use></g><g data-mml-node="msub" transform="translate(2374.6,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45E" xlink:href="#MJXG-TEX-I-1D45E"></use></g><g data-mml-node="mi" transform="translate(460,0)"><use data-c="1D462" xlink:href="#MJXG-TEX-I-1D462"></use></g><g data-mml-node="mi" transform="translate(1032,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(1498,0)"><use data-c="1D462" xlink:href="#MJXG-TEX-I-1D462"></use></g><g data-mml-node="mi" transform="translate(2070,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g></g></g><g data-mml-node="mo" transform="translate(5057.1,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(6057.3,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D459" xlink:href="#MJXG-TEX-I-1D459"></use></g><g data-mml-node="mi" transform="translate(298,0)"><use data-c="1D45C" xlink:href="#MJXG-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(783,0)"><use data-c="1D45C" xlink:href="#MJXG-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(1268,0)"><use data-c="1D458" xlink:href="#MJXG-TEX-I-1D458"></use></g><g data-mml-node="mi" transform="translate(1789,0)"><use data-c="1D462" xlink:href="#MJXG-TEX-I-1D462"></use></g><g data-mml-node="mi" transform="translate(2361,0)"><use data-c="1D45D" xlink:href="#MJXG-TEX-I-1D45D"></use></g></g></g><g data-mml-node="mo" transform="translate(8971.7,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(9971.9,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D461" xlink:href="#MJXG-TEX-I-1D461"></use></g><g data-mml-node="mi" transform="translate(361,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(812,0)"><use data-c="1D44E" xlink:href="#MJXG-TEX-I-1D44E"></use></g><g data-mml-node="mi" transform="translate(1341,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(1941,0)"><use data-c="1D460" xlink:href="#MJXG-TEX-I-1D460"></use></g><g data-mml-node="mi" transform="translate(2410,0)"><use data-c="1D453" xlink:href="#MJXG-TEX-I-1D453"></use></g><g data-mml-node="mi" transform="translate(2960,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(3426,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g></g></g><g data-mml-node="mo" transform="translate(13602.6,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(14602.8,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJXG-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="1D45C" xlink:href="#MJXG-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(918,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(1518,0)"><use data-c="1D463" xlink:href="#MJXG-TEX-I-1D463"></use></g><g data-mml-node="mi" transform="translate(2003,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(2469,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(2920,0)"><use data-c="1D460" xlink:href="#MJXG-TEX-I-1D460"></use></g><g data-mml-node="mi" transform="translate(3389,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(3734,0)"><use data-c="1D45C" xlink:href="#MJXG-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(4219,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g></g></g><g data-mml-node="mo" transform="translate(18899.5,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(19899.8,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D463" xlink:href="#MJXG-TEX-I-1D463"></use></g><g data-mml-node="mi" transform="translate(485,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(830,0)"><use data-c="1D460" xlink:href="#MJXG-TEX-I-1D460"></use></g><g data-mml-node="mi" transform="translate(1299,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(1644,0)"><use data-c="1D44F" xlink:href="#MJXG-TEX-I-1D44F"></use></g><g data-mml-node="mi" transform="translate(2073,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(2418,0)"><use data-c="1D459" xlink:href="#MJXG-TEX-I-1D459"></use></g><g data-mml-node="mi" transform="translate(2716,0)"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(3061,0)"><use data-c="1D461" xlink:href="#MJXG-TEX-I-1D461"></use></g><g data-mml-node="mi" transform="translate(3422,0)"><use data-c="1D466" xlink:href="#MJXG-TEX-I-1D466"></use></g></g></g><g data-mml-node="mo" transform="translate(23555.2,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(24555.4,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45A" xlink:href="#MJXG-TEX-I-1D45A"></use></g><g data-mml-node="mi" transform="translate(878,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(1344,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(1795,0)"><use data-c="1D454" xlink:href="#MJXG-TEX-I-1D454"></use></g><g data-mml-node="mi" transform="translate(2272,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g></g></g><g data-mml-node="mo" transform="translate(27380.7,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(28380.9,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D456" xlink:href="#MJXG-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(345,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(945,0)"><use data-c="1D461" xlink:href="#MJXG-TEX-I-1D461"></use></g><g data-mml-node="mi" transform="translate(1306,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(1772,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(2223,0)"><use data-c="1D453" xlink:href="#MJXG-TEX-I-1D453"></use></g><g data-mml-node="mi" transform="translate(2773,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(3239,0)"><use data-c="1D45F" xlink:href="#MJXG-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(3690,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(4156,0)"><use data-c="1D45B" xlink:href="#MJXG-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(4756,0)"><use data-c="1D450" xlink:href="#MJXG-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(5189,0)"><use data-c="1D452" xlink:href="#MJXG-TEX-I-1D452"></use></g></g></g><g data-mml-node="mo" transform="translate(33268.8,0)"><use data-c="2B" xlink:href="#MJXG-TEX-N-2B"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(34269.1,0)"><g data-mml-node="mi"><use data-c="1D53C" xlink:href="#MJXG-TEX-D-1D53C"></use></g></g><g data-mml-node="mo" transform="translate(34936.1,0)"><use data-c="5B" xlink:href="#MJXG-TEX-N-5B"></use></g><g data-mml-node="msub" transform="translate(35214.1,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJXG-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D453" xlink:href="#MJXG-TEX-I-1D453"></use></g><g data-mml-node="mi" transform="translate(550,0)"><use data-c="1D44E" xlink:href="#MJXG-TEX-I-1D44E"></use></g><g data-mml-node="mi" transform="translate(1079,0)"><use data-c="1D459" xlink:href="#MJXG-TEX-I-1D459"></use></g><g data-mml-node="mi" transform="translate(1377,0)"><use data-c="1D459" xlink:href="#MJXG-TEX-I-1D459"></use></g><g data-mml-node="mi" transform="translate(1675,0)"><use data-c="1D44F" xlink:href="#MJXG-TEX-I-1D44F"></use></g><g data-mml-node="mi" transform="translate(2104,0)"><use data-c="1D44E" xlink:href="#MJXG-TEX-I-1D44E"></use></g><g data-mml-node="mi" transform="translate(2633,0)"><use data-c="1D450" xlink:href="#MJXG-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(3066,0)"><use data-c="1D458" xlink:href="#MJXG-TEX-I-1D458"></use></g></g></g><g data-mml-node="mo" transform="translate(38417.4,0)"><use data-c="5D" xlink:href="#MJXG-TEX-N-5D"></use></g></g></g></svg></div>
 <p>货币成本、能耗和介质磨损保持独立记录。数据层返回 <code>RecomputeRequired</code> 时，由推理引擎或其他消费者完成重算。</p>
@@ -538,7 +538,7 @@ Completion {
   → Console 或外部系统提交受限意图
   → Loom 建立 InferenceRun、RunEpoch 和根预算
   → TachyInfer 选择已签名 InferPlan 与 BackendVariant
-  → Warp 验证 RuntimeProfile、Provider 能力和资源合同
+  → Warp 验证 RuntimeProfile、Provider 能力和资源契约
   → data layer 处理 Prefill 状态 DataDemand
   → Provider 执行 Prefill 并产生可绑定的 KV 状态
   → data layer 处理 Decode 的局部状态需求
@@ -547,7 +547,7 @@ Completion {
 <p>Loom 可以把 Prefill 和 Decode 放在不同资源池，也可以在同一资源池内按阶段租约运行。具体选择需要真实负载和硬件验证。每个 Quantum 覆盖一个阶段、一段 Decode、一次恢复预取或一个安全点区间，推理框架在 Quantum 内部完成连续批处理。</p>
 <h3 id="h-23">5.2 KV 状态的正确性边界</h3>
 <p>Loom 向数据层提交布局、截止时间、保留意图和恢复预算。数据层判断本地复用、远程加载、预取、卸载或重算。Loom 不建立第二套 KV 索引，框架也不能把缓存命中率当作正确性依据。</p>
-<p>状态命中必须经过租户、模型修订、KV Schema、布局、量化、并行语义和环境纪元检查。增量计划的状态不可用时，系统使用完整前缀 Replay 或合同规定的安全重算路径。它可以增加 TTFT，不能返回一个看似命中而实际上语义不一致的状态。</p>
+<p>状态命中必须经过租户、模型修订、KV Schema、布局、量化、并行语义和环境纪元检查。增量计划的状态不可用时，系统使用完整前缀 Replay 或契约规定的安全重算路径。它可以增加 TTFT，不能返回一个看似命中而实际上语义不一致的状态。</p>
 <h3 id="h-24">5.3 Token 工厂的性能闭环</h3>
 <p>Token 工厂用合格 Token、TTFT、TPOT、E2E、数据就绪时延、GPU 空转、复制字节、恢复流量、预热成本和失败总体描述有效产出。缓存命中、设备带宽和单次 Provider 延迟是诊断变量。只有在相同模型、相同输入轨迹、相同输出质量、相同 SLO、相同命中条件和相同故障注入下，它们才可以用于端到端比较。</p>
 <p>Loom 的 Warp Factor 可以参与候选路径排序。它必须绑定基线、环境纪元、策略版本、置信度、校准样本和过期时间。它在硬约束过滤之后才生效，不能取代布局校验、数据就绪证据、权限、租约或 fencing。</p>
@@ -575,9 +575,9 @@ Completion {
 <p>Agent 工厂以成功任务、任务完成时间、工具等待、恢复次数、资源成本和副作用风险衡量有效产出。它不把 Token 数与任务数直接相加。模型建议可以预测工具等待、异常或状态热度，但只能造成额外时延或资源成本，不能改变能力、配额、网络出口或数据正确性。</p>
 <h2 id="h-30">7. TachyInfer　把模型定义变成可验证的推理计划</h2>
 <p>TachyInfer 是模型图、状态语义和推理后端之间的编译与验证层。它的目的不是再造一个推理引擎，而是把“模型如何逐步执行、状态需要保留多久、何时允许复用、何时必须 Replay”编译为框架无关的证据。</p>
-<h3 id="h-31">7.1 四类合同</h3>
+<h3 id="h-31">7.1 四类契约</h3>
 <p><strong>ModelGraphArtifact</strong> 把模型图、权重、来源、框架版本、图摘要、编译器修订和签名组成不可变制品。图摘要和权重完整性分别验证。</p>
-<p><strong>InferPlan</strong> 包含状态合同引用、输入输出布局、guards、更新律、数值容差、后端候选、Replay 政策、租户范围、环境纪元、策略版本和签名。它是逐 Token 与逐 Decode 路径消费的不可变计划。</p>
+<p><strong>InferPlan</strong> 包含状态契约引用、输入输出布局、guards、更新律、数值容差、后端候选、Replay 政策、租户范围、环境纪元、策略版本和签名。它是逐 Token 与逐 Decode 路径消费的不可变计划。</p>
 <p><strong>StateContract</strong> 描述逻辑坐标、生产者、保留规则、恢复集合、共享策略、租户范围、布局指纹和更新律。它连接 Tachy data layer 的 DataObjectRef，不建立第二套数据身份。</p>
 <p><strong>BackendVariant</strong> 描述具体框架和硬件组合，包括 runtime ABI、Provider revision、engine digest、精度、设备架构、内核映射摘要、参考分解、环境纪元、来源和签名。缺少这些证据的后端只能作为候选，不能进入生产激活。</p>
 <h3 id="h-32">7.2 增量执行与 Replay</h3>
@@ -597,7 +597,7 @@ Completion {
 <tr>
 <td>vLLM</td>
 <td>通用 NVIDIA 基线</td>
-<td>连续批处理、布局、引擎和取消合同</td>
+<td>连续批处理、布局、引擎和取消契约</td>
 </tr>
 <tr>
 <td>SGLang</td>
@@ -624,7 +624,7 @@ Completion {
 <p>所有后端共享同一套 Loom Quantum、Warp Activation、Tachy DataObjectRef、Completion、取消、恢复和 Replay 门。框架内部优化可以改变局部执行顺序，不能改变这些跨层事实。</p>
 <h3 id="h-34">7.4 英文论文带来的方法启示</h3>
 <p>附件论文《No More Engine Support Required: Turning Any PyTorch Model into Fast LLM Inference》提出 InferGen。它从未经修改的 PyTorch forward 出发，分析算子级的反向读取需求、前缀稳定性和代数可分离性，自动合成增量程序，再推导状态保留和恢复条件，最后下降到 vLLM、SGLang、Transformers 或独立运行时。论文把训练表达与推理表达之间的抽象落差明确为一个编译问题。</p>
-<p>这项工作与 TachyInfer 在方法上相互印证，但二者承担的系统边界不同。InferGen 的算子语义分析和状态推导可以为 TachyInfer 的 Graph Frontend、Incremental Planner 和 StateContract 提供重要参考。TachyInfer 还要把计划放进更大的系统合同中。</p>
+<p>这项工作与 TachyInfer 在方法上相互印证，但二者承担的系统边界不同。InferGen 的算子语义分析和状态推导可以为 TachyInfer 的 Graph Frontend、Incremental Planner 和 StateContract 提供重要参考。TachyInfer 还要把计划放进更大的系统契约中。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -758,7 +758,7 @@ Completion {
 <p>热路径的目标是让数据以最少的复制、等待和同步到达消费者。计划编译、签名验证、模型加载、Provider 选择、拓扑发现和策略求值都提前完成。完成发布只消费本地既有证据，成功路径不新增堆分配、字符串格式化、全局锁、在线控制面查询或同步观测写入。</p>
 <p>数据请求应支持批量、有界队列、在飞深度、背压和取消。直接设备路径可以利用注册内存、异步传输和事件通知，但必须与主机回退使用相同的身份、布局、完整性、可见性和释放规则。任何声称“零拷贝”的路径都要分别证明注册身份、传输完成、消费者可见和释放安全。</p>
 <h3 id="h-53">12.2 计划与状态的性能协同</h3>
-<p>TachyInfer 通过增量计划减少重复计算，数据层通过布局和状态合同减少无效搬运，Warp 通过资源租约防止过度承诺，Loom 通过阶段级决策减少全局调度往返。四者共同形成“编译一次，执行多次，证据可重放”的路径。</p>
+<p>TachyInfer 通过增量计划减少重复计算，数据层通过布局和状态契约减少无效搬运，Warp 通过资源租约防止过度承诺，Loom 通过阶段级决策减少全局调度往返。四者共同形成“编译一次，执行多次，证据可重放”的路径。</p>
 <p>模型状态是否保留由复用价值、重算成本、字节足迹、租户策略和故障风险共同决定。预取必须有期限、可撤销并计入错误流量。迁移必须有最小驻留期、收益滞回、失败冷却和流量预算，避免预测抖动造成反复搬运。</p>
 <h3 id="h-54">12.3 统一的端到端度量</h3>
 <p>性能实验至少记录以下指标。</p>
@@ -773,7 +773,7 @@ Completion {
 </ul>
 <p>实验必须保留无缓存、既有最强兼容路径、Tachy 主机路径、Tachy 直接路径、短请求、低复用、远程读取高于重算和预取误判等对照。没有同轨迹和同质量基线，不发布收益倍数。</p>
 <h2 id="h-55">13. 代码与设计的现状</h2>
-<p>本文描述的架构已经在四个 Rust 仓中形成合同和参考切片，工程成熟度仍然不同。以下状态是截至 2026-12-18 的事实边界。</p>
+<p>本文描述的架构已经在四个 Rust 仓中形成契约模型和参考实现切片，工程成熟度仍然不同。以下状态是截至 2026-12-19 的事实边界。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -785,7 +785,7 @@ Completion {
 <tbody>
 <tr>
 <td><code>tachy-infer</code></td>
-<td>合同类型、JSON Schema、确定性参考增量执行器、Replay 原因、五类框架 Adapter Registry</td>
+<td>契约类型、JSON Schema、确定性参考增量执行器、Replay 原因、五类框架 Adapter Registry</td>
 <td><code>torch.export</code> 前端、真实框架进程、Provider RPC、GPU 内核、分布式编译缓存和生产 KV 绑定</td>
 </tr>
 <tr>
@@ -800,28 +800,28 @@ Completion {
 </tr>
 <tr>
 <td><code>tachy-console</code></td>
-<td>版本化合同、PlanDraft 和 DeploymentPlan、确定性规划器、策略审批状态机、静态 UI 与离线检查</td>
+<td>版本化契约、PlanDraft 和 DeploymentPlan、确定性规划器、策略审批状态机、静态 UI 与离线检查</td>
 <td>生产 Web API、身份接入、策略存储、事件投影、Artifact Service、模型 Worker 和多租户部署</td>
 </tr>
 </tbody>
 </table></div>
-<p>数据层标准本身也保留这一诚实边界。当前能够证明的是对象、操作、完成和回退语义的规范与本机合同切片。真实框架载荷、完整设备直接路径、分布式执行和跨实现一致性仍需要联合验收。论文中的“开放标准”是内部目标规范，不是已经获得行业采用的外部标准。</p>
+<p>数据层标准本身也保留这一诚实边界。当前能够证明的是对象、操作、完成和回退语义的规范与本机契约参考切片。真实框架载荷、完整设备直接路径、分布式执行和跨实现一致性仍需要联合验收。论文中的“开放标准”是内部目标规范，不是已经获得行业采用的外部标准。</p>
 <h2 id="h-56">14. 验证路线</h2>
 <p>Tachy 的验证应当沿着语义依赖逐层推进。</p>
-<h3 id="h-57">D0　核心合同</h3>
+<h3 id="h-57">D0　核心契约</h3>
 <p>完成 Schema 往返、未知语义拒绝、身份和租户隔离、布局检查、租约生命周期、取消与释放顺序、数据就绪负向测试和黄金计划重放。</p>
 <h3 id="h-58">D1　单框架 Token 垂直切片</h3>
 <p>以一个固定框架、固定模型和固定硬件验证 Prefill、Decode、KV 完整命中、部分命中、Miss、校验失败、取消、GPU reset、旧 Activation 和 Replay。所有路径使用同一组 Loom、Warp 和数据层事实。</p>
 <h3 id="h-59">D2　Agent 垂直切片</h3>
 <p>验证工具意图、能力租约、幂等结果、未知副作用、等待期间资源释放、恢复、风扇出限制、根预算和人工确认。对外部副作用采用故障注入，确保超时不会被错误地解释。</p>
 <h3 id="h-60">D3　多后端与设备路径</h3>
-<p>在 vLLM、SGLang、TensorRT-LLM、TGI 和 DeepSpeed-FastGen 适配器上分别验证合同、取消、恢复、布局和 Replay。逐步加入主机路径、设备直接路径、强制回退、多 GPU 和异构设备。</p>
+<p>在 vLLM、SGLang、TensorRT-LLM、TGI 和 DeepSpeed-FastGen 适配器上分别验证契约、取消、恢复、布局和 Replay。逐步加入主机路径、设备直接路径、强制回退、多 GPU 和异构设备。</p>
 <h3 id="h-61">D4　端到端性能和采用证据</h3>
 <p>冻结模型、硬件、输入轨迹、质量、SLO、并发和故障条件，进行同窗对照。形成兼容矩阵、黄金计划、失败语料、性能报告和未覆盖边界。外部编排器、独立实现和跨语言 SDK 的一致性是标准走向事实标准所需的证据。</p>
 <h2 id="h-62">15. 结语　让数据成为可信的系统中心</h2>
-<p>Tachy 生态的核心主张可以归结为一句话。推理系统必须围绕数据状态运行，同时让数据状态受到可验证的安全和性能合同约束。</p>
+<p>Tachy 生态的核心主张可以归结为一句话。推理系统必须围绕数据状态运行，同时让数据状态受到可验证的安全和性能约束。</p>
 <p>这句话包含四个工程决定。数据层以开放标准固定身份、布局、需求、租约、计划和完成。TachyInfer 把模型语义和状态管理编译为可审计的推理计划。Loom 以长期运行、预算、公平和运行纪元组织 Token 工厂与 Agent 工厂。Warp 把已授权执行放进能够隔离资源、拒绝旧写者并诚实报告结果的节点封体。Console 为人类和模型提供受限、异步、可审计的控制面。</p>
-<p>性能在这条链上获得了更明确的含义。减少复制、预取状态、增量执行和靠近数据的资源选择，只有在保持身份、完整性、可见性、租约和回退语义时才是优化。安全也获得了更明确的边界。策略随数据对象、状态引用和执行事实流动，控制台的便利性不能削弱数据面合同，模型的聪明不能替代确定性授权。</p>
+<p>性能在这条链上获得了更明确的含义。减少复制、预取状态、增量执行和靠近数据的资源选择，只有在保持身份、完整性、可见性、租约和回退语义时才是优化。安全也获得了更明确的边界。策略随数据对象、状态引用和执行事实流动，控制台的便利性不能削弱数据面契约，模型的聪明不能替代确定性授权。</p>
 <p>Token 工厂使这套思想面对逐 Token 的低延迟约束。Agent 工厂使它面对长时间、强副作用和不确定外部世界的约束。两类工厂共享同一数据层语义，却保留各自的业务价值函数。它们共同说明，Tachy 不是某个推理引擎的包装，也不是某个编排器的替代品。Tachy 是一套让数据、计算、状态和控制能够在异构系统中共同工作，并且能够被复查、回放和改进的系统方法。</p>
 <p>这也是 Tachy 的承诺。我们追求系统整体的极致性能，也接受任何性能数字都必须经过安全闸门和同轨迹证据的约束。我们愿意让计划回退、请求重算和服务降级变得可见，只为避免把错误结果伪装成高速结果。我们把数据置于系统中心，也把证明数据安全地到达正确位置视为每一次推理的完成条件。</p>
 <h2 id="h-63">更改记录</h2>
@@ -834,6 +834,11 @@ Completion {
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>v0.1.2</td>
+<td>2026-12-19</td>
+<td>将英文 contract 统一译为“契约”，并区分“协议”和“约束”，使论文中的组件约定、交互流程与单项条件使用准确术语。</td>
+</tr>
 <tr>
 <td>v0.1.1</td>
 <td>2026-12-18</td>

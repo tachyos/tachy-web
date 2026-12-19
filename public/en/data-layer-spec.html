@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tachy Data Layer SPEC — TachyOS</title>
+  <meta name="description" content="The Tachy Data Layer SPEC defines an open contract for data identity, readiness evidence, security gates, performance paths, and implementation boundaries.">
+  <meta name="theme-color" content="#06131d">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/data-layer-spec.html">
+  <link rel="alternate" hreflang="en" href="https://tachyos.tech/en/data-layer-spec.html">
+  <link rel="alternate" hreflang="x-default" href="https://tachyos.tech/data-layer-spec.html">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .spec-page { background: #fbfaf8; color: #1c1e21; }
+    .spec-page .page-hero { padding: 68px 0 56px; }
+    .spec-page .page-hero .lede { max-width: 62em; }
+    .spec-content { max-width: 980px; margin: 0 auto; }
+    .spec-content h2 { margin-top: 58px; padding-top: 20px; border-top: 1px solid #e4e2dd; color: #0b5856; font-size: 26px; }
+    .spec-content h3 { margin-top: 34px; color: #117f7a; font-size: 18px; }
+    .spec-content p, .spec-content li { color: #4a4f57; line-height: 1.85; }
+    .spec-content ul { padding-left: 24px; }
+    .spec-content code { color: #8a3d55; background: #eef0f3; padding: 2px 5px; border-radius: 4px; }
+    .spec-lead { margin: 30px 0; padding: 18px 20px; background: #e8f4f2; border-left: 3px solid #117f7a; color: #34565a; }
+    .spec-table { overflow-x: auto; margin: 20px 0; border: 1px solid #e4e2dd; border-radius: 8px; background: #fff; }
+    .spec-table table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    .spec-table th, .spec-table td { text-align: left; vertical-align: top; padding: 11px 13px; border-bottom: 1px solid #eeeee8; }
+    .spec-table th { background: #f0f3f6; color: #0b5856; font-size: 13px; }
+    .spec-table td { color: #4a4f57; font-size: 14px; line-height: 1.7; }
+    .spec-table tr:last-child td { border-bottom: 0; }
+    .spec-diagram { padding: 18px; margin: 24px 0; border: 1px solid #e4e2dd; border-radius: 8px; background: #fff; text-align: center; }
+    .spec-diagram img { max-width: 100%; height: auto; }
+    .spec-cta { margin-top: 42px; padding: 24px; border-radius: 10px; background: #06131d; color: #b9d0d4; }
+    .spec-cta h3 { color: #8ce8de; margin-top: 0; }
+    .spec-cta a { color: #8ce8de; }
+  </style>
+</head>
+<body class="spec-page">
+  <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../data-layer-spec.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
+  <header class="page-hero"><div class="container"><span class="kicker">Open data contract · SPEC v0.7</span><h1>Tachy Data Layer SPEC</h1><p class="lede">An open, independently adoptable contract for data identity, layout, demand, transfer, readiness evidence, leases, failure semantics, and performance paths across inference and agent systems.</p></div></header>
+  <main class="section"><div class="container spec-content">
+    <div class="spec-lead"><strong>Status.</strong> This is an internally maintained target specification, organized as a memo. It is not an industry standard or a production-readiness claim. “Must”, “should”, and “may” express the strength of a Tachy requirement. The canonical full text is available on the <a href="../data-layer-spec.html">Chinese specification page</a>.</div>
+
+    <h2>1. Purpose and boundary</h2>
+    <p>The data layer is an independent system layer for expressing data demand, identity, placement, layout, transfer, completion, persistence, and observation. It serves inference frameworks, agent platforms, training systems, and orchestrators. Tachy OS is an optional consumer of the contract.</p>
+    <p>The layer supplies data safely and efficiently. It does not execute model operators, own continuous batching or sampling, decide agent business branches, or replace a general cluster scheduler. A backend can be replaced when it preserves the same identity, readiness, failure, and persistence semantics.</p>
+
+    <h2>2. Two first-order constraints</h2>
+    <div class="grid cols-2">
+      <article class="card"><h3>Security is a hard gate</h3><p>Tenant, model revision, layout, RunEpoch, environment epoch, lease, fencing, integrity, and consumer visibility are checked before any cost score. A stale projection or an attractive performance estimate cannot bypass these checks.</p></article>
+      <article class="card"><h3>Performance is a system property</h3><p>The layer compares local reuse, remote load, prefetch, offload, host fallback, and recomputation under the same correctness constraints. Evidence includes data-ready latency, queueing, copy bytes, recovery traffic, and the impact on end-to-end goodput.</p></article>
+    </div>
+
+    <h2>3. Architecture</h2>
+    <p>Consumers submit a <code>DataDemand</code> with identity, layout, budget, deadline, persistence, and fallback requirements. The data layer returns a versioned plan and explicit completion facts. Connector adapts framework buffers. Exec compiles and coordinates data tasks. TachyAware may choose among already-approved candidates in a signed RouteScope. None of these components becomes a second authority for residency, leases, or Completion.</p>
+    <div class="spec-diagram"><img src="../assets/img/tachy-data-layer-spec.svg" alt="Tachy data layer architecture"></div>
+    <div class="spec-table"><table><thead><tr><th>Layer</th><th>Responsibility</th><th>Boundary</th></tr></thead><tbody>
+      <tr><td>Data Layer SPEC</td><td>Neutral objects, operations, completion, errors, versions, and conformance tests</td><td>Open contract, independently adoptable</td></tr>
+      <tr><td>Connector</td><td>Framework adaptation, cache identity, buffer lifetime, batching, backpressure, and observed fallback</td><td>Validates read-only facts. It does not issue leases or publish Completion</td></tr>
+      <tr><td>Exec</td><td>Logical and physical data plans, primary and fallback plans, task coordination, budgets, and node execution</td><td>Not a model engine, general scheduler, or storage consistency authority</td></tr>
+      <tr><td>TachyAware</td><td>Deterministic route selection within Loom-approved RouteScope</td><td>Does not maintain a second KV index, mutate RunEpoch, or replace data-layer facts</td></tr>
+      <tr><td>Backends and transport</td><td>Storage, memory domains, network, device paths, and persistence</td><td>Must preserve the core identity and completion semantics</td></tr>
+    </tbody></table></div>
+
+    <h2>4. Core objects</h2>
+    <div class="spec-table"><table><thead><tr><th>Object</th><th>Meaning</th><th>Required property</th></tr></thead><tbody>
+      <tr><td><code>DataObjectRef</code></td><td>Portable reference to a versioned data object</td><td>Identity includes tenant and compatibility dimensions. It does not contain the payload.</td></tr>
+      <tr><td><code>BufferDesc</code></td><td>Memory domain, range, owner, synchronization, and release rules</td><td>Virtual address alone cannot be the production cache identity.</td></tr>
+      <tr><td><code>LayoutFingerprint</code></td><td>Layout, data type, page geometry, and parallel-sharding compatibility</td><td>Layout mismatch is a hard rejection.</td></tr>
+      <tr><td><code>DataDemand</code></td><td>Consumer request for objects, target buffers, timing, persistence, and fallback</td><td>Must carry enough constraints to plan without interpreting framework-private objects.</td></tr>
+      <tr><td><code>DataLease</code></td><td>Bounded right to use a buffer, location, or in-flight operation</td><td>Lease expiry does not by itself mean physical deletion.</td></tr>
+      <tr><td><code>TransferRequest</code></td><td>Concrete load or save request derived from a plan</td><td>Must be bounded by identity, layout, budget, deadline, and fencing.</td></tr>
+      <tr><td><code>Completion</code></td><td>Explicit result of a transfer or fallback</td><td>Partial hit, miss, timeout, cancellation, integrity failure, backend failure, and fallback remain distinct.</td></tr>
+      <tr><td><code>PlanBundle</code></td><td>Versioned primary plan, fallback plan, budget, observability points, and validity</td><td>Unknown semantics are rejected. A stale plan cannot silently continue.</td></tr>
+    </tbody></table></div>
+
+    <h2>5. Readiness evidence and safe publication</h2>
+    <p>A consumer-visible ready result is an evidenced fact. Before publishing a complete hit, the implementation must establish that the transfer is complete, the layout is compatible, integrity has been verified, the target memory domain can observe the data, and the lease and fencing authority are still current. A transport completion queue event is not by itself proof of CUDA or consumer visibility.</p>
+    <p>The current Connector reference implementation validates a read-only <code>TransferBinding</code> against <code>CompletionEvidence</code>. It rejects empty transfers, tenant and model mismatches, layout and epoch mismatches, missing or mismatched fencing, missing completion references, unverified integrity, and invisible data. Only a complete, verified, consumer-visible hit with a non-empty completion reference is publishable as a complete hit.</p>
+
+    <h2>6. Path selection and failure</h2>
+    <p>Candidate paths are filtered by security and correctness first. Cost scoring then considers queueing, lookup, copy, network, merge, interference, fallback probability, and the bytes that must move. The layer may return <code>RecomputeRequired</code> when recomputation is safer or cheaper. It does not execute the model operator itself.</p>
+    <ul><li>Cancellation stops publication and settles in-flight references before release.</li><li>Old leases and old epochs cannot release or publish for a new authority.</li><li>Unknown layout, stale environment, unhealthy backend, permission failure, or integrity failure enter an explicit verified fallback.</li><li>Negative cases must be part of conformance tests, including partial-hit-as-complete, cross-tenant reuse, stale-plan execution, and premature release.</li></ul>
+
+    <h2>7. Current reference implementation</h2>
+    <p>The current fact baseline records what the code demonstrates and what it still does not demonstrate.</p>
+    <div class="spec-table"><table><thead><tr><th>Component</th><th>Current evidence</th><th>Still unverified</th></tr></thead><tbody>
+      <tr><td><code>tachy-connector</code></td><td>Rust shared core, memory stub, completion states, bounded transport skeleton, and read-only fact validation in <code>facts.rs</code>.</td><td>Real framework payloads, stable external C ABI, complete device-direct paths, and production cross-framework validation.</td></tr>
+      <tr><td><code>tachy-exec</code></td><td>PlanBundle v1 schema, restricted compiler, single-node DAG coordination, admission, read-only transfer binding, and deterministic replay.</td><td>Full distributed execution, real device transport, and general backend runtime.</td></tr>
+      <tr><td><code>tachy-aware</code></td><td>Deterministic hard gates and scoring within RouteScope. It consumes data-layer facts.</td><td>Production cryptographic verification, lease service, Completion service, gateway adapters, and performance evidence.</td></tr>
+      <tr><td>Tachy data services</td><td>Reference roles for KV, FS, vector, and transport backends are defined by the ecosystem architecture.</td><td>Cross-implementation conformance and production multi-device evidence.</td></tr>
+    </tbody></table></div>
+
+    <h2>8. Conformance and adoption</h2>
+    <p>A conforming implementation needs stable version rules, schema round trips, unknown-semantics rejection, identity isolation, layout checks, lease and release ordering, explicit completion classes, failure injection, and deterministic golden plans. It should publish a compatibility matrix, implementation status, test results, and uncovered boundaries.</p>
+    <p>The specification is designed for incremental adoption. An existing inference engine, agent platform, or orchestrator can implement the contract through an adapter. Adopters can use Kubernetes, bare-metal control, or another scheduler. Tachy OS is a reference consumer, not a prerequisite.</p>
+
+    <div class="spec-cta"><h3>Read the canonical full text</h3><p>The complete memo-style specification now includes field-level Core Object definitions, lifecycle and rejection rules, object schemas, operations, the data-path cost model, the failure matrix, validation stages, and code anchors. It is available in Chinese.</p><a href="../data-layer-spec.html">Open Tachy Data Layer SPEC v0.7 →</a></div>
+  </div></main>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">AI-native execution and orchestration<br>for token factories and agent factories.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Data security and performance are joint system constraints.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

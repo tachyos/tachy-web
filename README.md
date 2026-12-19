@@ -75,7 +75,7 @@ npm test
 - **设计哲学**：连续性、单一写权威、版本化合同、可验证证据。
 - **组件叙述**：说明问题、输入、机制与输出，不通过反复比较其他基础设施定义自身。
 - **生态关系**：Docker / OCI、Kubernetes、推理引擎与数据层的边界集中在 `docs.html#ecosystem-relationships`。
-- **推理生态论文**：《Tachy 生态的推理操作系统》v0.1.1 已在站内完整发布：[https://tachyos.tech/papers/tachy-inference-ecosystem.html](https://tachyos.tech/papers/tachy-inference-ecosystem.html)。文档中心、TachyInfer、生态与路线图页面同步其核心口径。
+- **推理生态论文**：《Tachy 生态的推理操作系统》v0.1.2 已在站内完整发布：[https://tachyos.tech/papers/tachy-inference-ecosystem.html](https://tachyos.tech/papers/tachy-inference-ecosystem.html)。文档中心、TachyInfer、生态与路线图页面同步其核心口径。
 - **TachyInfer 引用**：设计启发文献为 Sun 等，*No More Engine Support Required: Turning Any PyTorch Model into Fast LLM Inference*，[arXiv:2612.18018](https://arxiv.org/abs/2612.18018)。论文结果不作为本项目实测结果。
 - **视觉系统**：深海军蓝 `#06131D`、青碧 `#54D6C9`、轨道蓝 `#72A7D8`，琥珀色仅用于状态提示。
 - **吉祥物**：跃迁号使用青碧合金配色，集中在品牌页展示；所有图片保持原始宽高比。

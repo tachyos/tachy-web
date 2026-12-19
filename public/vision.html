@@ -13,7 +13,7 @@
   <nav class="site-nav" aria-label="主导航"><div class="container inner">
     <a class="brand" href="index.html"><img src="assets/img/favicon.svg" alt="TachyOS 标志"><span class="wordmark">Tachy<b>OS</b></span></a>
     <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-    <ul class="nav-links" id="nav-links"><li><a href="index.html">首页</a></li><li><a href="vision.html" aria-current="page">愿景</a></li><li><a href="ecosystem.html">生态</a></li><li><a href="docs.html">文档</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="community.html">社区</a></li><li><a href="brand.html">品牌</a></li><li><a class="lang-switch" href="en/vision.html" hreflang="en" lang="en">EN</a></li></ul>
+    <ul class="nav-links" id="nav-links"><li><a href="index.html">首页</a></li><li><a href="vision.html" aria-current="page">愿景</a></li><li><a href="ecosystem.html">生态</a></li><li><a href="faq.html">常见问题</a></li><li><a href="docs.html">文档</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="community.html">社区</a></li><li><a href="brand.html">品牌</a></li><li><a class="lang-switch" href="en/vision.html" hreflang="en" lang="en">EN</a></li></ul>
   </div></nav>
 
   <header class="page-hero"><div class="container">
@@ -27,9 +27,9 @@
       <div class="section-head"><span class="kicker">First Principles</span><h2>四条主线，构成同一个系统观</h2><p>这些原则并非分别属于四个组件，而是共同穿过调度、执行、推理、数据与监督。任何局部优化都不应破坏它们。</p></div>
       <div class="grid cols-2">
         <article class="card"><span class="card-index">01 / CONTINUITY</span><h3>以运行连续性组织时间</h3><p>进程会退出，设备会释放，节点会故障，但逻辑工作仍然延续。TachyOS 用 Run 表示长期身份，用 RuntimeActivation 表示一次具体执行，用 Continuation 表示可序列化的恢复位置。三者分离，系统才能把等待、暂停、迁移与恢复视为正常运行过程，而非例外。</p><p>由此得到“等待即释放”：资源跟随活跃执行片，而不是被长期身份无限占用。</p></article>
-        <article class="card"><span class="card-index">02 / AUTHORITY</span><h3>以单一写权威界定事实</h3><p>分布式执行真正困难的不是产生更多结果，而是判断哪个结果仍有资格成为事实。Loom 持有调度承诺，Warp 持有节点执行事实，Tachy 数据层持有数据身份，Console 持有监督与审批记录；任何组件都不越过边界制造另一份现实。</p><p>RunEpoch 与 fencing 将权威切换变成显式事件。旧执行即使迟到，也只能被识别为历史，不能覆盖新纪元。</p></article>
-        <article class="card"><span class="card-index">03 / CONTRACT</span><h3>以版本化合同保留变化空间</h3><p>系统内核只稳定那些必须共同遵守的语义：身份、纪元、租约、状态引用、完成事实与恢复条件。推理框架、工具运行时、沙箱和制品服务则通过 Provider 与 BackendVariant 接入，允许实现持续演化。</p><p>合同描述逻辑坐标而非节点私有细节。可迁移的是制品引用、状态语义与恢复条件，不是裸指针、设备句柄或隐含路径。计划在安全边界或阶段边界编译，热路径只消费已验证结果，控制面查询与审计写入不进入逐 Token 路径。</p></article>
-        <article class="card"><span class="card-index">04 / EVIDENCE</span><h3>以可验证证据约束优化</h3><p>候选执行路径先经过能力、权限、布局与状态检查，再比较有效产出、成本与风险。不能证明等价或无法满足状态合同的优化不进入生产事实；系统保留 Replay，使正确性始终拥有可返回的边界。</p><p>同样的纪律也适用于项目自身：设计目标、参考实现与生产实测分别陈述，成熟度不由叙述替代。</p></article>
+        <article class="card"><span class="card-index">02 / AUTHORITY</span><h3>每项事实只有一个当前写入者</h3><p>在分布式系统中，同一项工作可能因为重试、迁移或故障恢复，在多个节点上先后或同时执行。网络延迟会让不同版本的结果以不同顺序到达。因此，系统不能把最后到达的结果直接当成正确结果，必须先确认它属于哪个运行版本、是否仍被授权，以及它对应的数据版本是否匹配。</p><p>四个组件各自记录不同种类的事实。Loom 记录调度器对一次运行作出的承诺，例如把哪个 Run 分配给哪个 Cell，以及当前使用哪个运行纪元。Warp 记录节点是否按授权启动、暂停、完成或失败了一次 Activation。Tachy 数据层记录数据对象的身份、版本、布局和租约。Console 记录观察、变更提议和审批决定。每个组件只能写入自己负责的记录，不能把未经其他组件确认的结果写成系统事实。</p><p>运行迁移或接管时，Loom 将同一个 Run 的 <code>RunEpoch</code> 加一，并向新执行发放新的 <code>fencing token</code>（栅栏令牌）。执行方在提交结果或更新状态时必须带上这两个值并通过校验。带着旧纪元或旧令牌到达的消息会被识别为旧执行并拒绝，不能作为当前结果使用。它可以留作历史记录，但不能把新纪元已经确认的状态改回去。</p></article>
+        <article class="card"><span class="card-index">03 / CONTRACT</span><h3>以版本化契约保留变化空间</h3><p>系统内核只稳定那些必须共同遵守的语义：身份、纪元、租约、状态引用、完成事实与恢复条件。推理框架、工具运行时、沙箱和制品服务则通过 Provider 与 BackendVariant 接入，允许实现持续演化。</p><p>契约描述逻辑坐标而非节点私有细节。可迁移的是制品引用、状态语义与恢复条件，不是裸指针、设备句柄或隐含路径。计划在安全边界或阶段边界编译，热路径只消费已验证结果，控制面查询与审计写入不进入逐 Token 路径。</p></article>
+        <article class="card"><span class="card-index">04 / EVIDENCE</span><h3>以可验证证据约束优化</h3><p>候选执行路径先经过能力、权限、布局与状态检查，再比较有效产出、成本与风险。不能证明等价或无法满足状态契约的优化不进入生产事实；系统保留 Replay，使正确性始终拥有可返回的边界。</p><p>同样的纪律也适用于项目自身：设计目标、参考实现与生产实测分别陈述，成熟度不由叙述替代。</p></article>
       </div>
     </div></section>
 

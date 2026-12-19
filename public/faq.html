@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>常见问题 — TachyOS</title>
+  <meta name="description" content="TachyOS 常见问题。用准确、平实的方式解释 Factory、Cell、Run、ExecutionQuantum、Warp Runtime、OCI、推理路由与当前实现边界。">
+  <meta name="theme-color" content="#06131d">
+  <meta property="og:title" content="常见问题 — TachyOS">
+  <meta property="og:description" content="从对象关系、节点执行、数据局部性到裸机调度，理解 TachyOS 的推理生态。">
+  <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/faq.html">
+  <link rel="alternate" hreflang="en" href="https://tachyos.tech/en/faq.html">
+  <link rel="alternate" hreflang="x-default" href="https://tachyos.tech/faq.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <nav class="site-nav" aria-label="主导航">
+    <div class="container inner">
+      <a class="brand" href="index.html"><img src="assets/img/favicon.svg" alt="TachyOS 标志"><span class="wordmark">Tachy<b>OS</b></span></a>
+      <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="index.html">首页</a></li><li><a href="vision.html">愿景</a></li><li><a href="ecosystem.html">生态</a></li><li><a href="faq.html" aria-current="page">常见问题</a></li><li><a href="docs.html">文档</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="community.html">社区</a></li><li><a href="brand.html">品牌</a></li><li><a class="lang-switch" href="en/faq.html" hreflang="en" lang="en">EN</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">FAQ · Architecture and boundaries</span>
+      <h1>常见问题</h1>
+      <p class="lede">这页先给结论，再说明对象之间的关系和当前实现边界。TachyOS 的术语来自四个组件仓的架构文档与参考实现，设计目标、逻辑模型和已经运行的代码会明确分开。</p>
+      <div class="badge-row"><span class="badge">面向推理场景</span><span class="badge">数据安全与性能共同约束</span><span class="badge gray">设计基线 · 本机参考实现</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">先看全局</span>
+          <h2>这些对象分别回答不同的问题</h2>
+          <p>最容易产生误解的地方，是把逻辑运行、资源租约、执行空间和节点进程看成同一个对象。它们在 TachyOS 中有意分开，分开以后才能在迁移、等待、故障和重试时保留清晰的身份与权威。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>对象</th><th>它回答的问题</th><th>它不等于什么</th></tr></thead>
+            <tbody>
+              <tr><td><code>Factory</code></td><td>这一类长期工作由谁治理？制品、Profile、Provider、租户、容量、质量和审计如何统一管理？</td><td>不是某一个容器、节点或单独的模型进程。Token 工厂与 Agent 工厂是两类应用场景。</td></tr>
+              <tr><td><code>Cell</code> / <code>CapacityCell</code></td><td>某个 Run 由哪个局部控制面负责？它的 Run Journal、预算、续体、执行片和恢复仲裁在哪里保存？</td><td>不是一个 Quantum、一个容器，也不必对应一个进程或物理节点。</td></tr>
+              <tr><td><code>Run</code></td><td>一次长期逻辑工作如何跨等待、激活、迁移和恢复保持同一身份？</td><td>不是某次模型调用，也不是某个进程的生命周期。</td></tr>
+              <tr><td><code>ExecutionQuantum</code></td><td>在一个有界时间内，为 Run 保留了哪些活跃资源？</td><td>不是数据对象，也不是执行沙箱。它是资源租约，在等待或释放时可以不存在。</td></tr>
+              <tr><td><code>ExecutionEnvelope</code> / Warp Bubble</td><td>一次执行需要哪些经过验证的制品、能力、状态、资源、权限和恢复条件？</td><td>不是 OCI 镜像。它是逻辑执行契约，Warp Bubble 是它的产品层称呼。</td></tr>
+              <tr><td><code>RuntimeActivation</code></td><td>某个 Run 在某个 Provider、节点和尝试序号上的具体执行实例是什么？</td><td>不是 Warp Runtime 本身，也不是一个永久存在的服务实例。</td></tr>
+              <tr><td><code>Warp Runtime</code></td><td>节点如何验证授权、建立 Activation、运行 Provider、绑定状态、提交 Completion 并结算资源？</td><td>不是全局调度器，也不是 Docker 或 Podman 的替代品。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">对象关系</span>
+          <h2>Factory、Cell、Run 与 Warp Runtime 如何连起来？</h2>
+          <p>可以把一次推理请求理解为一条受版本和租约约束的链。每一层只写自己拥有的事实，组件之间通过显式对象协作。</p>
+        </div>
+        <div class="arch">
+          <div class="arch-layer"><div class="tag"><span class="num">F</span>Factory 管理面</div><div class="desc"><b>治理长期能力</b> · RuntimeProfile、Provider Registry、制品目录、租户、容量、质量、UsageRecord 与审计</div></div>
+          <div class="arch-arrow">选择归属与策略</div>
+          <div class="arch-layer"><div class="tag"><span class="num">C</span>Cell 运行控制面</div><div class="desc"><b>维护逻辑运行</b> · Run Journal、RunEpoch、Continuation、预算、公平、恢复与 ExecutionQuantum</div></div>
+          <div class="arch-arrow">RuntimeActivation · FencingToken</div>
+          <div class="arch-layer"><div class="tag"><span class="num">W</span>Warp Runtime / NodeAgent</div><div class="desc"><b>在节点上执行</b> · 验证 Profile、制品、能力、布局、租约和 fencing，调用 Provider 并提交 Completion</div></div>
+          <div class="arch-arrow">InferPlan · StateContract · DataDemand</div>
+          <div class="arch-layer"><div class="tag"><span class="num">D</span>Tachy 数据层</div><div class="desc"><b>持有数据事实</b> · 以开放标准提供 DataObjectRef、DataDemand、DataLease、PlanBundle 和 Completion</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section dark" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Questions and answers</span>
+          <h2>从概念到运行路径</h2>
+          <p>每个回答都同时说明设计语义和当前代码边界，避免读者把架构图误读为已经部署的产品功能。</p>
+        </div>
+
+        <div class="faq-group">
+          <h3 class="faq-group-title">一、Factory、Cell 与运行对象</h3>
+          <details class="faq-item" open>
+            <summary>Factory 是一个产品、服务，还是一种比喻？</summary>
+            <div class="faq-answer"><p>在 TachyOS 中，Factory 是管理面上的领域对象和治理范围。它把同一类长期工作所需的制品、RuntimeProfile、Provider、租户、容量、质量指标、版本和审计放在一个可查询的范围内。<strong>Token 工厂</strong>持续产生满足模型、质量和服务等级目标的 Token，<strong>Agent 工厂</strong>管理会调用工具、等待外部事件并需要恢复的长期 AgentRun。</p><p>“工厂”因此既不是一个 Docker 容器，也不是一台服务器。它是对应用目标和运营边界的命名。Factory 可以由多个 Cell 和多个节点共同承载，单个 Run 也可以在不同 Activation 之间迁移。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Cell 的准确含义是什么？它是最小安全单元吗？</summary>
+            <div class="faq-answer"><p>Cell 是一个<strong>逻辑运行控制面</strong>，也是故障域、调度局部性和资源核算的边界。它保存或协调本地 Run Journal、RunEpoch、Continuation、预算、执行片和恢复仲裁。全局目录负责找到 Run 的归属 Cell，跨 Cell 迁移则需要一致性仲裁为新纪元分配权威。</p><p>Cell 不等于 Quantum、ExecutionEnvelope、容器或物理节点。当前 <code>loom-core</code> 只提供确定性内存 Cell 模型，没有把它实现为独立的分布式服务进程。将来一个 Cell 可以由一个控制服务或一组高可用控制实例承载，具体部署形态不改变它的逻辑职责。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Run、ExecutionQuantum 和 RuntimeActivation 的区别是什么？</summary>
+            <div class="faq-answer"><p><code>Run</code> 是长期逻辑工作，例如一次 InferenceRun 或 AgentRun。它可以等待工具、释放执行资源、迁移到另一个 Cell，并在恢复后继续使用同一个 <code>run_id</code>。</p><p><code>ExecutionQuantum</code> 是一段有界的活跃资源租约，描述这个 Run 在当前 <code>run_epoch</code> 里暂时占用的资源和期限。等待外部事件时可以释放 Quantum，新的阶段再申请一个新的 Quantum。</p><p><code>RuntimeActivation</code> 是一次具体的 Provider 执行实例，包含 <code>activation_id</code>、Run、纪元、尝试序号和 fencing token。一个 Run 可以依次拥有多个 Activation，一个 Activation 也会由 Warp Runtime 在节点上执行。Quantum 是“资源承诺”，Activation 是“执行实例”，两者协作但不是同一个对象。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>RunEpoch 和 fencing 解决什么问题？</summary>
+            <div class="faq-answer"><p>迁移、权威 Cell 切换或故障接管时，旧节点可能还活着，也可能在网络恢复后迟到地发送结果。系统不能把“最后到达的消息”直接当成当前事实。TachyOS 为新的权威分配新的 <code>run_epoch</code> 和 fencing token，并要求事件、状态绑定、工具结果、Completion 和资源释放请求同时匹配当前的身份。</p><p>不匹配的旧写入会被拒绝。旧实例可以继续清理并留下历史记录，但不能覆盖新纪元的业务事实。这样，迁移不是对旧进程的猜测，而是一个有记录、可检查的权威切换事件。</p></div>
+          </details>
+        </div>
+
+        <div class="faq-group">
+          <h3 class="faq-group-title">二、Warp Runtime、执行封体与 OCI</h3>
+          <details class="faq-item">
+            <summary>Warp Runtime 与 Docker、Podman、OCI 到底是什么关系？</summary>
+            <div class="faq-answer"><p>它们处在不同层次。OCI 定义镜像和运行时的通用格式与接口，Docker、Podman 及其底层运行时主要解决制品打包、进程隔离、文件系统、网络和资源限制。Warp Runtime 解决的是 TachyOS 的语义执行问题：这次执行属于哪个 Run，使用哪个纪元、Profile、Provider、数据状态、租约和 fencing，什么时候可以提交 Completion，以及失败后如何回退。</p><p>Docker 或 Podman 可以成为 Warp 的<strong>部署适配器</strong>，也可以由 Provider 使用原生进程、虚拟机或其他沙箱。无论底层采用什么技术，容器的 ID、镜像摘要、设备和 cgroup 事实都只是 Activation 证据的一部分，不能替代 Tachy 的租约、身份、Completion 和 RunEpoch。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>ExecutionEnvelope、Warp Bubble、Warp Profile 和 RuntimeActivation 如何对应？</summary>
+            <div class="faq-answer"><p><code>ExecutionEnvelope</code> 是一次可验证的执行契约，规定制品、Provider、能力、布局、资源、状态、沙箱、观测和恢复条件。产品命名中的 <code>Warp Bubble</code> 指的就是这个逻辑执行空间。它不是镜像，也不是某个正在运行的容器。</p><p><code>RuntimeProfile</code> 是不可变的执行配置，产品层称为 <code>Warp Profile</code>。它固定 Provider、制品闭包、能力要求、布局指纹、沙箱和观测组合。<code>RuntimeActivation</code> 则是把某个 Profile 在某个节点、某个 Run 和某个尝试上实际激活后的实例。可以用“Profile 是蓝图，Envelope 是本次执行的完整约束，Activation 是已启动的一次实例”来区分它们。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>一个 Warp Runtime 能否管理多个 Docker 或 Podman OCI 容器？</summary>
+            <div class="faq-answer"><p>从设计关系看，Warp Runtime 或节点代理不需要与一个容器一一对应。一个节点代理可以维护多个 RuntimeActivation，每个 Activation 的 Provider 可以选择一个 OCI 容器，也可以选择原生进程或其他执行后端。因此，未来的部署适配器可以让一个 Warp Runtime 在资源和权限边界内管理多个 OCI 执行实例。</p><p>这个结论描述的是对象模型和扩展方向，不是当前仓库已经具备的生产能力。现阶段 <code>warp-core</code> 是确定性单进程参考库，提供 Activation、fencing、能力、布局、状态绑定、NodeAgent 模型和 Mock Provider 的验证切片，尚未实现真实 NodeAgent 守护进程、容器生命周期、GPU 生命周期、Provider SDK、跨节点迁移或生产 RPC。容器数量、调度策略和隔离强度必须由未来的受控适配器和实机验证决定。</p></div>
+          </details>
+        </div>
+
+        <div class="faq-group">
+          <h3 class="faq-group-title">三、Loom 与基础设施</h3>
+          <details class="faq-item">
+            <summary>Loom Orchestrator 是任务调度系统吗？它具体调度什么？</summary>
+            <div class="faq-answer"><p>是，但它调度的是<strong>长期逻辑运行的语义资源</strong>，不是任意进程或容器。Loom 管理 Factory、Cell、Run、RuntimeActivation、ExecutionQuantum、Continuation、预算、公平性和恢复。它在提交、阶段边界、等待结束、节点故障、租约临期和显式迁移时决策，先检查权限、能力、布局、数据租约、预算和纪元，再对可行候选按有效产出、成本、等待和风险排序。</p><p>Loom 不进入逐 Token 或 GPU kernel 热路径，也不把 Warp Factor、缓存命中率或模型建议当作安全事实。推理框架可以在已获授权的 Quantum 内做连续批处理和局部调度，但不能取得 Run、租约、fencing 或数据身份的全局权威。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Loom 与 Kubernetes、Slurm 是什么关系？</summary>
+            <div class="faq-answer"><p>三者可以协同。Kubernetes 更擅长 Pod、服务、节点和通用容器资源的部署与编排，Slurm 更擅长批处理作业和集群资源分配。Loom 关注 Run 的连续性、推理阶段、数据局部性、资源租约、恢复和质量有效产出。它不复刻 Kubernetes 或 Slurm API，也不要求替换现有基础设施。</p><p>在采用 Kubernetes 或 Slurm 的环境中，它们可以提供节点和基础资源，Warp/NodeAgent 负责节点执行，Loom 负责 Tachy 语义层的准入与阶段承诺。在不采用它们的裸机环境中，仍需要一个受控的 Node Control API、节点代理、Provider 生命周期管理、设备资源控制和健康/排空机制。当前仓库尚未实现这套生产节点服务，不能把本机参考库描述成已经能直接调度千卡集群。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>如果不用 Kubernetes 或 Slurm，128 台八卡机器如何承载 Token 工厂？</summary>
+            <div class="faq-answer"><p>需要补齐一条明确的节点控制链，而不是让 Loom 直接登录机器或调用 Docker socket。典型组成包括：API 网关和身份认证、请求级限流与配额、TachyAware 语义路由、Loom 控制服务与持久元数据、节点注册与能力心跳、Warp NodeAgent、推理 Provider（例如 vLLM 或 SGLang 的受控适配器）、Tachy 数据层、观测与计量系统，以及制品和模型分发服务。</p><p>请求进入后，网关确认 API key 和租户，路由器在 Loom 签发的 RouteScope 内选择候选端点，Loom 在阶段边界根据能力、数据需求、租约、预算和公平性产生 Quantum，Warp 在目标节点重新验证 Profile、Activation 和 fencing，Provider 才在容器或原生进程中执行。节点代理负责本机启动、排空、健康、设备和退出事实，并把证据返回 Warp。这个流程可以运行在裸机上，但所需的 NodeAgent 和服务化控制面仍属于待实现的工程工作。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>“Loom 调度到离数据近的地方”具体意味着什么？</summary>
+            <div class="faq-answer"><p>Loom 不自己维护第二套缓存索引，也不把“命中率高”当作正确性。它向 Tachy 数据层提交带布局、版本、截止时间、预算和恢复偏好的 <code>DataDemand</code>，由数据层返回对象引用、租约、计划包和完成事实。数据层可以选择本地复用、远端读取、预取、卸载或重算。</p><p>Loom 使用这些带版本和有效期的事实来过滤或排序候选动作。数据层的性能承诺只是前馈信息，真正的数据就绪和完整性以 <code>Completion</code> 为准。这样既能利用数据局部性降低传输和恢复成本，又不会让性能估计越过数据身份、权限和正确性边界。</p></div>
+          </details>
+        </div>
+
+        <div class="faq-group">
+          <h3 class="faq-group-title">四、路由、API 服务与安全边界</h3>
+          <details class="faq-item">
+            <summary>API key 调用大模型时，Tachy 生态还缺哪些组件？</summary>
+            <div class="faq-answer"><p>API key、TLS 终止、身份认证、限流、账单和外部 API 兼容通常由网关或服务接入层提供，它们不是 Loom 或 Warp 的职责。完整的 Token 服务还需要模型与制品分发、推理 Provider、TachyInfer 的计划与适配器、Loom 的 Run/Quantum 编排、Warp 的节点执行、Tachy 数据层的状态与数据事实、观测计量和故障处理。</p><p>这些组件之间必须通过版本化对象连接。API key 证明调用者有权发起请求，不能直接成为数据对象或 GPU 资源的权威。租户、数据身份、RunEpoch、DataLease、fencing 和 Completion 仍需在各自的权威组件中验证。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>TachyAware 路由器应该拥有哪些边界？</summary>
+            <div class="faq-answer"><p>路由器适合放在逐请求或批次热路径，负责在已批准的候选范围内选择端点。Loom 在阶段边界签发带租户、RunEpoch、Quantum、候选端点、预算、回退集合、策略版本、环境纪元和有效期的 <code>RouteScope</code>。TachyAware 可以依据队列、KV 状态、数据就绪和局部性能选择端点，但不能扩大候选集、修改 RunEpoch、授予新权限或把预测升级为完成事实。</p><p>Warp 在 Activation 前再次校验 RouteDecision。路由器失联时，仍在有效期内的范围可以按本地硬门继续执行，新范围停止发放。该边界同时保护性能和安全，避免全局调度进入每个 Token 的热路径，也避免陈旧路由或跨租户缓存造成错误数据复用。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Console、模型和节点谁可以直接改变运行事实？</summary>
+            <div class="faq-answer"><p>Console 负责查询投影、计划草案、策略审批和追加式审计，属于监督面，不能直接连接 Provider、GPU、节点 shell、Docker socket 或数据存储。模型可以提出候选动作和解释，但不能修改 RunEpoch、fencing、数据身份、能力授权或审计历史。节点代理只能报告本地能力和执行事实，不能创建第二套全局 Run 权威。</p><p>改变运行事实的命令必须进入 Loom 的版本化控制入口，再由 Warp 和数据层分别执行自己的硬约束检查。这样做会增加少量控制面工作，却把安全判定从模型输出、陈旧页面和本地脚本中分离出来，也让每次变更可追踪、可回放。</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Honest status</span>
+          <h2>当前代码已经证明了什么</h2>
+          <p>以下边界是阅读四个仓库时应当采用的尺度。参考实现证明的是对象关系和确定性规则，不是生产集群的吞吐或可用性承诺。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>仓库</th><th>当前可核验内容</th><th>尚未实现或尚需实机证据</th></tr></thead>
+            <tbody>
+              <tr><td><code>loom-orchestrator</code></td><td>确定性内存 Cell/Run 状态机、预算、硬约束过滤、Quantum 租约、epoch fencing、事件重放和本机流程。</td><td>分布式 Cell 仲裁、持久事件存储、真实 Provider、GPU 调度、跨节点恢复和生产控制 API。</td></tr>
+              <tr><td><code>warp-runtime</code></td><td>Activation 生命周期、四元 fencing 校验、Profile/制品/能力/布局验证、状态绑定、Replay fallback、NodeAgent 模型和 Mock Provider。</td><td>真实 NodeAgent 守护进程、容器与 GPU 生命周期、Provider SDK、沙箱、跨节点迁移、真实数据面和性能门。</td></tr>
+              <tr><td><code>tachy-infer</code></td><td>框架无关的 InferPlan、StateContract、BackendVariant、适配器登记和确定性参考执行器。</td><td>vLLM、SGLang、TensorRT-LLM 等真实适配器、模型权重、GPU kernel、Provider RPC 和模型服务。</td></tr>
+              <tr><td><code>tachy-console</code></td><td>查询、命令、策略、审批、审计和离线参考状态机的边界。</td><td>生产 Web API、身份系统、持久投影、策略存储和对真实执行面的连接。</td></tr>
+              <tr><td>Tachy 数据层</td><td>作为开放标准规定数据对象、需求、租约、计划包和完成事实的接口语义。</td><td>本文不把数据层内部组件或某一种存储实现当作生态标准的一部分。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note" style="margin-top:24px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>性能结论必须来自同一模型、同一硬件、同一轨迹、同一质量和同一服务等级的可复现实验。未经验证的命中率、吞吐或成本估计只能参与排序，不能改变数据正确性或安全授权。</div></div>
+      </div>
+    </section>
+
+    <section class="section soft">
+      <div class="container">
+        <div class="section-head center"><span class="kicker">继续阅读</span><h2>从问题进入设计</h2><p>想看整体原则，可以先读愿景页；想看职责和输入输出，可以看生态页；想核对状态机和验证门，可以进入文档中心。</p></div>
+        <div class="grid cols-3">
+          <a class="card" href="vision.html"><h3>设计哲学</h3><p>理解运行连续性、权威边界、版本化契约和可验证证据。</p><span class="more">阅读愿景 →</span></a>
+          <a class="card" href="ecosystem.html"><h3>生态组件</h3><p>查看 Loom、Warp、TachyInfer 与 Console 的职责分工。</p><span class="more">查看生态 →</span></a>
+          <a class="card" href="docs.html"><h3>文档中心</h3><p>沿架构、调度控制律、数据关系和威胁模型继续阅读。</p><span class="more">打开文档 →</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><div class="footer-grid">
+    <div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p></div>
+    <div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div>
+    <div><h4>资源</h4><ul><li><a href="docs.html">文档中心</a></li><li><a href="faq.html">常见问题</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div>
+    <div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div>
+  </div><div class="footer-motto"><span class="motto">数据安全与性能，共同构成系统设计的约束。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

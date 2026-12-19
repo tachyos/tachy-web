@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1270" viewBox="0 0 1600 1270" role="img" aria-labelledby="title desc">
+  <title id="title">Tachy AI 数据层标准与参考实现</title>
+  <desc id="desc">Tachy 生态的上位愿景是通用与异构硬件上的系统级存算协同，本图规定其中可独立采用的数据契约层。Connector、Exec 与 tachy-rt 按契约组合使用数据后端，braid 是 TachyFS 的软件块底座，不属于硬件层。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#59708A"/></marker>
+    <style>
+      text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#102A43}.title{font-size:34px;font-weight:600}.subtitle{font-size:18px;fill:#52667A}.h2{font-size:22px;font-weight:600}.h3{font-size:20px;font-weight:600}.body{font-size:17px}.small{font-size:15px;fill:#52667A}.edgeText{font-size:13px;fill:#52667A}.mono{font-family:"SFMono-Regular",Consolas,monospace;font-size:16px}.box{stroke-width:2}.standard{fill:#E7F0FF;stroke:#365FA0}.consumer{fill:#E6F7F3;stroke:#287D6B}.plan{fill:#F1EBFF;stroke:#7157A5}.data{fill:#FFF4DE;stroke:#A96F16}.neutral{fill:#F4F6F8;stroke:#65758B}.edge{stroke:#59708A;stroke-width:2;fill:none;marker-end:url(#arrow)}.dash{stroke-dasharray:8 7}.center{text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="1600" height="1270" fill="#FFFFFF"/>
+  <text class="title" x="60" y="56">Tachy AI 数据层标准与参考实现［主线］</text>
+  <text class="subtitle" x="60" y="90">系统级存算协同的数据契约层 · 框架与算子中立 · 编排器中立 · 规范 v0.4</text>
+
+  <rect class="box consumer" x="60" y="126" width="460" height="82" rx="14"/>
+  <text class="h3 center" x="290" y="157">推理与训练框架</text><text class="body center" x="290" y="185">模型计算与连续批处理保持外部权威</text>
+  <rect class="box consumer" x="570" y="126" width="460" height="82" rx="14"/>
+  <text class="h3 center" x="800" y="157">Agent 平台与应用</text><text class="body center" x="800" y="185">业务图、工具与副作用保持外部权威</text>
+  <rect class="box consumer" x="1080" y="126" width="460" height="82" rx="14"/>
+  <text class="h3 center" x="1310" y="157">其他数据消费者</text><text class="body center" x="1310" y="185">以同一契约增量接入</text>
+
+  <rect class="box neutral" x="60" y="258" width="700" height="82" rx="14"/>
+  <text class="h3 center" x="410" y="288">框架薄适配器／外部编排器直接接入</text><text class="body center" x="410" y="316">可采用 Kubernetes、其他控制面或裸机系统</text>
+  <rect class="box consumer dash" x="840" y="258" width="700" height="82" rx="14"/>
+  <text class="h3 center" x="1190" y="288">Tachy OS 参考编排［可选消费者］</text><text class="body center" x="1190" y="316">Run、Continuation、ExecutionQuantum 不进入核心标准</text>
+  <path class="edge" d="M290 208V232H410V250"/><path class="edge" d="M800 208V232H410"/><path class="edge" d="M1310 208V232H1190V250"/><path class="edge dash" d="M800 232H1190"/>
+
+  <rect class="box standard" x="60" y="394" width="1480" height="122" rx="18"/>
+  <text class="h2 center" x="800" y="426">Tachy 数据层标准：中立数据契约</text>
+  <text class="h3 center" x="800" y="459">DataObjectRef · BufferDesc · LayoutFingerprint · DataDemand · DataBudget · DataLease</text>
+  <text class="body center" x="800" y="490">LogicalPlan · PlanBundle · TransferRequest · Completion · EnvironmentSnapshot · Observation</text>
+  <path class="edge" d="M410 340V366H800V386"/><path class="edge dash" d="M1190 340V366H800"/>
+
+  <rect class="box neutral" x="40" y="548" width="1520" height="170" rx="18"/>
+  <text class="h3" x="70" y="580">参考实现功能组件［按契约协同，不与数据后端一一绑定］</text>
+  <rect class="box plan" x="70" y="600" width="420" height="88" rx="14"/>
+  <text class="h3 center" x="280" y="630">Connector［部分实现］</text><text class="body center" x="280" y="657">缓存身份 · 缓冲生命周期</text><text class="small center" x="280" y="679">薄适配，不重写框架</text>
+  <rect class="box plan" x="590" y="600" width="420" height="88" rx="14"/>
+  <text class="h3 center" x="800" y="630">Exec［阶段 0］</text><text class="body center" x="800" y="657">有界数据 DAG · 主／回退计划</text><text class="small center" x="800" y="679">不做全局业务调度</text>
+  <rect class="box plan" x="1110" y="600" width="420" height="88" rx="14"/>
+  <text class="h3 center" x="1320" y="630">tachy-rt／后端公开 SDK</text><text class="body center" x="1320" y="657">注册 · 提交 · 传输 · 完成</text><text class="small center" x="1320" y="679">实际路径可观测、可回退</text>
+  <path class="edge" d="M800 516V540H280V592"/><path class="edge" d="M800 516V592"/><path class="edge" d="M800 540H1320V592"/>
+  <path class="edge" d="M490 644H580"/><text class="edgeText center" x="535" y="626">LogicalPlan</text>
+  <path class="edge" d="M1010 644H1100"/><text class="edgeText center" x="1055" y="626">PlanBundle／Task</text>
+  <path class="edge" d="M800 718V760"/><text class="body" x="830" y="746">按数据类型、能力、布局与计划组合使用；非一一绑定</text>
+
+  <rect class="box data" x="40" y="770" width="1520" height="240" rx="18"/>
+  <text class="h3" x="70" y="802">数据服务与软件底座</text>
+  <rect class="box data" x="70" y="825" width="440" height="80" rx="14"/>
+  <text class="h3 center" x="290" y="857">TachyKV</text><text class="body center" x="290" y="885">可弃、可重算 KV 数据</text>
+  <rect class="box data" x="580" y="825" width="440" height="80" rx="14"/>
+  <text class="h3 center" x="800" y="857">TachyFS</text><text class="body center" x="800" y="885">工作区 · 快照 · 持久对象</text>
+  <rect class="box data" x="1090" y="825" width="440" height="80" rx="14"/>
+  <text class="h3 center" x="1310" y="857">TachyVec／其他合规后端</text><text class="body center" x="1310" y="885">同一身份、完成与回退语义</text>
+  <text class="body center" x="290" y="950">TachyKV 裸盘直连</text><text class="small center" x="290" y="980">不堆叠在 braid 上</text>
+  <path class="edge" d="M800 905V922"/>
+  <rect class="box neutral" x="620" y="930" width="360" height="60" rx="12"/>
+  <text class="h3 center" x="800" y="956">braid［软件块底座］</text><text class="small center" x="800" y="980">TachyFS 使用；不是硬件</text>
+  <text class="body center" x="1310" y="950">按后端契约选择实际路径</text><text class="small center" x="1310" y="980">功能组件可组合接入不同后端</text>
+  <path class="edge" d="M800 1010V1040"/><text class="small" x="830" y="1033">实际介质由后端与路径决定</text>
+
+  <rect class="box neutral" x="40" y="1050" width="1520" height="70" rx="14"/>
+  <text class="h3 center" x="800" y="1080">硬件：GPU · HBM · DRAM · NIC · NVMe</text>
+  <text class="body center" x="800" y="1107">传输机制：RDMA · GPUDirect RDMA（GDR） · 主机复制与已验证回退路径</text>
+  <text class="small center" x="800" y="1150">tachy-control：能力、拓扑、位置、健康与环境纪元事实　｜　tachy-ledger：旁路研发、版本与实验证据</text>
+
+  <rect class="box standard" x="40" y="1180" width="1520" height="52" rx="12"/>
+  <text class="h3 center" x="800" y="1212">采用数据层标准不需要采用 Tachy OS；RecomputeRequired 由外部计算消费者执行，数据层不运行模型算子</text>
+  <text class="small" x="60" y="1255">事实标准目标依赖真实采用、稳定契约、跨实现一致性测试与可重复证据，而不是单一实现的峰值带宽。</text>
+</svg>

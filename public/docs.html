@@ -26,7 +26,7 @@
       <ul class="nav-links">
         <li><a href="index.html">首页</a></li>
         <li><a href="vision.html">愿景</a></li>
-        <li><a href="ecosystem.html">生态</a></li>
+        <li><a href="ecosystem.html">生态</a></li><li><a href="faq.html">常见问题</a></li>
         <li><a href="docs.html" aria-current="page">文档</a></li>
         <li><a href="roadmap.html">路线图</a></li>
         <li><a href="community.html">社区</a></li>
@@ -51,9 +51,16 @@
         <div class="section-head"><span class="kicker">Featured Technical Paper</span><h2>推理生态的整体架构</h2><p>本篇技术宣言围绕开放数据层，阐述推理系统的数据状态、执行边界与验证方法，呈现 Token 工厂和 Agent 工厂共享的系统语义。</p></div>
         <article class="reference-card">
           <div class="reference-mark">论文</div>
-          <div><h3>Tachy 生态的推理操作系统：以开放数据层连接 Token 工厂与 Agent 工厂</h3><p>生态技术论文与架构宣言 · v0.1.1 · 2026-12-18 · 完整正文、公式、表格与参考文献</p><p>核心命题：推理系统的第一等对象是带有身份、版本、布局、租约和完成证据的数据状态。控制面在阶段边界编译计划，热路径只消费已验证的结果。</p></div>
+          <div><h3>Tachy 生态的推理操作系统：以开放数据层连接 Token 工厂与 Agent 工厂</h3><p>生态技术论文与架构宣言 · v0.1.2 · 2026-12-19 · 完整正文、公式、表格与参考文献</p><p>核心命题：推理系统的第一等对象是带有身份、版本、布局、租约和完成证据的数据状态。控制面在阶段边界编译计划，热路径只消费已验证的结果。</p></div>
           <a class="ref-link paper-link" href="papers/tachy-inference-ecosystem.html" aria-label="阅读《Tachy 生态的推理操作系统》全文">阅读全文 →</a>
         </article>
+      </div>
+    </section>
+
+    <section class="section" id="data-layer-spec">
+      <div class="container">
+        <div class="section-head"><span class="kicker">Docs · Normative Specification</span><h2>Tachy Data Layer SPEC</h2><p>数据层规范把身份、布局、需求、租约、完成证据、错误语义和性能路径固定为可独立采用的开放契约。v0.7 进一步给出 Core Objects 的字段、生命周期、拒绝条件和最小实现流程，同时标明 Connector、Exec 与 TachyAware 的实现边界。</p></div>
+        <article class="reference-card"><div class="reference-mark">SPEC</div><div><h3>Tachy 生态数据层标准规范</h3><p>备忘录式规范 · v0.7 · 2026-12-19 · 数据安全硬门与系统整体性能</p><p>适用于推理框架、Agent 平台、训练系统和编排器。Tachy OS 是可选消费者，规范本身不要求替换既有编排系统。</p></div><a class="ref-link paper-link" href="data-layer-spec.html" aria-label="阅读 Tachy Data Layer SPEC">阅读规范 →</a></article>
       </div>
     </section>
 
