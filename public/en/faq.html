@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Frequently asked questions — TachyOS</title>
-  <meta name="description" content="TachyOS FAQ covering Factory, Cell, Run, ExecutionQuantum, Warp Runtime, OCI, inference routing, bare-metal scheduling, and current implementation boundaries.">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Frequently asked questions — TachyOS"><meta property="og:description" content="Understand the Tachy inference ecosystem from object boundaries to node execution and data locality."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="description" content="Follow a report summary and a support ticket through TachyOS to understand inference scheduling, recovery, KV cache reuse, tenant isolation, and current implementation status.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Frequently asked questions — TachyOS"><meta property="og:description" content="Follow a report summary and a support ticket through TachyOS to understand inference scheduling, recovery, KV cache reuse, tenant isolation, and current implementation status."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/faq.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/faq.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/faq.html">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261220-faq">
 </head>
 <body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner">
@@ -17,87 +17,329 @@
     <ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html" aria-current="page">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../faq.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul>
   </div></nav>
 
-  <header class="page-hero"><div class="container">
-    <span class="kicker">FAQ · Architecture and boundaries</span>
-    <h1>Frequently asked questions</h1>
-    <p class="lede">This page gives the short answer first and then explains the object boundaries and current implementation status. The terminology follows the architecture documents and reference implementations in the four component repositories.</p>
-    <div class="badge-row"><span class="badge">Inference-focused</span><span class="badge">Security and performance as joint constraints</span><span class="badge gray">Design baseline · local reference implementations</span></div>
-  </div></header>
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">TachyOS · FAQ</span>
+      <h1>Frequently asked questions</h1>
+      <p class="lede">When you ask a second question about a report, must the model read it all over again? If an agent submits a ticket and gets no reply, can it try again? Both decisions depend on knowing what has already happened and which results are safe to use.</p>
+      <nav class="faq-links" aria-label="On this page">
+        <a href="#faq">Questions</a>
+        <a href="#glossary">Glossary</a>
+        <a href="#implementation">Implementation status</a>
+      </nav>
+    </div>
+  </header>
 
   <main>
-    <section class="section"><div class="container">
-      <div class="section-head"><span class="kicker">At a glance</span><h2>Each object answers a different question</h2><p>The architecture deliberately separates logical work, resource leases, execution spaces, and node processes. That separation keeps identity and authority clear during waiting, migration, failure, and retry.</p></div>
-      <div class="table-wrap"><table><thead><tr><th>Object</th><th>Question it answers</th><th>What it is not</th></tr></thead><tbody>
-        <tr><td><code>Factory</code></td><td>Who governs this class of long-running work, including artifacts, Profiles, Providers, tenants, capacity, quality, and audit?</td><td>It is not one container, node, or model process. Token factories and agent factories are application contexts.</td></tr>
-        <tr><td><code>Cell</code> / <code>CapacityCell</code></td><td>Which local control plane owns the Run Journal, RunEpoch, Continuation, budget, execution slices, and recovery arbitration?</td><td>It is not a Quantum, container, process, or necessarily a physical node.</td></tr>
-        <tr><td><code>Run</code></td><td>How does long-lived logical work retain one identity across waiting, activation, migration, and recovery?</td><td>It is not one model call or one process lifetime.</td></tr>
-        <tr><td><code>ExecutionQuantum</code></td><td>Which active resources are reserved for a bounded interval?</td><td>It is a resource lease, not a data object or execution sandbox.</td></tr>
-        <tr><td><code>ExecutionEnvelope</code> / Warp Bubble</td><td>Which verified artifacts, capabilities, state, resources, permissions, and recovery conditions govern one execution?</td><td>It is not an OCI image. Warp Bubble is the product name for this logical execution space.</td></tr>
-        <tr><td><code>RuntimeActivation</code></td><td>What is the concrete Provider execution instance for a Run, node, epoch, and attempt?</td><td>It is not Warp Runtime itself or a permanent service instance.</td></tr>
-        <tr><td><code>Warp Runtime</code></td><td>How does a node validate a grant, create an Activation, run a Provider, bind state, submit Completion, and settle resources?</td><td>It is not the global scheduler or a replacement for Docker or Podman.</td></tr>
-      </tbody></table></div>
-    </div></section>
-
-    <section class="section soft"><div class="container">
-      <div class="section-head"><span class="kicker">Object relationships</span><h2>How do Factory, Cell, Run, and Warp Runtime fit together?</h2><p>A request travels through an explicit chain of versioned facts. Each layer writes the facts it owns and exchanges objects with the next layer.</p></div>
-      <div class="arch">
-        <div class="arch-layer"><div class="tag"><span class="num">F</span>Factory management plane</div><div class="desc"><b>Govern long-lived capability</b> · RuntimeProfile, Provider Registry, artifact catalog, tenants, capacity, quality, UsageRecord, and audit</div></div>
-        <div class="arch-arrow">placement and policy</div>
-        <div class="arch-layer"><div class="tag"><span class="num">C</span>Cell run control plane</div><div class="desc"><b>Maintain logical work</b> · Run Journal, RunEpoch, Continuation, budget, fairness, recovery, and ExecutionQuantum</div></div>
-        <div class="arch-arrow">RuntimeActivation · FencingToken</div>
-        <div class="arch-layer"><div class="tag"><span class="num">W</span>Warp Runtime / NodeAgent</div><div class="desc"><b>Execute on a node</b> · Validate Profile, artifact, capability, layout, lease, and fencing, then invoke the Provider and submit Completion</div></div>
-        <div class="arch-arrow">InferPlan · StateContract · DataDemand</div>
-        <div class="arch-layer"><div class="tag"><span class="num">D</span>Tachy data layer</div><div class="desc"><b>Own data facts</b> · Expose DataObjectRef, DataDemand, DataLease, PlanBundle, and Completion through an open standard</div></div>
+    <section class="section dark" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2>From concepts to the execution path</h2>
+          <p>When choosing an execution plan, TachyOS is designed to check access rights and computational requirements before comparing the costs of queueing, moving data, and recomputing. <a href="#implementation">What have local tests verified?</a></p>
+        </div>
+        <div class="faq-layout">
+          <nav class="faq-index" id="faq-topics" aria-labelledby="faq-index-title">
+            <p id="faq-index-title">Browse by topic</p>
+            <a href="#faq-objects"><span aria-hidden="true">01</span>Factory and Cell</a>
+            <a href="#faq-runtime"><span aria-hidden="true">02</span>Warp and inference</a>
+            <a href="#faq-scheduling"><span aria-hidden="true">03</span>Loom and data locality</a>
+            <a href="#faq-security"><span aria-hidden="true">04</span>Routing, APIs, and access</a>
+          </nav>
+          <div class="faq-panels">
+            <section class="faq-group" id="faq-objects" aria-labelledby="faq-objects-title">
+              <h3 class="faq-group-title" id="faq-objects-title"><span aria-hidden="true">01</span>Factory, Cell, and the life of a task</h3>
+              <article class="faq-item" id="faq-factories">
+                <h4>What do token factories and agent factories manage?</h4>
+                <div class="faq-answer">
+                  <p>A Factory in TachyOS brings together the models, tools, compute resources, and service objectives for a class of work.</p>
+                  <p>Suppose a user asks for a summary of a quarterly report. For a <strong>token factory</strong>, a useful measure is how many tokens it can deliver per second while meeting quality and response time targets.</p>
+                  <p>Now suppose a user asks an agent to read an error log and open a ticket. For an <strong>agent factory</strong>, drafting the ticket is just the first step. The system also needs to establish that the ticket was created only once and keep a record of who authorized it.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-cell">
+                <h4>How large is a Cell? Can its tasks read each other’s data?</h4>
+                <div class="faq-answer">
+                  <p>A Cell is a local scheduling unit in Loom, the orchestrator. Each Cell schedules its tasks, accounts for resource use, and handles failures. A Cell can span several machines, and one factory can use capacity from several Cells.</p>
+                  <p>Sharing a Cell grants no access to another task’s data. Two projects can use the same machine, for example. Each read of the report still requires a check of the tenant, project, sharing policy, and current grant.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-waiting">
+                <h4>How can an agent give up its GPU while waiting for a tool?</h4>
+                <div class="faq-answer">
+                  <p>Suppose task A-17 has finished analyzing the log and is waiting for a ticket number. There is no model computation to do in the meantime. A continuation records <strong>where to resume</strong> and refers to the state the task will need. Once outstanding computations and transfers finish safely, the agent can release its idle GPU resources.</p>
+                  <p>The task (<code>Run</code>) persists throughout the wait. The instance on this node (<code>RuntimeActivation</code>) can end and the time-limited GPU allocation (<code>ExecutionQuantum</code>) can be released. The tool call can continue under its own lease.</p>
+                  <p>When the receipt arrives, Loom can grant a new lease for A-17. An instance on another node can recheck access, read the saved log version and call record, and <a href="ecosystem.html#agent-data">resume from that point</a>. The task is still A-17.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-late-results">
+                <h4>What if the old node returns a result after another node takes over?</h4>
+                <div class="faq-answer">
+                  <p>The old node can no longer update the task, even if it is still computing. Suppose node A loses contact and node B takes over A-17. To distinguish the two grants, the system advances the run epoch (<code>RunEpoch</code>) from 7 to 8 and issues a new token.</p>
+                  <p>The receiver checks the epoch, activation, attempt number, and authorization token on the result. A’s result from epoch 7 may help diagnose the incident, but it cannot overwrite progress in epoch 8. B’s result still has to pass lease and result checks. The mechanism that blocks writes from an earlier owner is called fencing.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-tool-timeout">
+                <h4>Can the agent retry if the connection times out after it submits a ticket?</h4>
+                <div class="faq-answer">
+                  <p>A timeout alone cannot justify a retry. The ticket service may have created #42 and lost the reply. Revoking an old instance’s right to update the task cannot undo an action in an external service.</p>
+                  <p>Before sending the request, the system records the intended action and an idempotency key that identifies this particular operation. The tool call (<code>ToolRun</code>) has its own grant and lease. If the ticket service supports deduplication by key, it can recognize repeated requests for the same operation.</p>
+                  <p>If the receipt is lost, the system records the outcome as <strong>uncertain</strong>. Until it resolves that uncertainty, it may only <a href="ecosystem.html#agent-flow">check the original call</a>. It cannot submit another ticket. If ticket #42 exists, the system saves the receipt before notifying A-17. If the outcome remains unclear, a person must investigate.</p>
+                </div>
+              </article>
+              <a class="faq-back" href="#faq-topics">Back to topics</a>
+            </section>
+            <section class="faq-group" id="faq-runtime" aria-labelledby="faq-runtime-title">
+              <h3 class="faq-group-title" id="faq-runtime-title"><span aria-hidden="true">02</span>Warp Runtime, containers, and inference engines</h3>
+              <article class="faq-item" id="faq-containers">
+                <h4>What does Warp Runtime add to Docker and Podman?</h4>
+                <div class="faq-answer">
+                  <p>The <a href="https://opencontainers.org/about/overview/">Open Container Initiative (OCI)</a> specifies standards for container images, distribution, and runtimes. Container engines such as Docker and Podman can run applications built to these standards. A running container alone tells us little about whether it may read a particular report or whether its output still belongs to the current task.</p>
+                  <p><a href="warp-runtime.html">Warp Runtime</a> checks the grant, model artifacts, device capabilities, and data versions on the execution node. It invokes the backend (Provider) and rechecks authorization before publishing the result. Permissions may have changed while the process was running.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-profiles">
+                <h4>How do Warp Profile, Warp Bubble, and an activation fit together?</h4>
+                <div class="faq-answer">
+                  <p>A Warp Profile (<code>RuntimeProfile</code>) fixes software versions, the backend, required device capabilities, and the data layout. Many tasks can use the same profile.</p>
+                  <p>A Warp Bubble (<code>ExecutionEnvelope</code>) combines the profile with the permitted state, resources, privileges, and recovery conditions. Once the node has checked those conditions, it creates a concrete instance for this attempt (<code>RuntimeActivation</code>).</p>
+                  <p>For example, two users who select the same model version may share a profile. Their report permissions and resource limits are still determined separately.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-node-agent">
+                <h4>Can one Warp Runtime manage several containers?</h4>
+                <div class="faq-answer">
+                  <p>The design allows a node agent to manage multiple activations at once. A backend might launch separate OCI containers for different activations or use native processes. There is no fixed mapping between activation count and container count.</p>
+                  <p>Local tests use a mock backend to check startup, state binding, and termination. Container density, GPU memory isolation, and resource cleanup after a crash still require tests on the target backend and hardware.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-infer">
+                <h4>If I use vLLM or SGLang, what does TachyInfer do?</h4>
+                <div class="faq-answer">
+                  <p>The inference engine performs the model computation. <a href="tachy-infer.html">TachyInfer</a> describes the required computation in an <code>InferPlan</code> and selects a compatible implementation (<code>BackendVariant</code>). The execution node checks the plan and the selected variant together.</p>
+                  <p>Consider a follow-up question about regional growth in the report. To reuse earlier state, the engine needs to know which model version, positions, and data layout produced it and whether it can read that state correctly. The <code>StateContract</code> specifies these conditions.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-correctness">
+                <h4>Does a cache integrity check prove that inference was correct?</h4>
+                <div class="faq-answer">
+                  <p>An integrity check can establish that the bytes match the recorded data. A perfectly intact cache computed with older model weights may still be unsuitable for today’s model.</p>
+                  <p>To assess an optimization, first specify a reference computation, including the input, model version, numerical precision, and sampling rules. <code>Exact</code> execution allows no additional approximations beyond that reference. Bitwise repeatability across runs requires further controls over random state, operator implementations, and the execution environment.</p>
+                  <p>Even a computation that follows the specification can produce a summary with an incorrect figure. Checking the summary for factual accuracy still requires consulting the report.</p>
+                </div>
+              </article>
+              <a class="faq-back" href="#faq-topics">Back to topics</a>
+            </section>
+            <section class="faq-group" id="faq-scheduling" aria-labelledby="faq-scheduling-title">
+              <h3 class="faq-group-title" id="faq-scheduling-title"><span aria-hidden="true">03</span>Loom, infrastructure, and data locality</h3>
+              <article class="faq-item" id="faq-loom">
+                <h4>What does Loom schedule? Does it handle every token?</h4>
+                <div class="faq-answer">
+                  <p><a href="loom-orchestrator.html">Loom</a> decides which tasks may use which resources and for how long. It makes these decisions at admission, at stage transitions, when a wait ends, or after a failure. It checks permissions, budgets, device capabilities, and data requirements before comparing the delays and costs of feasible options.</p>
+                  <p>For example, while generating the summary, the inference engine can batch several requests and generate tokens one step at a time. As long as the execution conditions hold, the engine can do this without requesting a new allocation from Loom for every token.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-infrastructure">
+                <h4>What does Loom decide in a Kubernetes or Slurm cluster?</h4>
+                <div class="faq-answer">
+                  <p>The <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/">Kubernetes scheduler</a> selects nodes for Pods. <a href="https://slurm.schedmd.com/overview.html">Slurm</a> allocates cluster resources and schedules jobs. Either environment can supply a pool of machines and devices for an inference service.</p>
+                  <p>Within that pool, Loom decides which request to admit first, when a stage needs a GPU, and whether a task can reuse its state after an interruption. If the cluster assigns eight GPUs to an inference service, Loom may use only those eight devices for the duration of the allocation.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-bare-metal">
+                <h4>How could 128 servers with eight GPUs each run a token factory on bare metal?</h4>
+                <div class="faq-answer">
+                  <p>The servers have 1,024 GPUs in total. To estimate how many requests they can serve, first establish how each model replica spans devices, how much memory its weights and inference state occupy, and how much data must cross the network.</p>
+                  <p>Without Kubernetes or Slurm, node agents need to register devices, report health, start inference backends, and drain work before maintenance. Loom needs durable records of allocations and task progress. Warp checks authorization and runs work on each node. The service also needs authentication, rate limits, and metering at its entry point.</p>
+                  <p>This is a deployment example. Establishing reliability at this scale requires tests with representative traffic, node failures, and rolling upgrades.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-locality">
+                <h4>Why might a node with a cache hit be slower?</h4>
+                <div class="faq-answer">
+                  <p>A cache hit can save a transfer or a recomputation, but a request might still have to queue. Compare <strong>how long it takes until computation can start</strong>. Suppose nodes A and B both meet the access and compute requirements, and all other costs are equal. A already has usable cached data but has an 80 ms queue. B needs 10 ms in the queue, 20 ms to fetch the data, and 5 ms to verify it.</p>
+                  <p>If those steps run in sequence, B can start after 35 ms, a 45 ms head start. If the transfer overlaps with queueing, count the overlap only once. The times in this example are hypothetical.</p>
+                  <p>Sometimes it pays to move computation closer to data. Sometimes it pays to bring data to an idle device. An earlier start does not guarantee an earlier finish. To judge the service as a whole, measure time to first token, time to the complete response, and the capacity left for concurrent requests.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-prefix">
+                <h4>How much of the KV cache can a second question about the report reuse?</h4>
+                <div class="faq-answer">
+                  <p>As the model processes the report, it stores attention keys and values (KV) for each position. The user then asks “Which region grew fastest?” If both inputs start with the same sequence of tokens, the engine may be able to reuse KV for that prefix. It must also check token positions, attention masks, model and adapter versions, data layout, and access rights.</p>
+                  <p>Consider a prefix of 45 tokens stored in three blocks. Suppose the middle block is missing. The third block is still cached but cannot be appended directly to the first across that gap. <strong>Only the first 16 tokens form a usable contiguous prefix.</strong></p>
+                  <ol class="faq-blocks" aria-label="Cached prefix of 45 tokens">
+                    <li><b>16 tokens</b>Usable</li>
+                    <li><b>16 tokens</b>Missing</li>
+                    <li><b>13 tokens</b>Cached</li>
+                  </ol>
+                  <p>If the plan permits partial reuse, computation can resume at the gap. If it requires a complete prefix, the engine must fill the gap and verify the prefix or use an authorized plan to recompute from the report. <a href="ecosystem.html#token-data">Both paths</a> still require processing the new question.</p>
+                </div>
+              </article>
+              <a class="faq-back" href="#faq-topics">Back to topics</a>
+            </section>
+            <section class="faq-group" id="faq-security" aria-labelledby="faq-security-title">
+              <h3 class="faq-group-title" id="faq-security-title"><span aria-hidden="true">04</span>Request routing, data access, and approvals</h3>
+              <article class="faq-item" id="faq-api">
+                <h4>How does an API request with a report turn into a summary?</h4>
+                <div class="faq-answer">
+                  <p>The service gateway checks the API key, identifies the tenant and project, and checks model access, rate limits, and response time requirements. The system must then allocate resources and verify access to the report and intermediate state.</p>
+                  <p>Loom defines the eligible execution scope, a router selects an endpoint, and Warp checks the conditions again on the node. The engine first processes the input during <strong>prefill</strong>. It then generates tokens during <strong>decoding</strong>. The service can stream the summary to the user as it is generated.</p>
+                  <p>A complete <a href="ecosystem.html#token-flow">inference service</a> also needs model distribution, failure handling, and usage accounting. Current local tests cover only part of this path.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-routing">
+                <h4>How do Loom and TachyAware share routing decisions?</h4>
+                <div class="faq-answer">
+                  <p>Loom determines <strong>which endpoints are allowed</strong>. Its <code>RouteScope</code> specifies the eligible endpoints, tenant, budget, and expiry. TachyAware uses queue and data locality information to decide <strong>which of those endpoints should receive this request</strong> and records a <code>RouteDecision</code>.</p>
+                  <p>Suppose the scope lists only A and B. Even if C is idle, the router cannot select it. If the grant expires before the request reaches B, Warp refuses to start work under the expired decision. The system must obtain a valid grant.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-data-ready">
+                <h4>Can the inference engine use data as soon as it reaches the node?</h4>
+                <div class="faq-answer">
+                  <p>The engine must be able to read all the data it needs. For example, the data may have reached host memory while a copy to GPU memory is still in progress. If a dependent GPU operation starts too early, it could read incomplete data.</p>
+                  <p>Under the <a href="data-layer-spec.html">Tachy Data Layer specification</a>, the engine uses a <code>DataDemand</code> to specify the object version, requested range, and layout. A <code>DataLease</code> limits access in scope and time.</p>
+                  <p>To establish readiness, check the <code>Completion</code> record against the request. The range must be complete, the layout must match, integrity checks must have passed, the consumer must be able to see the data, and the lease must still be valid.</p>
+                  <p>Computation may only just be starting when the data becomes ready. Reclaiming the memory also requires evidence that all operations using it have finished.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-sharing">
+                <h4>If two tenants can read the same public report, can they share its KV cache?</h4>
+                <div class="faq-answer">
+                  <p>Permission to read the report covers the report itself. Suppose tenant A prepends a private instruction and tenant B does not. By the time the model reads the same sentence in the report, the two contexts differ and so may their KV states. Giving B access to A’s cache could change the computation and expose A’s private information.</p>
+                  <p>A service can put the shareable content in a common input prefix, specify who may use it, and verify the computation and current grant on every reuse. Private inputs stay isolated. Once access is revoked, new reads under that grant must be denied even if the cache is still present.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-console">
+                <h4>Console shows an approved cancellation. Is the GPU free?</h4>
+                <div class="faq-answer">
+                  <p>An approval identifies who agreed to cancel the task. A release record establishes which resources can be reassigned.</p>
+                  <p>A model may propose an action but cannot approve its own proposal. <a href="tachy-console.html">Console</a> records the request and the review. If policy requires two reviewers, two authorized people must independently confirm the same plan. Changing the target task invalidates the prior approval.</p>
+                  <p>Loom checks the task version and current permissions before acting. Computation or data transfers may still be in flight. Warp waits for them to finish safely and reports what was actually released. Loom can then update available capacity. If the node loses contact, capacity stays charged to the original task until release is confirmed.</p>
+                </div>
+              </article>
+              <a class="faq-back" href="#faq-topics">Back to topics</a>
+            </section>
+          </div>
+        </div>
       </div>
-    </div></section>
+    </section>
 
-    <section class="section dark"><div class="container">
-      <div class="section-head"><span class="kicker">Questions and answers</span><h2>From concepts to the execution path</h2><p>Each answer states both the design meaning and the current code boundary.</p></div>
-
-      <div class="faq-group"><h3 class="faq-group-title">1. Factory, Cell, and Run objects</h3>
-        <details class="faq-item" open><summary>Is Factory a product, a service, or a metaphor?</summary><div class="faq-answer"><p>Factory is a domain object and governance scope in the management plane. It groups the artifacts, RuntimeProfiles, Providers, tenants, capacity, quality, versions, and audit needed for one class of long-running work. A <strong>token factory</strong> continuously produces tokens under model, quality, and service-level goals. An <strong>agent factory</strong> manages AgentRuns that call tools, wait for external events, and recover.</p><p>A Factory is therefore not a Docker container or a server. It names an application and operating boundary. A Factory may span multiple Cells and nodes, and one Run may move between Activations.</p></div></details>
-        <details class="faq-item"><summary>What is a Cell, precisely?</summary><div class="faq-answer"><p>A Cell is a <strong>logical run control plane</strong> and a boundary for failure, scheduling locality, and resource accounting. It stores or coordinates the Run Journal, RunEpoch, Continuation, budget, execution slices, and recovery arbitration. A global directory finds a Run's owning Cell. A cross-Cell move requires consistent metadata arbitration for a new epoch.</p><p>A Cell is not a Quantum, ExecutionEnvelope, container, or physical node. The current <code>loom-core</code> provides a deterministic in-memory Cell model. It does not claim that a Cell is already a distributed service process.</p></div></details>
-        <details class="faq-item"><summary>How do Run, ExecutionQuantum, and RuntimeActivation differ?</summary><div class="faq-answer"><p>A <code>Run</code> is long-lived logical work such as an InferenceRun or AgentRun. It can wait, release execution capacity, migrate, and resume with the same <code>run_id</code>. An <code>ExecutionQuantum</code> is a bounded active-resource lease for one <code>run_epoch</code>. It can be released while the Run waits. A <code>RuntimeActivation</code> is one concrete Provider execution instance with an activation identity, epoch, attempt, and fencing token. A Run can have several Activations over time.</p></div></details>
-        <details class="faq-item"><summary>What do RunEpoch and fencing prevent?</summary><div class="faq-answer"><p>After migration, an authority change, or recovery, an old node may still be alive and send a late result. TachyOS assigns a new <code>run_epoch</code> and fencing token to the new authority. Events, state bindings, tool results, Completions, and resource releases must match the current identity. Old writes are rejected. An old instance may clean itself up and remain in history, but it cannot overwrite the current business fact.</p></div></details>
+    <section class="section soft faq-reference" id="glossary" aria-labelledby="glossary-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Glossary</span>
+          <h2 id="glossary-title">Tasks, execution instances, and leases</h2>
+          <p>Follow task A-17 through these terms. Each links to a related answer. The <a href="ecosystem.html#architecture">architecture diagram</a> shows how the components work together.</p>
+        </div>
+        <dl class="faq-terms">
+          <div>
+            <dt><a href="#faq-factories">Factory</a></dt>
+            <dd>The scope for managing a class of work. For a ticket service, it specifies available models, tools, budgets, and service objectives.</dd>
+          </div>
+          <div>
+            <dt><a href="#faq-cell">Cell</a></dt>
+            <dd>A local scheduling unit (CapacityCell). It allocates resources, accounts for usage, and determines where to resume after an interruption.</dd>
+          </div>
+          <div>
+            <dt><a href="#faq-waiting">Run</a></dt>
+            <dd>A logical task. A-17 keeps its identity from the initial log analysis to the reply with a ticket number.</dd>
+          </div>
+          <div>
+            <dt><a href="#faq-late-results">RunEpoch</a></dt>
+            <dd>The ownership epoch of a task. It advances on a transfer of authority so the receiver can identify stale writes.</dd>
+          </div>
+          <div>
+            <dt><a href="#faq-waiting">ExecutionQuantum</a></dt>
+            <dd>A time-limited resource lease. A-17 can release its GPU allocation while the task waits for a receipt.</dd>
+          </div>
+          <div>
+            <dt><a href="#faq-profiles">ExecutionEnvelope</a></dt>
+            <dd>The conditions for one execution, including permitted software, data, privileges, and resources. Also called a Warp Bubble.</dd>
+          </div>
+          <div>
+            <dt><a href="#faq-profiles">RuntimeActivation</a></dt>
+            <dd>One instance of a task on a particular node. A-17 can resume in a new instance.</dd>
+          </div>
+          <div>
+            <dt><a href="#faq-waiting">Continuation</a></dt>
+            <dd>A resume point and references to required state. The new instance uses these to find the saved log version and call record for A-17.</dd>
+          </div>
+          <div>
+            <dt><a href="#faq-containers">Warp Runtime</a></dt>
+            <dd>The execution system on a node. It verifies conditions, invokes the backend, and reports the outcome and resource use.</dd>
+          </div>
+        </dl>
       </div>
+    </section>
 
-      <div class="faq-group"><h3 class="faq-group-title">2. Warp Runtime, execution envelopes, and OCI</h3>
-        <details class="faq-item"><summary>How is Warp Runtime related to Docker, Podman, and OCI?</summary><div class="faq-answer"><p>They occupy different layers. OCI defines common image and runtime formats and interfaces. Docker, Podman, and their lower-level runtimes mainly address packaging, process isolation, filesystems, networks, and resource limits. Warp Runtime addresses Tachy's semantic execution boundary: which Run, epoch, Profile, Provider, state, lease, and fencing token are in force, when a Completion is valid, and how failure falls back.</p><p>Docker or Podman can be a <strong>deployment adapter</strong> for Warp, and a Provider may also use native processes, virtual machines, or another sandbox. Container IDs, image digests, device facts, and cgroup facts are evidence inside an Activation. They do not replace Tachy identity, leases, Completion, or RunEpoch.</p></div></details>
-        <details class="faq-item"><summary>How do ExecutionEnvelope, Warp Bubble, Warp Profile, and RuntimeActivation correspond?</summary><div class="faq-answer"><p><code>ExecutionEnvelope</code> is the verified execution contract for artifacts, Provider, capabilities, layout, resources, state, sandbox, observability, and recovery. <code>Warp Bubble</code> is its product-layer name. <code>RuntimeProfile</code>, called <code>Warp Profile</code> at the product layer, is an immutable Provider and artifact configuration. <code>RuntimeActivation</code> is one Profile actually activated for a Run, node, and attempt.</p></div></details>
-        <details class="faq-item"><summary>Can one Warp Runtime manage several Docker or Podman containers?</summary><div class="faq-answer"><p>The object model does not require one runtime to equal one container. A node agent can manage multiple RuntimeActivations, and each Provider may use an OCI container, a native process, or another backend. A future controlled adapter can therefore manage multiple OCI execution instances within resource and permission boundaries.</p><p>This describes the design direction, not a current production feature. The present <code>warp-core</code> is a deterministic single-process reference library. It does not yet implement a production NodeAgent daemon, container or GPU lifecycle, Provider SDK, cross-node migration, or production RPC.</p></div></details>
+    <section class="section faq-reference" id="implementation" aria-labelledby="implementation-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Implementation status</span>
+          <h2 id="implementation-title">What have local tests verified?</h2>
+          <p>These examples distinguish the checks exercised in the current reference implementations from questions that require real devices and clusters.</p>
+        </div>
+        <dl class="faq-evidence">
+          <div>
+            <dt>Loom Orchestrator</dt>
+            <dd>
+              <p>Local tests cover duplicate requests within a tenant, quota accounting and migration across Cells, and blocking a second submission while a tool outcome is uncertain. Another test passes authorized work to a local Warp mock backend.</p>
+              <p>Recovery from durable records and transfer of ownership after a control service failure still need multi-node tests.</p>
+            </dd>
+          </div>
+          <div>
+            <dt>Warp Runtime</dt>
+            <dd>
+              <p>A mock execution rejects incomplete or late prefill receipts before decoding can begin. It also rechecks for revocation before publishing output.</p>
+              <p>Container isolation, GPU cleanup, and recovery on another node still need hardware tests.</p>
+            </dd>
+          </div>
+          <div>
+            <dt>TachyInfer</dt>
+            <dd>
+              <p>Local tests check the plan, backend, and execution grant, then compare proposed tokens with a reference sequence supplied by the test. A small deterministic example also compares incremental and full computation.</p>
+              <p>Numerical behavior and performance need separate measurements for real models, engines, and devices.</p>
+            </dd>
+          </div>
+          <div>
+            <dt>TachyAware</dt>
+            <dd>
+              <p>Local routing tests filter out expired and out-of-scope candidates before ranking endpoints by estimated cost. An offline test with TachyInfer also checks agreement on the model revision, data layout, data demand, and tenant.</p>
+              <p>Routing overhead and queueing delay still need measurement under changing load on a live network.</p>
+            </dd>
+          </div>
+          <div>
+            <dt>Tachy Console</dt>
+            <dd>
+              <p>The local web interface and <code>tachyctl</code> preview operations by tenant and project. Two-person review tests reject approvals transferred from another plan and check that both reviewers remain authorized.</p>
+              <p>A preview leaves live resources unchanged. Production identity integration and reconciliation with actual execution receipts still need verification.</p>
+            </dd>
+          </div>
+          <div>
+            <dt>Tachy data layer</dt>
+            <dd>
+              <p>The open specification defines object versions, data demands, access leases, and completion records. Prefix tests confirm that only contiguous coverage counts when an intermediate block is missing.</p>
+              <p>These tests alone cannot establish full conformance or guarantee a particular bandwidth or latency.</p>
+            </dd>
+          </div>
+        </dl>
+        <div class="note">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+          <div>To measure the benefit of reuse, run the same workload with reuse enabled and disabled. Hold the model, hardware, request order, permissions, and quality requirements fixed. Compare time to first token, total response time, bytes moved, and throughput within service targets. A cache hit rate alone cannot establish a speedup.</div>
+        </div>
       </div>
+    </section>
 
-      <div class="faq-group"><h3 class="faq-group-title">3. Loom and infrastructure</h3>
-        <details class="faq-item"><summary>Is Loom Orchestrator a task scheduler? What does it schedule?</summary><div class="faq-answer"><p>Yes, but it schedules the semantic resources of long-lived logical work rather than arbitrary processes or containers. Loom manages Factory, Cell, Run, RuntimeActivation, ExecutionQuantum, Continuation, budget, fairness, and recovery. It makes decisions at submission, stage boundaries, wait completion, node failure, lease renewal, and explicit migration. It filters on permissions, capabilities, layout, data leases, budget, and epoch before ranking feasible actions.</p><p>Loom stays out of the per-token and GPU-kernel hot path. An inference engine can perform continuous batching inside an authorized Quantum, but it does not gain authority over the Run, lease, fencing, or data identity.</p></div></details>
-        <details class="faq-item"><summary>How does Loom relate to Kubernetes and Slurm?</summary><div class="faq-answer"><p>Kubernetes is strong at Pods, services, nodes, and general container deployment. Slurm is strong at batch jobs and cluster resource allocation. Loom focuses on Run continuity, inference stages, data locality, resource leases, recovery, and quality-adjusted goodput. It does not reproduce their APIs or require replacing them.</p><p>With Kubernetes or Slurm, those systems can provide base resources while Loom supplies Tachy semantics and Warp executes on nodes. On bare metal without them, a controlled Node Control API, NodeAgent, Provider lifecycle, device controls, health, and drain mechanism are still required. The current repositories do not provide this production node service.</p></div></details>
-        <details class="faq-item"><summary>What would a 128-node, eight-GPU-per-node token factory need without Kubernetes or Slurm?</summary><div class="faq-answer"><p>It needs an API gateway and identity layer, request quotas, a TachyAware semantic router, a Loom control service with durable metadata, node registration and capability heartbeats, Warp NodeAgents, controlled inference Providers such as vLLM or SGLang, the Tachy data layer, observability and usage accounting, and artifact/model distribution.</p><p>The gateway authenticates the API key and tenant. The router chooses only within a Loom-signed RouteScope. Loom commits a stage-level Quantum. Warp revalidates Profile, Activation, and fencing on the target node. The Provider executes in a container or native process. The NodeAgent starts, drains, health-checks, and records device and exit facts. This can be deployed on bare metal, but the service components beyond the current reference slices remain engineering work.</p></div></details>
-        <details class="faq-item"><summary>What does scheduling “near the data” mean?</summary><div class="faq-answer"><p>Loom does not build a second cache index or treat a high hit rate as correctness. It sends a versioned <code>DataDemand</code> with layout, deadline, budget, and recovery preferences to the Tachy data layer. The data layer decides among local reuse, remote read, prefetch, offload, and recomputation, and returns references, leases, plan bundles, and Completion facts.</p><p>Loom uses these facts to filter or rank actions. A data performance commitment is forward-looking evidence. Data readiness and integrity become authoritative only through <code>Completion</code>. This uses locality to reduce transfer and recovery cost without allowing a performance estimate to cross the identity, permission, or correctness boundary.</p></div></details>
+    <section class="section soft faq-reference">
+      <div class="container">
+        <div class="section-head center"><h2>Further reading</h2></div>
+        <div class="grid cols-3">
+          <a class="card" href="vision.html"><h3>Design philosophy</h3><p>Which results are worth keeping, and how can we check that they are still safe to use?</p><span class="more">Read the vision →</span></a>
+          <a class="card" href="ecosystem.html"><h3>Ecosystem diagrams</h3><p>Follow execution and data movement as a model summarizes a report and an agent opens a ticket.</p><span class="more">Explore the ecosystem →</span></a>
+          <a class="card" href="docs.html"><h3>Technical documentation</h3><p>Find the architecture, the Tachy Data Layer specification, and the inference systems paper.</p><span class="more">Open the docs →</span></a>
+        </div>
       </div>
-
-      <div class="faq-group"><h3 class="faq-group-title">4. Routing, API serving, and security boundaries</h3>
-        <details class="faq-item"><summary>What else is needed to serve a model through API keys?</summary><div class="faq-answer"><p>API keys, TLS termination, authentication, rate limits, billing, and external API compatibility are usually provided by a gateway or serving edge. They are not Loom or Warp responsibilities. A complete token service also needs model and artifact distribution, an inference Provider, TachyInfer planning and adapters, Loom orchestration, Warp node execution, the Tachy data layer, observability, accounting, and failure handling.</p><p>An API key proves that a caller may request work. It does not become the authority for data identity or GPU resources. Tenant, data identity, RunEpoch, DataLease, fencing, and Completion remain owned and checked by their respective components.</p></div></details>
-        <details class="faq-item"><summary>What boundaries should TachyAware routing have?</summary><div class="faq-answer"><p>Loom signs a stage-level <code>RouteScope</code> containing the tenant, RunEpoch, Quantum, candidate endpoints, budget, fallback set, policy revision, environment epoch, and expiry. TachyAware can choose an endpoint within that scope using queue, KV, data-readiness, and local performance signals. It cannot enlarge the candidate set, change RunEpoch, grant new authority, or turn a prediction into a Completion.</p><p>Warp revalidates the RouteDecision before Activation. An unexpired scope may continue during a router outage. New scopes stop being issued. This keeps global control out of the per-token path while preventing stale routing or cross-tenant cache reuse.</p></div></details>
-        <details class="faq-item"><summary>Who is allowed to change a running fact?</summary><div class="faq-answer"><p>Console owns query projections, plan drafts, policy approval, and append-only audit. It does not connect directly to Providers, GPUs, node shells, Docker sockets, or data stores. A model may propose and explain an action, but cannot change RunEpoch, fencing, data identity, capability grants, or audit history. A NodeAgent reports local facts and cannot create a second global Run authority.</p><p>Commands that change running facts enter Loom's versioned control path, then pass Warp and data-layer hard checks. That separation makes changes traceable and replayable.</p></div></details>
-      </div>
-    </div></section>
-
-    <section class="section"><div class="container">
-      <div class="section-head"><span class="kicker">Honest status</span><h2>What the current code demonstrates</h2><p>The reference implementations demonstrate object relationships and deterministic rules. They are not production-cluster throughput or availability claims.</p></div>
-      <div class="table-wrap"><table><thead><tr><th>Repository</th><th>Verifiable today</th><th>Not yet implemented or still needs physical evidence</th></tr></thead><tbody>
-        <tr><td><code>loom-orchestrator</code></td><td>Deterministic in-memory Cell/Run state, budgets, hard-constraint filtering, Quantum leases, epoch fencing, event replay, and local flows.</td><td>Distributed Cell arbitration, durable event storage, real Providers, GPU scheduling, cross-node recovery, and production control APIs.</td></tr>
-        <tr><td><code>warp-runtime</code></td><td>Activation lifecycle, four-part fencing checks, Profile/artifact/capability/layout validation, state binding, Replay fallback, NodeAgent model, and Mock Provider.</td><td>Production NodeAgent daemon, container/GPU lifecycle, Provider SDK, sandbox, cross-node migration, real data plane, and performance gates.</td></tr>
-        <tr><td><code>tachy-infer</code></td><td>Framework-independent InferPlan, StateContract, BackendVariant, adapter registry, and deterministic reference executor.</td><td>Real vLLM/SGLang/TensorRT-LLM adapters, model weights, GPU kernels, Provider RPC, and model serving.</td></tr>
-        <tr><td><code>tachy-console</code></td><td>Query, command, policy, approval, audit, and offline reference state-machine boundaries.</td><td>Production Web API, identity system, durable projections, policy store, and real execution-plane connections.</td></tr>
-        <tr><td>Tachy data layer</td><td>Open standard semantics for data objects, demands, leases, plan bundles, and Completion facts.</td><td>This page does not prescribe the data layer's internal components or storage implementation.</td></tr>
-      </tbody></table></div>
-      <div class="note" style="margin-top:24px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>Performance claims require reproducible experiments with the same model, hardware, trace, quality target, and service level. Unverified hit-rate, throughput, or cost estimates may rank candidates, but cannot change data correctness or security authorization.</div></div>
-    </div></section>
-
-    <section class="section soft"><div class="container"><div class="section-head center"><span class="kicker">Continue reading</span><h2>Enter the design through a question</h2><p>Read the vision for principles, the ecosystem page for responsibilities, and the documentation center for state machines and validation gates.</p></div><div class="grid cols-3">
-      <a class="card" href="vision.html"><h3>Design philosophy</h3><p>Continuity, authority boundaries, versioned contracts, and verifiable evidence.</p><span class="more">Read the vision →</span></a>
-      <a class="card" href="ecosystem.html"><h3>Ecosystem components</h3><p>Responsibilities across Loom, Warp, TachyInfer, and Console.</p><span class="more">View the ecosystem →</span></a>
-      <a class="card" href="docs.html"><h3>Documentation center</h3><p>Architecture, scheduling control laws, data relationships, and threat models.</p><span class="more">Open the docs →</span></a>
-    </div></div></section>
+    </section>
   </main>
 
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">AI-native execution and orchestration<br>for token factories and agent factories.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="faq.html">FAQ</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Data security and performance are joint system constraints.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>

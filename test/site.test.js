@@ -171,6 +171,52 @@ test("常见问题页解释对象边界并标明当前实现范围", async () =>
   assert.match(sitemap.body, /https:\/\/tachyos\.tech\/en\/faq\.html/);
 });
 
+test("中英文常见问题的分类目录指向四个独立面板，所有答案直接可读", async () => {
+  let questionIds;
+  for (const url of ["/faq.html", "/en/faq.html"]) {
+    const { body } = await app.inject(url);
+    const main = body.match(/<main>([\s\S]*?)<\/main>/)[1];
+    assert.doesNotMatch(main, /<(?:details|summary|button)\b|\s(?:hidden|aria-expanded)\b/i, url);
+    const topics = main.match(/<nav class="faq-index"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    const targets = [...topics.matchAll(/href="#([^"]+)"/g)].map(match => match[1]);
+    const panels = [...main.matchAll(/<section class="faq-group" id="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
+    assert.deepEqual(targets, ["faq-objects", "faq-runtime", "faq-scheduling", "faq-security"], url);
+    assert.deepEqual(panels.map(panel => panel[1]), targets, url);
+
+    const ids = [];
+    for (const [, topic, panel] of panels) {
+      assert.ok(panel.includes('id="' + topic + '-title"'), topic);
+      const items = [...panel.matchAll(/<article class="faq-item" id="([^"]+)">([\s\S]*?)<\/article>/g)];
+      assert.ok(items.length >= 5, topic);
+      for (const [, id, article] of items) {
+        assert.match(article, /<h4>[^<]+<\/h4>\s*<div class="faq-answer">\s*<p>\S/, id);
+        ids.push(id);
+      }
+    }
+    assert.equal(new Set(ids).size, ids.length, url);
+    if (questionIds) assert.deepEqual(ids, questionIds, url);
+    questionIds = ids;
+    for (const [, id] of body.matchAll(/href="#([^"]+)"/g)) {
+      assert.ok(body.includes('id="' + id + '"'), url + "#" + id);
+    }
+  }
+});
+
+test("常见问题可对照两个工厂的流程图、数据图和数据层规范阅读", async () => {
+  for (const prefix of ["/", "/en/"]) {
+    const faq = (await app.inject(prefix + "faq.html")).body;
+    const ecosystem = (await app.inject(prefix + "ecosystem.html")).body;
+    for (const id of ["architecture", "token-flow", "token-data", "agent-flow", "agent-data"]) {
+      assert.ok(faq.includes('href="ecosystem.html#' + id + '"'), prefix + id);
+      assert.ok(ecosystem.includes('id="' + id + '"'), prefix + id);
+    }
+    assert.match(faq, /href="data-layer-spec\.html"/);
+    assert.match(faq, /id="implementation"/);
+    assert.match(faq, /TachyAware/);
+    assert.match(faq, /tachyctl/);
+  }
+});
+
 test("数据层规范页面发布并在文档与首页提供入口", async () => {
   const zh = await app.inject({ method: "GET", url: "/data-layer-spec.html" });
   assert.equal(zh.statusCode, 200);

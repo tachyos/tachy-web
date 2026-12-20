@@ -406,27 +406,89 @@ html[lang="en"] .hero h1 { font-size: clamp(38px, 4.2vw, 58px); }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* FAQ */
-.faq-group + .faq-group { margin-top: 48px; }
-.faq-group-title { margin: 0 0 15px; color: var(--cyan); font-size: 18px; line-height: 1.45; font-weight: 650; }
-.faq-item { border: 1px solid rgba(140,232,222,.16); border-radius: var(--radius-sm); background: rgba(13,34,46,.78); }
-.faq-item + .faq-item { margin-top: 10px; }
-.faq-item summary { position: relative; cursor: pointer; list-style: none; padding: 17px 48px 17px 20px; color: #e4f0f2; font-size: 15px; font-weight: 600; line-height: 1.55; }
-.faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after { content: "+"; position: absolute; right: 20px; top: 14px; color: var(--teal-bright); font-family: var(--font-mono); font-size: 20px; font-weight: 400; }
-.faq-item[open] summary { border-bottom: 1px solid rgba(140,232,222,.12); }
-.faq-item[open] summary::after { content: "−"; }
-.faq-item summary:hover { color: var(--cyan); }
-.faq-answer { padding: 15px 20px 19px; color: #a5bbc2; font-size: 14px; line-height: 1.85; }
-.faq-answer p + p { margin-top: 11px; }
-.faq-answer strong { color: #dcecee; font-weight: 600; }
-.faq-answer code { background: rgba(84,214,201,.1); color: var(--cyan); }
-.section:not(.dark) .faq-item { background: var(--paper); border-color: var(--line); }
-.section:not(.dark) .faq-item summary { color: var(--ink); }
-.section:not(.dark) .faq-item[open] summary { border-bottom-color: var(--line); }
-.section:not(.dark) .faq-answer { color: var(--ink-soft); }
-.section:not(.dark) .faq-answer strong { color: var(--ink); }
-@media (max-width: 720px) {
-  .faq-item summary { padding-left: 16px; padding-right: 42px; }
-  .faq-answer { padding-left: 16px; padding-right: 16px; }
+/* FAQ — keep each topic together and every answer in the reading order. */
+.faq-links { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 20px; font-size: 15px; }
+.faq-links a, #faq .section-head a, .faq-answer a { color: var(--cyan); text-decoration: underline; text-underline-offset: 4px; }
+.faq-links a:hover, #faq .section-head a:hover, .faq-answer a:hover { color: #fff; }
+#faq { padding-top: clamp(40px, 4vw, 62px); }
+#faq .section-head { margin-bottom: 32px; }
+.faq-layout { display: grid; grid-template-columns: 226px minmax(0, 1fr); gap: 44px; align-items: start; }
+.faq-index { position: sticky; top: 100px; }
+.faq-index p { margin-bottom: 10px; color: var(--cyan); font-size: 15px; font-weight: 600; }
+.faq-index a {
+  display: flex; align-items: baseline; gap: 12px; padding: 13px 0;
+  border-top: 1px solid var(--line-dark); font-size: 14px; line-height: 1.6; color: #c3d7de;
+}
+.faq-index a span { font: 12px var(--font-mono); color: #75afaf; }
+.faq-index a:hover, .faq-index a:focus-visible { color: var(--cyan); }
+.faq-group {
+  --inset: clamp(20px, 2.8vw, 36px);
+  background: var(--night-2); border: 1px solid #21434f; border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.faq-group + .faq-group { margin-top: 36px; }
+.faq-group:target { border-color: #437c80; }
+.faq-group-title {
+  display: flex; align-items: baseline; gap: 16px; padding: 21px var(--inset);
+  border-radius: var(--radius) var(--radius) 0 0; border-bottom: 1px solid var(--line-dark);
+  background: linear-gradient(100deg, #11343e, #0d2431); color: var(--cyan);
+  font-size: clamp(19px, 1.8vw, 22px); font-weight: 620; line-height: 1.45; text-wrap: balance;
+}
+.faq-group-title span { flex: none; font: 500 15px var(--font-mono); color: var(--teal-bright); }
+.faq-item { margin: 0 var(--inset); padding: 26px 0 29px; }
+.faq-item + .faq-item { border-top: 1px solid var(--line-dark); }
+.faq-item h4 { color: #edf6f7; font-size: 18px; font-weight: 600; line-height: 1.55; text-wrap: pretty; }
+.faq-answer { margin-top: 11px; color: #bfd1d8; font-size: 16px; line-height: 1.85; text-wrap: pretty; }
+.faq-answer p + p { margin-top: 10px; }
+.faq-answer strong { color: #e2eef0; font-weight: 600; }
+.faq-answer p code { white-space: normal; }
+.faq-blocks {
+  display: grid; grid-template-columns: 16fr 16fr 13fr; gap: 6px; max-width: 540px;
+  margin: 16px 0; list-style: none; font-size: 14px; line-height: 1.6; text-align: center;
+}
+.faq-blocks li { padding: 8px 0; border: 1px solid #42606a; border-radius: 6px; background: #142e3b; }
+.faq-blocks li:first-child { background: #0e3a3e; color: var(--cyan); border-color: #357f7d; }
+.faq-blocks li:nth-child(2) { background: transparent; color: #e7c889; border: 1px dashed #a78959; }
+.faq-blocks b { display: block; font-weight: 600; }
+.faq-back { display: none; }
+.faq-reference h2 { text-wrap: balance; }
+.faq-reference .kicker, .faq-reference .card .more { color: #0c706b; }
+.faq-reference .section-head a, .faq-terms a { color: #0c706b; text-decoration: underline; }
+.faq-reference .section-head a:hover, .faq-terms a:hover { color: var(--ink); }
+.faq-reference dl { font-size: 15px; }
+.faq-reference dl > div {
+  display: grid; grid-template-columns: 226px minmax(0, 1fr); gap: 44px;
+  padding: 18px 0; border-top: 1px solid var(--line);
+}
+.faq-reference dt { font-weight: 600; }
+.faq-terms dt { font-family: var(--font-mono); font-size: 14px; }
+.faq-evidence p + p { margin-top: 5px; color: var(--ink-soft); }
+.faq-evidence p code { color: #0c706b; }
+.faq-reference .note { margin-top: 24px; font-size: 14px; }
+
+@media (max-width: 960px), (max-height: 430px) {
+  .faq-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .faq-index { position: static; display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+  .faq-index p { grid-column: 1 / -1; }
+  .faq-index a { padding: 11px 0; gap: 8px; }
+  .faq-back {
+    display: block; margin: 0 var(--inset); padding: 13px 0;
+    border-top: 1px solid var(--line-dark); color: var(--cyan); font-size: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .faq-reference dl > div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+@media (max-width: 600px) {
+  .faq-links { gap: 8px 18px; font-size: 14px; }
+  .faq-index { column-gap: 12px; }
+  .faq-index a { font-size: 13px; }
+  .faq-group { --inset: 17px; }
+  .faq-group + .faq-group { margin-top: 24px; }
+  .faq-group-title { padding-block: 17px; gap: 10px; font-size: 18px; }
+  .faq-group-title span { font-size: 13px; }
+  .faq-item { padding: 20px 0 22px; }
+  .faq-item h4 { font-size: 17px; }
+  .faq-answer { font-size: 15px; }
+  .faq-blocks { gap: 4px; font-size: 12px; }
 }
