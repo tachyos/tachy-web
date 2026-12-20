@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>文档中心 — TachyOS</title>
-  <meta name="description" content="TachyOS 文档中心：阅读路线、各仓文档索引与生态术语表（中英对照）。">
+  <meta name="description" content="从推理请求和智能体任务出发，阅读 Tachy 数据层规范、技术论文和组件设计，了解如何验证端到端性能与计算效率。">
   <meta property="og:title" content="文档中心 — TachyOS">
-  <meta property="og:description" content="阅读路线、文档索引与术语表。">
+  <meta property="og:description" content="从推理请求和智能体任务出发，阅读 Tachy 数据层规范、技术论文和组件设计，了解如何验证端到端性能与计算效率。">
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/docs.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/docs.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/docs.html">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261220c">
 </head>
 <body>
 
@@ -39,8 +39,7 @@
     <div class="container">
       <span class="kicker">Docs</span>
       <h1>文档中心</h1>
-      <p class="lede">TachyOS 生态以设计文档为权威口径。本页给出推荐阅读路线、各仓文档索引与统一术语表——
-      先读架构，再读专题，最后运行参考实现。</p>
+      <p class="lede">一份报告被反复提问，哪些计算可以沿用？智能体等待工具返回时，哪些资源可以交给下一项任务？从这两个问题出发，读懂 Tachy 如何协调数据和计算。</p>
     </div>
   </header>
 
@@ -48,157 +47,137 @@
 
     <section class="section" id="inference-ecosystem-paper">
       <div class="container">
-        <div class="section-head"><span class="kicker">Featured Technical Paper</span><h2>推理生态的整体架构</h2><p>本篇技术宣言围绕开放数据层，阐述推理系统的数据状态、执行边界与验证方法，呈现 Token 工厂和 Agent 工厂共享的系统语义。</p></div>
+        <div class="section-head">
+          <span class="kicker">Featured Technical Paper</span>
+          <h2>从一次推理到一项长期任务</h2>
+          <p>论文通过 Token 工厂和 Agent 工厂两类场景，讨论如何保留已经完成的工作，以及什么时候取回状态比重新计算更划算。</p>
+        </div>
         <article class="reference-card">
           <div class="reference-mark">论文</div>
-          <div><h3>Tachy 生态的推理操作系统：以开放数据层连接 Token 工厂与 Agent 工厂</h3><p>生态技术论文与架构宣言 · v0.1.2 · 2026-12-19 · 完整正文、公式、表格与参考文献</p><p>核心命题：推理系统的第一等对象是带有身份、版本、布局、租约和完成证据的数据状态。控制面在阶段边界编译计划，热路径只消费已验证的结果。</p></div>
-          <a class="ref-link paper-link" href="papers/tachy-inference-ecosystem.html" aria-label="阅读《Tachy 生态的推理操作系统》全文">阅读全文 →</a>
+          <div><h3>Tachy 生态的推理操作系统：以开放数据层连接 Token 工厂与 Agent 工厂</h3><p>技术论文 · v0.1.2 · 2026-12-19 · 全文、公式、图表与参考文献</p></div>
+          <a class="ref-link paper-link" href="papers/tachy-inference-ecosystem.html">阅读全文 →</a>
         </article>
       </div>
     </section>
 
     <section class="section" id="data-layer-spec">
       <div class="container">
-        <div class="section-head"><span class="kicker">Docs · Normative Specification</span><h2>Tachy Data Layer SPEC</h2><p>数据层规范把身份、布局、需求、租约、完成证据、错误语义和性能路径固定为可独立采用的开放契约。v0.7 进一步给出 Core Objects 的字段、生命周期、拒绝条件和最小实现流程，同时标明 Connector、Exec 与 TachyAware 的实现边界。</p></div>
-        <article class="reference-card"><div class="reference-mark">SPEC</div><div><h3>Tachy 生态数据层标准规范</h3><p>备忘录式规范 · v0.7 · 2026-12-19 · 数据安全硬门与系统整体性能</p><p>适用于推理框架、Agent 平台、训练系统和编排器。Tachy OS 是可选消费者，规范本身不要求替换既有编排系统。</p></div><a class="ref-link paper-link" href="data-layer-spec.html" aria-label="阅读 Tachy Data Layer SPEC">阅读规范 →</a></article>
+        <div class="section-head">
+          <span class="kicker">Docs · Normative Specification</span>
+          <h2>Tachy Data Layer SPEC</h2>
+          <p>框架、编排器和数据服务可以单独采用这份公开规范。它定义了如何标识所需数据、声明使用范围，以及如何确认执行方已经能读到正确版本。</p>
+        </div>
+        <article class="reference-card">
+          <div class="reference-mark">SPEC</div>
+          <div><h3>Tachy 生态数据层标准规范</h3><p>公开规范 · v0.8 · 2026-12-20</p><p>本版澄清缓存身份、隔离域、可复用前缀的计量单位，以及重复完成通知的处理方式。</p></div>
+          <a class="ref-link paper-link" href="data-layer-spec.html">阅读规范 →</a>
+        </article>
       </div>
     </section>
 
-    <!-- 阅读路线 -->
-    <section class="section">
+    <section class="section soft" id="reading-path">
       <div class="container">
         <div class="section-head">
           <span class="kicker">Reading Path</span>
-          <h2>推荐阅读路线</h2>
+          <h2>跟着一项任务读四个组件</h2>
+          <p>这是一条阅读路线。采用数据层规范时，可以保留现有的调度器和推理引擎。</p>
         </div>
         <div class="grid cols-4">
-          <div class="card">
-            <h3>① 全景</h3>
-            <p>各仓 <code>README.md</code>：定位、核心原则、状态与更改记录。约 30 分钟建立心智地图。</p>
-          </div>
-          <div class="card">
-            <h3>② 架构</h3>
-            <p>各仓 <code>docs/ARCHITECTURE.md</code>：对象模型、状态机、权威边界与不变量。</p>
-          </div>
-          <div class="card">
-            <h3>③ 专题</h3>
-            <p>SCHEDULING（调度控制律）· SECURITY（威胁模型）· CONTROL_API（监督合同）·
-            FRAMEWORK_RELATIONSHIP（框架适配）。</p>
-          </div>
-          <div class="card">
-            <h3>④ 动手</h3>
-            <p><code>docs/LOCAL_DEVELOPMENT.md</code> + <code>cargo test --workspace --locked</code>，
-            阅读参考实现的确定性测试。</p>
-          </div>
-        </div>
-        <div class="note" style="margin-top:22px">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.5"/></svg>
-          <div>跨仓阅读建议从 <a href="warp-runtime.html">Warp</a> 的对象模型开始（最具体），
-          到 <a href="loom-orchestrator.html">Loom</a> 的调度控制律（最抽象）。
-          FRONTIER_REVIEW 系列文档解释了与 Dynamo、Ray、Kueue、Temporal、Firecracker 等前沿项目的对照与取舍。</div>
+          <article class="card"><h3><a href="tachy-infer.html">先看哪些计算可以省</a></h3><p>TachyInfer 从模型下一步要读取的状态出发，判断哪些历史计算仍然有效，何时必须重算。</p></article>
+          <article class="card"><h3><a href="loom-orchestrator.html">再选在哪里继续</a></h3><p>Loom 比较留在原节点的排队时间与换节点的数据准备和恢复时间。命中缓存的节点也可能最忙。</p></article>
+          <article class="card"><h3><a href="warp-runtime.html">看节点如何交还资源</a></h3><p>Warp 让一个阶段用完的执行槽或显存有机会被其他请求使用，同时保留恢复任务所需的状态引用。</p></article>
+          <article class="card"><h3><a href="tachy-console.html">最后核对实际结果</a></h3><p>Console 将排队、搬运、执行和恢复时间与结果关联起来，帮助判断哪项调整缩短了等待。</p></article>
         </div>
       </div>
     </section>
 
-    <!-- 生态关系：全站集中说明，避免各组件页反复比较 -->
-    <section class="section soft" id="ecosystem-relationships">
+    <section class="section" id="ecosystem-relationships">
       <div class="container">
         <div class="section-head">
           <span class="kicker">Ecosystem Relationships</span>
-          <h2>与既有基础设施的关系：补充语义，渐进采用</h2>
-          <p>TachyOS 处理的是长期运行、状态恢复、执行授权与推理证据等特定领域问题。它不预设一次性替换既有环境，也不要求所有基础设施同时改变。</p>
+          <h2>现有系统已经很强，Tachy 还能改变哪些决定？</h2>
+          <p>现有路由器已经能权衡缓存和负载。假如引擎在恢复时才发现需要补算三步，调度器却在派发前就选定了节点，这次选择便无法利用这条信息。当任务跨越多个后端，关键在于谁能在决策之前取得哪些信息。</p>
+          <p>下面每个例子都有两种情形。只观察某一项指标，两者看起来一样，合理的决定却不同。这能说明该指标不足以决定行动。要证明新增组件有价值，还必须让现有系统也使用补全后的信息，再比较结果。</p>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>既有层次</th><th>继续承担的工作</th><th>TachyOS 增加的语义</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Docker / OCI 制品与容器工具</strong></td><td>进程隔离、镜像打包、制品分发与基础运行环境；OCI 镜像可以作为一种 ArtifactRef 的具体承载格式。</td><td>执行封体在制品之外补充 Run 身份、状态引用、资源租约、安全合同与恢复策略。Warp 关注这些对象如何形成受控 Activation，而非另造镜像格式。</td></tr>
-              <tr><td><strong>Kubernetes 与通用集群控制面</strong></td><td>通用工作负载、节点与服务管理，以及既有组织的运维体系。它们可以承载底层节点、辅助服务或过渡环境。</td><td>Loom 面向 InferenceRun / AgentRun 维护 Continuation、RunEpoch、ExecutionQuantum 与有效产出等专门事实。二者可以分层协作，TachyOS 的采用不以替换通用控制面为前提。</td></tr>
-              <tr><td><strong>推理引擎与模型运行时</strong></td><td>设备 kernel、连续批处理、分页状态、并行执行与硬件优化。</td><td>TachyInfer 把模型计算、状态更新、后端变体和恢复条件编译成可验证计划，通过 Provider 使用这些引擎能力；推理引擎仍是具体设备执行的权威。</td></tr>
-              <tr><td><strong>Tachy 数据层与其他数据系统</strong></td><td>数据存储、布局、传输、保留和正确性。符合合同的数据系统均可作为后端。</td><td>上层只提交 DataDemand、消费 DataObjectRef / DataLease 并验证 Completion，不复制数据身份，也不在执行层重建传输机制。</td></tr>
-            </tbody>
-          </table>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">决策</th><th scope="col">已有能力</th><th scope="col">缺失的信息</th><th scope="col">公平对照</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="loom-orchestrator.html#comparison">Loom · 排序 →</a></th><td data-label="已有能力"><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/">Kubernetes</a> 支持扩展调度。<a href="https://docs.nvidia.com/dynamo/v1.8.0/knowledge-base/modular-components/router/routing-concepts">Dynamo</a> 权衡缓存与负载。<a href="https://www.usenix.org/conference/nsdi26/presentation/luo">Agentix</a> 利用程序调用历史。</td><td data-label="缺失的信息">本轮耗时相同，整项任务的最佳执行顺序仍可能相反。</td><td data-label="公平对照">后续依赖、时长估计与截止时间。看任务能否都按时完成。</td></tr>
+            <tr><th scope="row"><a href="warp-runtime.html#comparison">Warp · 交接 →</a></th><td data-label="已有能力"><a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">vLLM</a> 能回收无引用的缓存块。<a href="https://arxiv.org/html/2602.13692v1">ThunderAgent</a> 能暂停并恢复程序。</td><td data-label="缺失的信息">容器存活、请求结束，都无法单独证明哪一块显存此刻可写。</td><td data-label="公平对照">传输和释放回执、可分配的资源范围。看排队任务何时实际开工。</td></tr>
+            <tr><th scope="row"><a href="tachy-infer.html#comparison">Infer · 恢复 →</a></th><td data-label="已有能力"><a href="https://docs.vllm.ai/en/stable/design/hybrid_kv_cache_manager/">vLLM</a> 管理混合缓存。<a href="https://arxiv.org/abs/2612.18018">InferGen</a> 推导增量计划和状态恢复条件。</td><td data-label="缺失的信息">相同的命中长度可能对应不同的补算量。</td><td data-label="公平对照">各项必需状态的共同恢复点与补算范围。比较完整任务的时间和开销。</td></tr>
+            <tr><th scope="row"><a href="tachy-console.html#comparison">Console · 发布 →</a></th><td data-label="已有能力"><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry</a> 关联调用。<a href="https://argo-rollouts.readthedocs.io/en/latest/features/analysis/">Argo Rollouts</a> 按自定义指标比较版本。</td><td data-label="缺失的信息">同样多的成功调用可能只完成了较少的独立任务。</td><td data-label="公平对照">任务与尝试的对应关系、交付状态和生效版本。核对故障窗口内损失的有效产出。</td></tr>
+          </tbody>
+        </table></div>
+        <div class="section-head" id="comparison-method" style="margin-top:40px">
+          <span class="kicker">Evaluation</span>
+          <h2>信息、策略和实现，收益来自哪一步？</h2>
         </div>
-        <div class="note" style="margin-top:22px">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-          <div>判断边界时以“谁拥有这类事实的最终写权威”为准，而不是以产品类别或名词相似度为准。各仓 <code>FRONTIER_REVIEW.md</code> 提供更细的研究对照，本站其余页面不再重复展开。当前“开放标准”是内部目标规范，其事实性仍需独立实现、跨框架测试与真实采用共同证明，不代表已经获得行业采用。</div>
+        <div class="grid cols-3">
+          <article class="card"><span class="card-index">01</span><h3>调优当前系统</h3><p>保留原生批处理、缓存、卸载、路由和已有运营规则。先复现原路径，在相同的模型、输入、质量、设备预算和租户隔离条件下测量。</p></article>
+          <article class="card"><span class="card-index">02</span><h3>先补信息，再换策略</h3><p>把新增信号接入现有系统，记录获取它的代价。扩展点允许时，再用现有框架执行同一策略。这一步可区分信息的价值、策略的价值和独立组件的价值。</p></article>
+          <article class="card"><span class="card-index">03</span><h3>再替换实现</h3><p>将相同策略交给 Tachy 执行。先关闭可选优化测接入成本，再分别启用。若基线无法接收某项信号，指出缺少哪个接口，并保留可实现的最强对照。</p></article>
         </div>
+        <p class="lead-copy">只使用决策当时可获得的信息。预先规定时限、输出质量和统计窗口，固定到达轨迹与初始缓存条件，随机交替运行各方案。报告重复次数、分租户的尾时延、单位合格任务的资源消耗和差值的置信区间。错误、拒绝与超时都保留在原始记录中。</p>
+        <p class="lead-copy">若扩展现有系统即可取得相同收益，就优先复用扩展。需要额外组件的理由，必须落实为可复现的合格产出增加、等待缩短或资源消耗减少。公开资料说明现有机制的能力，表中算例和验证方法均不代表 Tachy 集群实测。</p>
+        <p class="lead-copy"><a href="roadmap.html#inference-validation">验证路线与指标 →</a>　<a href="ecosystem.html#standard-systems">数据层标准系统与公开接口 →</a></p>
       </div>
     </section>
 
-    <!-- 文档索引 -->
-    <section class="section">
+    <section class="section soft" id="document-index">
       <div class="container">
         <div class="section-head">
           <span class="kicker">Index</span>
-          <h2>文档总索引</h2>
+          <h2>组件文档索引</h2>
+          <p>点击仓库名打开 GitHub 公开镜像。在仓库的 <code>docs/</code> 目录按文件名查找，版本和本地运行步骤以该镜像的 README 为准。</p>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>仓库</th><th>文档</th><th>主题</th></tr></thead>
+        <div class="table-wrap" tabindex="0">
+          <table style="min-width:40rem">
+            <thead><tr><th scope="col">公开镜像</th><th scope="col">文档</th><th scope="col">主题</th></tr></thead>
             <tbody>
-              <tr><td rowspan="6"><code>loom-orchestrator</code></td>
-                  <td><code>ARCHITECTURE.md</code> v0.9</td><td>控制面分层、生命周期与权威、决策接口、价值函数</td></tr>
-              <tr><td><code>SCHEDULING.md</code> v0.3</td><td>调度控制律、硬约束过滤、候选动作、公平与背压</td></tr>
-              <tr><td><code>WEB_CONSOLE.md</code> v0.4</td><td>Web 控制台与模型控制接口设计</td></tr>
-              <tr><td><code>VALIDATION.md</code> v0.7</td><td>验证计划 A0–A5 与必过正确性门</td></tr>
-              <tr><td><code>FRONTIER_REVIEW.md</code> v0.4</td><td>外部前沿对照与差异化判断</td></tr>
-              <tr><td><code>LOCAL_DEVELOPMENT.md</code></td><td>本机构建测试与 M1 流程</td></tr>
-              <tr><td rowspan="5"><code>warp-runtime</code></td>
-                  <td><code>ARCHITECTURE.md</code> v0.10</td><td>对象模型、Activation 状态机、Provider 接口、隔离模型</td></tr>
-              <tr><td><code>SECURITY.md</code> v0.4</td><td>威胁模型、安全不变量、供应链与审计</td></tr>
-              <tr><td><code>FRONTIER_REVIEW.md</code> v0.4</td><td>与 Dynamo / Ray / Firecracker / MCP 等的对照</td></tr>
-              <tr><td><code>VALIDATION.md</code> v0.7</td><td>验证计划 A–F 六道门</td></tr>
-              <tr><td><code>LOCAL_DEVELOPMENT.md</code></td><td>本机构建测试与 M1 示例</td></tr>
-              <tr><td rowspan="4"><code>tachy-infer</code></td>
-                  <td><code>ARCHITECTURE.md</code> v0.2</td><td>编译、适配、验证与回退架构</td></tr>
-              <tr><td><code>FRAMEWORK_RELATIONSHIP.md</code> v0.1</td><td>推理框架关系与接入协议</td></tr>
-              <tr><td><code>CONTRACTS_REFERENCE.md</code> v0.1</td><td>Rust 合同 crate 自述</td></tr>
-              <tr><td><code>DEV_PLAN.md</code> v0.1</td><td>I0–I8 开发计划与 Provider 共同门</td></tr>
-              <tr><td rowspan="5"><code>tachy-console</code></td>
-                  <td><code>CORE_PRINCIPLES.md</code> / <code>ARCHITECTURE.md</code></td><td>核心原则闸门 · 七组件边界与监督状态机</td></tr>
-              <tr><td><code>CONTROL_API.md</code></td><td>Query / Command / Model Control API 合同</td></tr>
-              <tr><td><code>PROMPT_POLICY.md</code> / <code>SECURITY.md</code></td><td>提示词策略 · 身份授权与威胁防护</td></tr>
-              <tr><td><code>MODEL_DEPLOYMENT_AND_PLAN_WORKBENCH.md</code></td><td>模型部署与制品供应链</td></tr>
-              <tr><td><code>VALIDATION.md</code> / <code>DEV_PLAN.md</code> / <code>REVIEW_MATRIX.md</code></td><td>C0–C6 验证 · C0–C7 开发 · 跨仓审阅记录</td></tr>
+              <tr><td><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">loom-orchestrator</a></td><td><code>ARCHITECTURE.md</code> · <code>SCHEDULING.md</code> · <code>VALIDATION.md</code></td><td>阶段选择、资源分配、公平性与对照实验</td></tr>
+              <tr><td><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">loom-orchestrator</a></td><td><code>FRONTIER_REVIEW.md</code> · <code>LOCAL_DEVELOPMENT.md</code></td><td>相关系统对照与本机示例</td></tr>
+              <tr><td><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">warp-runtime</a></td><td><code>ARCHITECTURE.md</code> · <code>SECURITY.md</code> · <code>VALIDATION.md</code></td><td>节点执行、隔离、取消与资源回收</td></tr>
+              <tr><td><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">warp-runtime</a></td><td><code>FRONTIER_REVIEW.md</code> · <code>LOCAL_DEVELOPMENT.md</code></td><td>运行时设计取舍与本机测试</td></tr>
+              <tr><td><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">tachy-infer</a></td><td><code>ARCHITECTURE.md</code> · <code>FRAMEWORK_RELATIONSHIP.md</code> · <code>CONTRACTS_REFERENCE.md</code></td><td>框架适配、增量计算计划和回放条件</td></tr>
+              <tr><td><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">tachy-console</a></td><td><code>ARCHITECTURE.md</code> · <code>CORE_PRINCIPLES.md</code> · <code>PERFORMANCE.md</code></td><td>操作范围、运行观测与性能比较</td></tr>
+              <tr><td><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">tachy-console</a></td><td><code>CONTROL_API.md</code> · <code>PROMPT_POLICY.md</code> · <code>SECURITY.md</code></td><td>查询、命令与模型建议的审批</td></tr>
+              <tr><td><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">tachy-console</a></td><td><code>MODEL_DEPLOYMENT_AND_PLAN_WORKBENCH.md</code> · <code>VALIDATION.md</code></td><td>模型部署、回滚和验证</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- 术语表 -->
-    <section class="section">
+    <section class="section" id="glossary">
       <div class="container">
         <div class="section-head">
           <span class="kicker">Glossary</span>
           <h2>术语表（中英对照）</h2>
-          <p>生态统一命名口径：Tachy = 跃迁，Warp = 曲率，Loom = 织机。</p>
+          <p>同一项任务可以跨越多个阶段。要区分任务本身、执行它的实例和临时使用的资源。</p>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>术语</th><th>中文</th><th>含义</th></tr></thead>
+        <div class="table-wrap" tabindex="0">
+          <table style="min-width:31rem">
+            <thead><tr><th scope="col">术语</th><th scope="col">中文</th><th scope="col">含义</th></tr></thead>
             <tbody>
-              <tr><td><code>Tachy</code></td><td>跃迁</td><td>生态前缀，取超光速粒子之意：数据与执行在集群中跃迁</td></tr>
-              <tr><td><code>TachyOS</code></td><td>—</td><td>规划中的 AI 原生执行与编排体系，连接长期运行、数据状态、资源租约与可验证事实</td></tr>
-              <tr><td><code>Loom</code></td><td>织机</td><td>调度与编排层：把运行、资源、状态、数据路径与质量目标织成可恢复的执行线</td></tr>
-              <tr><td><code>Warp</code></td><td>曲率</td><td>执行层意象：曲率驱动局部时空，执行封体携带状态跨越节点与资源域</td></tr>
-              <tr><td><code>Warp Bubble</code> / <code>ExecutionEnvelope</code></td><td>曲率泡 / 执行封体</td><td>一次隔离执行空间；不等于容器镜像</td></tr>
-              <tr><td><code>Warp Profile</code> / <code>RuntimeProfile</code></td><td>曲率配置</td><td>不可变的 Provider / 制品 / 能力 / 安全组合，绑定固定修订</td></tr>
-              <tr><td><code>Warp Capsule</code> / <code>Continuation</code></td><td>曲率封装 / 续体</td><td>可迁移的恢复位置与状态引用</td></tr>
-              <tr><td><code>Warp Factor</code></td><td>曲率因子</td><td>候选动作相对基线的收益估计（带纪元 / 置信度 / 有效期）</td></tr>
-              <tr><td><code>Factory</code></td><td>工厂</td><td>管理面：制品、Profile、租户、容量与治理</td></tr>
-              <tr><td><code>CapacityCell</code></td><td>容量单元</td><td>故障域、调度局部性与资源核算边界</td></tr>
-              <tr><td><code>Run</code></td><td>运行</td><td>长期逻辑工作（InferenceRun / AgentRun），区别于短命进程</td></tr>
-              <tr><td><code>RuntimeActivation</code></td><td>运行激活</td><td>一次 Provider 执行实例，11 态生命周期</td></tr>
-              <tr><td><code>ExecutionQuantum</code></td><td>执行片</td><td>有界活跃资源租约；一个纪元内最多一个权威 Quantum</td></tr>
-              <tr><td><code>run_epoch</code> / fencing</td><td>运行纪元 / 栅栏</td><td>权威切换递增纪元，旧纪元写入全部拒绝</td></tr>
-              <tr><td><code>goodput</code></td><td>有效产出</td><td>质量 × SLO 达标的产出；生态的价值口径</td></tr>
-              <tr><td><code>InferenceRun / AgentRun</code></td><td>推理运行 / 智能体运行</td><td>Token 工厂与 Agent 工厂的两类 Run</td></tr>
-              <tr><td><code>InferPlan / StateContract / BackendVariant</code></td><td>推理计划 / 状态合同 / 后端变体</td><td>TachyInfer 的核心推理合同</td></tr>
-              <tr><td><code>ProofStatus</code></td><td>证明状态</td><td>Proven / Conservative / Generic / ReplayOnly 四级</td></tr>
-              <tr><td><code>ControlProposal / ApprovalDecision</code></td><td>控制提议 / 审批决定</td><td>Console 的提议—审批状态机对象</td></tr>
-              <tr><td><code>DataObjectRef / DataDemand / DataLease</code></td><td>数据对象引用 / 数据需求 / 数据租约</td><td>Tachy 数据层概念合同</td></tr>
+              <tr><td><code>TachyOS</code></td><td>—</td><td>协调推理与智能体任务中的计算、资源和数据状态</td></tr>
+              <tr><td><code>Loom</code></td><td>织机</td><td>在任务阶段之间安排执行位置和资源分配</td></tr>
+              <tr><td><code>Warp</code></td><td>曲率</td><td>在节点上连接执行后端，准备和回收阶段资源</td></tr>
+              <tr><td><code>Run</code></td><td>运行</td><td>一次推理或智能体任务，可以经历多次等待与恢复</td></tr>
+              <tr><td><code>InferenceRun</code> / <code>AgentRun</code></td><td>推理运行 / 智能体运行</td><td>生成输出的推理任务，或包含工具调用与等待的智能体任务</td></tr>
+              <tr><td><code>Provider</code></td><td>执行后端</td><td>实际运行推理、智能体或工具的实现</td></tr>
+              <tr><td><code>RuntimeActivation</code></td><td>运行激活</td><td>执行后端为任务建立的一次执行实例</td></tr>
+              <tr><td><code>ExecutionQuantum</code></td><td>执行片</td><td>任务在有限时间内使用一组资源的许可</td></tr>
+              <tr><td><code>Warp Bubble</code> / <code>ExecutionEnvelope</code></td><td>曲率泡 / 执行封体</td><td>一个隔离执行空间及其运行条件</td></tr>
+              <tr><td><code>Warp Profile</code> / <code>RuntimeProfile</code></td><td>曲率配置</td><td>固定版本的执行后端、制品、能力与安全配置</td></tr>
+              <tr><td><code>Warp Capsule</code> / <code>Continuation</code></td><td>曲率封装 / 续体</td><td>恢复任务的位置和相关状态引用</td></tr>
+              <tr><td><code>Warp Factor</code></td><td>曲率因子</td><td>相对于基线的预期收益，有置信度和有效期，须用实测检验</td></tr>
+              <tr><td><code>Factory</code> / <code>CapacityCell</code></td><td>工厂 / 容量单元</td><td>工厂管理整体容量和策略，容量单元负责局部调度和资源核算</td></tr>
+              <tr><td><code>run_epoch</code> / <code>fencing</code></td><td>运行纪元 / 旧执行隔离</td><td>任务切换执行权后，用新的纪元拒绝旧执行的迟到写入</td></tr>
+              <tr><td><code>InferPlan</code> / <code>StateContract</code> / <code>BackendVariant</code></td><td>推理计划 / 状态契约 / 后端变体</td><td>描述如何计算、可沿用的状态，以及哪种后端实现适用</td></tr>
+              <tr><td><code>ProofStatus</code></td><td>证明状态</td><td>记录状态复用的证明程度，帮助判断何时需要完整回放</td></tr>
+              <tr><td><code>ControlProposal</code> / <code>ApprovalDecision</code></td><td>控制提议 / 审批决定</td><td>分别记录建议的变更及对该提议的审批结果</td></tr>
+              <tr><td><code>DataObjectRef</code> / <code>DataDemand</code> / <code>DataLease</code></td><td>数据对象引用 / 数据需求 / 数据租约</td><td>分别说明数据对象、执行所需数据及使用范围和期限</td></tr>
+              <tr><td><code>goodput</code></td><td>有效产出速率</td><td>每单位时间内满足质量和时限要求的 Token 数或成功完成的任务数</td></tr>
             </tbody>
           </table>
         </div>
@@ -215,7 +194,7 @@
             <img src="assets/img/favicon.svg" alt="">
             <span>TachyOS</span>
           </div>
-          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+          <p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p>
         </div>
         <div>
           <h4>生态组件</h4>
@@ -229,6 +208,7 @@
         <div>
           <h4>资源</h4>
           <ul>
+            <li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li>
             <li><a href="docs.html">文档中心</a></li>
             <li><a href="roadmap.html">路线图</a></li>
             <li><a href="brand.html">品牌资源</a></li>
@@ -244,7 +224,7 @@
         </div>
       </div>
       <div class="footer-motto">
-        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span>
         <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
       </div>
     </div>

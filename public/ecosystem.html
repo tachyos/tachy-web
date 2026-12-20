@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>生态组件 — TachyOS</title>
-  <meta name="description" content="用五张动态图了解 Loom、Warp、TachyInfer、Console 和数据层如何协作，追踪 Token 工厂和 Agent 工厂的业务流程与数据流。">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="生态组件 — TachyOS"><meta property="og:description" content="用五张动态图了解 Loom、Warp、TachyInfer、Console 和数据层如何协作，追踪 Token 工厂和 Agent 工厂的业务流程与数据流。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="description" content="同一份报告被反复问起，能少算多少？一个 Agent 等待工单回执时，谁能先用这台 GPU？沿着两项任务看计算、数据和资源如何交接。">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="生态组件 — TachyOS"><meta property="og:description" content="同一份报告被反复问起，能少算多少？一个 Agent 等待工单回执时，谁能先用这台 GPU？沿着两项任务看计算、数据和资源如何交接。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"><link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261220">
-  <link rel="stylesheet" href="assets/css/ecosystem.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261220b">
+  <link rel="stylesheet" href="assets/css/ecosystem.css?v=20261220-2">
 </head>
 <body>
   <nav class="site-nav" aria-label="主导航"><div class="container inner">
@@ -20,7 +20,7 @@
   <header class="page-hero eco-intro"><div class="container">
     <span class="kicker">Ecosystem</span>
     <h1>TachyOS 如何运行一项任务？</h1>
-    <p class="lede">以 Token 工厂总结报告、Agent 工厂创建工单为例，看任务怎样执行，数据怎样流动。</p>
+    <p class="lede">同一份报告被反复问起，能少算多少？一个 Agent 等待工单回执时，谁能先用这台 GPU？沿着两项任务看计算、数据和资源如何交接。<br><a href="#components">四个开源组件 ↓</a> · <a href="#standard-systems">数据层标准系统 ↓</a></p>
   </div></header>
 
   <main>
@@ -109,22 +109,42 @@
         </figcaption>
       </figure>
       <figure class="eco-figure" id="agent-data" aria-labelledby="agent-data-title">
-        <h2 id="agent-data-title">换了执行实例，Agent 如何恢复？</h2>
+        <div class="eco-heading">
+          <h2 id="agent-data-title">执行 B 如何读取 A 的分析结果并复用 KV？</h2>
+          <div class="eco-cases" role="radiogroup" aria-label="比较第 7 步的 KV 读取结果" hidden>
+            <span>对比第 7 步</span>
+            <label><input type="radio" name="agent-kv" value="hit" data-description="条件相符时，B 读回 K1 和 K2，再处理新回执。" checked><span>复用 KV</span></label>
+            <label><input type="radio" name="agent-kv" value="miss" data-description="缓存已淘汰，B 按获准计划用原始输入重算。"><span>KV 已淘汰</span></label>
+            <label><input type="radio" name="agent-kv" value="revoked" data-description="KV 读取权已撤销，数据层拒绝交付，当前恢复计划停止。"><span>KV 读取权已撤销</span></label>
+          </div>
+        </div>
         <div class="eco-canvas">
           <picture>
-            <source media="(max-width: 820px)" srcset="assets/diagrams/agent-data.svg#portrait" width="360" height="454">
-            <img src="assets/diagrams/agent-data.svg" width="1060" height="380" alt="任务 A-17 先后使用执行 A 和 B。数据层保存工作区快照与工具产物，Loom 保存恢复位置和引用。B 重新核验权限，读回正确版本后继续。" loading="lazy">
+            <source media="(max-width: 820px)" srcset="assets/diagrams/agent-data.svg?v=20261220-2#portrait" width="360" height="502">
+            <img src="assets/diagrams/agent-data.svg?v=20261220-2" width="1060" height="420" alt="同一任务 A-17 中，A 把工作区快照 S1 和两块前缀 KV 存入数据层，工具另存回执 #42。Loom 授权 B 继续。数据层核验权限后，B 通过自己的限时只读租约读回快照和回执。" loading="lazy">
           </picture>
         </div>
         <figcaption>
           <ol class="eco-steps">
-            <li><strong>保存快照</strong><p>任务 A-17 要等待建单结果。执行实例 A 先保存工作区快照，其中包括本次分析的日志 v3。快照仍受租户权限和保留期限约束。</p></li>
-            <li><strong>记录进度</strong><p>Loom 在运行日志中记录续体（Continuation），说明任务停在哪里、下一步做什么。状态引用（StateRef）指向快照的确切版本。</p></li>
-            <li><strong>保留回执</strong><p>建单成功后，工具产物保存在数据层。工具回执记录结果引用，指向工单 #42。任务恢复时，可以查到这次调用已经完成。</p></li>
-            <li><strong>重新授权</strong><p>Loom 为同一任务 A-17 授权新的执行 B。B 根据恢复位置和状态引用，核验当前授权并申请数据租约。恢复不依赖执行 A 的内存地址。</p></li>
-            <li><strong>验证并继续</strong><p>数据层确认快照与工具结果版本匹配、内容完整且执行 B 可读，返回就绪证明。Agent 据此继续工作。已失效的执行 A 无权改写当前进度。</p></li>
+            <li><strong>保存快照</strong><p>用户请 Agent 分析错误日志并创建工单。任务 A-17 分两次执行，先由 A 分析日志，再由 B 接手。A 把日志 v3 和分析结果存入工作区快照 S1。即使 A 退出，这份快照仍可保留。</p></li>
+            <li><strong>保留 KV</strong><p>两次输入都以同一段指令和日志开头。这段开头称为前缀。模型在执行 A 时为它算出了注意力的键和值（KV）。本例允许保留这些中间结果，A 将它们按顺序存为 K1、K2 两块。</p></li>
+            <li><strong>等待回执</strong><p>Loom 记下任务停在哪里，以及快照和缓存的版本引用。A 可以在计算结束后让出 GPU。稍后，工具调用单独保存工单 #42 的回执。这条新信息尚未出现在 A 的 KV 中。</p></li>
+            <li><strong>授权执行</strong><p>Loom 授权 B 继续任务 A-17，并告诉它从哪里继续、需要哪一版数据。Warp 在目标节点启动 B。B 凭版本引用查找数据，无需知道 A 的显存地址，也不会继承 A 的读取权限。</p></li>
+            <li><strong>申请读取</strong><p>B 申请读取快照和回执。数据层按当前策略核对租户、项目和会话，分别给 B 签发限时只读租约。每份租约限定持有者、对象和期限。读取 KV 还要单独核验。</p></li>
+            <li><strong>读回数据</strong><p>B 先读回 A 保存的 S1，再读回工具的回执。Warp 核对版本、完整性和本次租约，确认 B 能读到完整内容。现在 B 有了 A 的分析，也知道工单 #42 已经创建。</p></li>
+            <li><strong>核验 KV</strong>
+              <p data-case="hit">两次输入的前缀相同，词元位置、注意力掩码、模型与适配器版本、数据布局都匹配。B 取得单独的只读租约后加载 K1 和 K2。Warp 确认两块连续、完整、可读，租约仍有效。</p>
+              <p data-case="miss">B 的权限核验通过，但 K1 和 K2 已被淘汰。数据层报告缓存未命中。由于 B 仍有权读取原始指令和日志，执行计划也允许重算，B 的推理引擎可以重新生成这段前缀的 KV。</p>
+              <p data-case="revoked">B 读回 S1 和回执后，KV 读取权被撤销。数据层拒绝交付 KV。B 不能沿用 A 的租约，也不能把拒绝当作缓存未命中，自动改走重算路径。</p>
+            </li>
+            <li><strong>恢复结果</strong>
+              <p data-case="hit">B 复用 K1 和 K2，省去对相同前缀的重复计算。模型仍要处理新加入的回执，才能回复用户“已创建工单 #42”。B 另行保存新增的状态，原有的只读前缀保持不变。</p>
+              <p data-case="miss">B 用重算得到的 KV 处理回执，向用户回复工单号 #42。多做的是前缀计算。快照和回执仍然有效，B 无需重新提交工单。</p>
+              <p data-case="revoked">当前恢复计划停止。要继续，需要重新取得有效授权，并按获准的计划执行。工单 #42 已经创建，权限变化不会撤销这次外部操作，也不应触发重复建单。</p>
+            </li>
           </ol>
-          <a class="eco-source" href="assets/diagrams/agent-data.svg" target="_blank" rel="noopener">查看原图 <span aria-hidden="true">↗</span></a>
+          <p class="eco-permissions"><strong>谁能读取这份 KV？</strong>默认情况下，只有同一会话中获得授权的执行实例可以读取。管理员通过 Console 配置共享范围，数据层按对象签发<a href="data-layer-spec.html#spec-33">读取租约</a>，Warp 在使用前复核。租约到期或被撤销后，不能再凭它读取数据。<a href="faq.html#faq-sharing">不同租户能共享 KV 吗？</a></p>
+          <a class="eco-source" href="assets/diagrams/agent-data.svg?v=20261220-2" target="_blank" rel="noopener">查看原图 <span aria-hidden="true">↗</span></a>
         </figcaption>
       </figure>
       <template id="eco-controls">
@@ -145,39 +165,35 @@
     </div></section>
 
     <section id="components" class="section"><div class="container">
-      <div class="section-head"><span class="kicker">Components</span><h2>四个组件各自负责什么？</h2><p>上图展示设计中的协作方式。下列各页分别列出已经实现的能力和仍待验证的部分。</p></div>
+      <div class="section-head"><span class="kicker">Components</span><h2>四个组件各自负责什么？</h2><p>一项能力可以由现有系统的插件、库或独立组件实现。以下四个例子说明哪些信息会改变决定，以及怎样检验新增一层是否值得。 <a href="docs.html#ecosystem-relationships">比较已有方案 →</a></p></div>
       <div class="grid cols-2">
         <article class="card repo-card">
-          <div class="repo-name"><h3>loom-orchestrator</h3></div><span class="zh">运行编排与资源承诺</span>
-          <p class="component-question">一次长期运行，下一步应当在哪里、以什么资源继续？</p>
-          <p><strong>输入：</strong>Run 意图、Provider 能力、数据位置、租约状态、质量目标与历史运行事实。</p>
-          <ul class="component-list"><li>以 Factory / Cell / Run 分层保存管理与运行事实</li><li>先过滤不可行候选，再评估有效产出、成本与恢复风险</li><li>用 RunEpoch、ExecutionQuantum 与 Continuation 约束切换和恢复</li></ul>
-          <p><strong>输出：</strong>可重放的调度决策、RuntimeActivation 授权与有界资源租约。</p>
-          <div class="repo-links"><a class="more" href="loom-orchestrator.html">阅读对象模型与控制律 →</a><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">GitHub ↗</a></div>
+          <div class="repo-name"><h3>Loom Orchestrator</h3></div>
+          <span class="zh">两个请求的计算量相同，先做哪个才能让两项任务都按时完成？</span>
+          <p>路由器已经能结合缓存和负载选节点。Loom 关注同一任务的后续依赖，尝试让工具等待和其他任务的推理重叠。</p>
+          <p>若已有调度器拿到相同依赖后也能选对顺序，就无需增加一层调度。</p>
+          <div class="repo-links"><a class="more" href="loom-orchestrator.html#comparison">查看对照与算例 →</a><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">GitHub ↗</a></div>
         </article>
         <article class="card repo-card">
-          <div class="repo-name"><h3>warp-runtime</h3></div><span class="zh">节点执行与隔离生命周期</span>
-          <p class="component-question">一份逻辑授权，如何在真实节点上成为受控、可结算的执行？</p>
-          <p><strong>输入：</strong>RuntimeActivation、ExecutionQuantum、执行封体、状态引用与 fencing 信息。</p>
-          <ul class="component-list"><li>校验身份、纪元、尝试序号、布局与 Provider 能力</li><li>以 Warp Bubble 组织制品、资源、安全、状态与恢复契约</li><li>管理 Activation 的启动、暂停、取消、完成、失败和释放</li></ul>
-          <p><strong>输出：</strong>节点执行事实、StateBinding、Completion 与资源结算记录。</p>
-          <div class="repo-links"><a class="more" href="warp-runtime.html">阅读执行封体与状态机 →</a><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">GitHub ↗</a></div>
+          <div class="repo-name"><h3>Warp Runtime</h3></div>
+          <span class="zh">请求完成后，下一项能马上用上显存吗？</span>
+          <p>引擎已经能回收缓存块。Warp 尝试把后台传输和资源释放的完成信号交给集群调度器，减少误派和空等。</p>
+          <p>只有其他任务实际提前开始、原任务恢复代价也可接受，提前交还容量才有价值。</p>
+          <div class="repo-links"><a class="more" href="warp-runtime.html#comparison">查看对照与算例 →</a><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">GitHub ↗</a></div>
         </article>
         <article class="card repo-card">
-          <div class="repo-name"><h3>tachy-infer</h3></div><span class="zh">推理计划、状态语义与后端证据</span>
-          <p class="component-question">模型的前向计算，如何成为可验证、可恢复的增量推理？</p>
-          <p><strong>输入：</strong>模型图制品、示例输入、状态约束、后端变体与数值容差。</p>
-          <ul class="component-list"><li>用 InferPlan 与 BackendVariant 说明推理步骤及后端执行条件</li><li>用 StateContract 描述生产者、更新律、保留范围与恢复集合</li><li>用 ProofStatus 区分已证明、保守、通用和仅重放路径</li></ul>
-          <p><strong>输出：</strong>可验证的推理计划、状态契约、后端证据与显式回退事实。</p>
-          <div class="repo-links"><a class="more" href="tachy-infer.html">阅读契约与设计启发 →</a><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></div>
+          <div class="repo-name"><h3>TachyInfer</h3></div>
+          <span class="zh">相同的缓存命中长度，为什么要补算的工作不同？</span>
+          <p>引擎可以识别多类缓存。TachyInfer 想在派发前说明哪些状态能共同恢复，让调度器知道每个候选还要补算多少。</p>
+          <p>如果引擎已提供等价信息，且现有路径已能利用它，额外编译和校验就未必划算。</p>
+          <div class="repo-links"><a class="more" href="tachy-infer.html#comparison">查看对照与算例 →</a><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></div>
         </article>
         <article class="card repo-card">
-          <div class="repo-name"><h3>tachy-console</h3></div><span class="zh">人机协同监督与责任链</span>
-          <p class="component-question">系统高度自动化之后，谁能够观察、提议、批准并追溯变更？</p>
-          <p><strong>输入：</strong>异步事件投影、用户或模型提议、身份权限、目标版本与策略。</p>
-          <ul class="component-list"><li>Query 路径只读物化投影，并显式报告数据新鲜度</li><li>Command 路径经过幂等、过期、版本、风险与审批检查</li><li>模型可以生成计划草案，但不能批准自己的提议</li></ul>
-          <p><strong>输出：</strong>受控命令、审批决定、部署计划与追加式审计事件。</p>
-          <div class="repo-links"><a class="more" href="tachy-console.html">阅读监督状态机与 API →</a><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">GitHub ↗</a></div>
+          <div class="repo-name"><h3>Tachy Console</h3></div>
+          <span class="zh">成功调用数一样，为什么应做出相反的发布决定？</span>
+          <p>监控系统能关联追踪，发布系统能比较版本。Console 要把每次尝试归入原任务，核对用户实际收到的合格结果。</p>
+          <p>如果已有系统已能按相同口径执行和核验变更，就可以复用现有运营流程。</p>
+          <div class="repo-links"><a class="more" href="tachy-console.html#comparison">查看对照与算例 →</a><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">GitHub ↗</a></div>
         </article>
       </div>
     </div></section>
@@ -193,18 +209,22 @@
       </tbody></table></div>
     </div></section>
 
-    <section class="section"><div class="container">
-      <div class="section-head"><span class="kicker">Shared Discipline</span><h2>共同约定比共享代码更重要</h2></div>
-      <div class="grid cols-3">
-        <article class="card"><h3>契约可离线检查</h3><p>跨仓交互使用版本化 JSON Schema，以示例和离线脚本校验字段一致性。兄弟仓无需引入彼此实现即可验证契约。</p></article>
-        <article class="card"><h3>参考实现保持确定性</h3><p>本机实现使用显式时钟、事件日志与可重放状态机，让相同输入产生相同事实序列，为后续分布式实现保留判断基线。</p></article>
-        <article class="card"><h3>证据等级不可越级</h3><p>能力声明、设计推演、本机测试与生产实测分别标注。一个组件的完成不能替代另一个组件的验证。</p></article>
+    <section class="section soft" id="standard-systems">
+      <div class="container">
+        <div class="section-head"><span class="kicker">Tachy Data Layer</span><h2>数据层的四类标准系统</h2><p>Tachy Data Layer 开放数据接口规范。已有系统可以独立实现接口，也可以按工作负载选用以下软硬件一体的标准系统实现。</p></div><div class="table-wrap"><table>
+          <thead><tr><th scope="col">标准系统实现</th><th scope="col">私有软件</th><th scope="col">用途</th><th scope="col">对外接口</th></tr></thead>
+          <tbody>
+            <tr><td data-label="标准系统实现"><strong>TachyKVBox</strong></td><td data-label="私有软件">TachyKV</td><td data-label="用途">为多轮推理保存和取回可复用的 KV 状态</td><td data-label="对外接口">推理框架连接器，可查询、保存、加载并确认完成</td></tr>
+            <tr><td data-label="标准系统实现"><strong>TachyFlash / TachyNode</strong></td><td data-label="私有软件">TachyFS</td><td data-label="用途">访问训练数据集、检查点和共享工作区</td><td data-label="对外接口">文件访问接口，支持的 POSIX 操作子集</td></tr>
+            <tr><td data-label="标准系统实现"><strong>TachyMemBox</strong></td><td data-label="私有软件">TachyVec</td><td data-label="用途">按相似性检索文档和 Agent 记忆</td><td data-label="对外接口">向量写入、相似性查询与条件过滤接口</td></tr>
+            <tr><td data-label="标准系统实现"><strong>TachyArray</strong></td><td data-label="私有软件">Braid</td><td data-label="用途">为计算节点提供持久块存储</td><td data-label="对外接口">NVMe over Fabrics（NVMe-oF）块设备接口</td></tr>
+          </tbody>
+        </table></div><p class="lead-copy">表中的四款软件均为闭源私有软件。具体支持范围以对应产品版本为准。使用<a href="data-layer-spec.html">公开规范</a>或<a href="community.html">开源组件</a>无需购买这些系统。</p>
       </div>
-      <div class="note" style="margin-top:24px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>与既有基础设施、推理引擎及数据面的关系集中在<a href="docs.html#ecosystem-relationships">文档中心</a>说明；各组件页专注于自身对象与机制。完整的跨层数据状态、完成证据与故障语义见<a href="papers/tachy-inference-ecosystem.html">《Tachy 生态的推理操作系统》全文</a>。</div></div>
-    </div></section>
+    </section>
   </main>
 
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p></div><div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>资源</h4><ul><li><a href="docs.html">文档中心</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div><div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div></div><div class="footer-motto"><span class="motto">数据安全与性能，共同构成系统设计的约束。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p></div><div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>资源</h4><ul><li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li><li><a href="docs.html">文档中心</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div><div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div></div><div class="footer-motto"><span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/ecosystem.js"></script>
+  <script src="assets/js/ecosystem.js?v=20261220-2"></script>
 </body></html>

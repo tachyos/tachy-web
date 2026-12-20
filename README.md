@@ -2,7 +2,7 @@
 
 TachyOS 开源项目官方网站。站点采用 **Fastify + 多页面 HTML + 原生 CSS / JavaScript**，无需前端构建链；生产环境由 Nginx 提供反向代理、HTTPS 与安全策略，Certbot 自动申请和续期证书。
 
-内容覆盖 TachyOS 设计哲学与四个开源组件：Loom Orchestrator、Warp Runtime、TachyInfer、Tachy Console。
+网站介绍智算集群中的任务调度、节点执行、推理计划与运营验证，提供 Loom Orchestrator、Warp Runtime、TachyInfer、Tachy Console 四个开源组件的入口，以及 Tachy Data Layer 公开规范和标准系统介绍。
 
 ## 目录结构
 
@@ -11,13 +11,15 @@ tachy-web/
 ├── server.js                  # Fastify 入口、健康检查与安全响应头
 ├── package.json               # Node.js 依赖与运行脚本
 ├── public/
-│   ├── index.html             # 首页：系统拓扑与核心命题
+│   ├── index.html             # 首页与三种执行路径的交互算例
 │   ├── vision.html            # 设计哲学
-│   ├── ecosystem.html         # 组件职责与五张生态动态图
+│   ├── ecosystem.html         # 组件职责、五张生态动态图和标准系统
 │   ├── loom-orchestrator.html # 编排与资源承诺
 │   ├── warp-runtime.html      # 节点执行与隔离
 │   ├── tachy-infer.html       # 推理契约与论文引用
 │   ├── tachy-console.html     # 人机协同监督
+│   ├── faq.html               # 采用场景、比较方法和适用边界
+│   ├── data-layer-spec.html   # 数据层公开规范
 │   ├── docs.html              # 阅读路线、生态关系与术语表
 │   ├── roadmap.html           # 验证路线图
 │   ├── community.html         # 社区
@@ -62,9 +64,11 @@ npm test
 
 ## 维护生态动态图
 
-`public/ecosystem.html` 和 `public/en/ecosystem.html` 各自保留五张图的文字说明。链接可直接定位到 `#architecture`、`#token-flow`、`#token-data`、`#agent-flow` 和 `#agent-data`。每张图有五个步骤，修改时请同步两种语言的说明和 SVG 动画顺序。
+`public/ecosystem.html` 和 `public/en/ecosystem.html` 各自保留五张图的文字说明。链接可直接定位到 `#architecture`、`#token-flow`、`#token-data`、`#agent-flow` 和 `#agent-data`。前四张图各有五步，每步 7 秒。Agent 数据流有八步，每步 16 秒。修改时请同步两种语言的说明和 SVG 动画顺序。
 
 `public/assets/diagrams/` 下的 SVG 可以独立播放。默认使用中文横版，在文件名后加 `#en`、`#portrait` 或 `#en-portrait` 可以切换到英文横版、中文竖版或英文竖版。网页播放器直接读取 SVG 时钟，支持暂停、逐步查看和减少动态效果。禁用 JavaScript 时仍可阅读全部步骤。
+
+Agent 数据流的前六步展示同一段任务历史。选择一种 KV 读取结果后，播放器从第七步开始比较。独立打开 `agent-data.svg` 默认展示成功复用，`#miss` 展示缓存淘汰后的授权重算，`#revoked` 展示撤权后拒绝交付。这两个标识可与语言、方向组合，例如 `#en-portrait-revoked`。网页中的“查看原图”会保留当前选择。
 
 绘图源文件位于 `tools/diagrams/`。修改后运行以下命令，并将生成的 SVG 和源文件一起提交。部署时直接使用静态资源。
 
@@ -87,7 +91,11 @@ npm test
 ## 内容与设计约定
 
 - **设计哲学**强调让计算靠近数据，让数据快速到达计算，让计算结果能够被验证，让已有计算尽可能被安全复用。
-- **组件叙述**：说明问题、输入、机制与输出，不通过反复比较其他基础设施定义自身。
+- **性能与计算效率**是评价竞争优势的依据。把数据安全、租户隔离、计算正确性和输出质量作为前提，固定硬件和负载，与启用原生优化的可用基线比较。检查按时完成的有效工作、尾延迟和单位结果的资源消耗。
+- **组件对照**先引用可直接核对的一手文档或论文，说明已有系统能做什么。用两种观测相同而所需行动不同的情形，指出具体决策缺少哪项信息。区分指定版本的默认行为、扩展能力和研究方案，避免把接口缺省行为推及整个系统。
+- **收益验证**分别说明提供额外信息、更换策略和引入独立组件的收益。让现有平台也获得相同信息，保留其原生优化。标明假设算例、来源和可推翻主张的条件，单列本机证据与待验证项。改动时同步 [文档中心的对照方法](public/docs.html#ecosystem-relationships)、组件页、FAQ 和两种语言的算例检查。
+- **首页算例**使用假设时间展示排队、取回和重算的取舍。修改时同步中英文 HTML 的默认结果、无脚本展示、范围输入和 `public/assets/js/choice.js` 的计算。算例不代表产品性能。
+- **公开范围**以社区页实际发布的代码和许可为准，开源目标与已发布项目分别陈述。四种标准系统的产品形态、功能和公开接口见 [生态页](public/ecosystem.html#standard-systems)。TachyKV、TachyFS、TachyVec、Braid 为闭源私有软件。公开规范、配图、网页及其源文件均按此范围维护。
 - **生态关系**：Docker / OCI、Kubernetes、推理引擎与数据层的边界集中在 `docs.html#ecosystem-relationships`。
 - **推理生态论文**：《Tachy 生态的推理操作系统》v0.1.2 已在站内完整发布：[https://tachyos.tech/papers/tachy-inference-ecosystem.html](https://tachyos.tech/papers/tachy-inference-ecosystem.html)。文档中心、TachyInfer、生态与路线图页面同步其核心口径。
 - **TachyInfer 引用**：设计启发文献为 Sun 等，*No More Engine Support Required: Turning Any PyTorch Model into Fast LLM Inference*，[arXiv:2612.18018](https://arxiv.org/abs/2612.18018)。论文结果不作为本项目实测结果。
@@ -95,7 +103,7 @@ npm test
 - **吉祥物**：跃迁号使用青碧合金配色，集中在品牌页展示；所有图片保持原始宽高比。
 - **成熟度**：性能与能力声明区分实测、推算与设计目标，未形成可复现基线不发布性能倍数。
 
-各组件页的版本号与“已实现 / 规划中”清单以对应仓库 README 为准，版本更新时同步维护。
+发布前核对两种语言、公开代码、规范版本与配图。组件能力以对应公开项目的文档和可复现测试为准。
 
 ## 开源策略与许可
 

@@ -492,3 +492,91 @@ html[lang="en"] .hero h1 { font-size: clamp(38px, 4.2vw, 58px); }
   .faq-answer { font-size: 15px; }
   .faq-blocks { gap: 4px; font-size: 12px; }
 }
+
+/* Illustrative comparison of three eligible execution paths. */
+.choice { display: grid; grid-template-columns: 2fr 3fr; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.choice-controls, .choice-result { padding: clamp(22px, 3vw, 38px); }
+.choice-controls { background: #eef7f6; display: grid; align-content: center; gap: 22px; }
+.choice-controls p { font-weight: 550; font-size: 16px; }
+.choice-control, .choice-path { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; font-size: 15px; }
+.choice-control input, .choice-track { grid-column: 1 / -1; width: 100%; }
+.choice-control input { accent-color: #12736f; cursor: pointer; min-height: 26px; }
+.choice-control output, .choice-path strong { font: 600 14px var(--font-mono); }
+.choice-result { background: #091f2b; color: #ddedee; }
+.choice-track { background: #1c3845; border-radius: 5px; height: 9px; margin-bottom: 18px; }
+.choice-track span { display: block; height: 100%; border-radius: inherit; background: #87adcc; }
+.choice-path[data-fastest="true"] { color: #76eee1; }
+.choice-path[data-fastest="true"] .choice-track span { background: var(--cyan); }
+.choice-result p { font-size: 15px; padding-top: 16px; border-top: 1px solid #2d4653; }
+.choice-caption { color: var(--ink-soft); font-size: 13px; margin-top: 15px; }
+#standard-systems .lead-copy a { text-decoration: underline; }
+#standard-systems th { white-space: nowrap; }
+#standard-systems td:first-child { min-width: 150px; }
+#standard-systems td:nth-child(n+3) { min-width: 200px; }
+@media (max-width: 760px) {
+  .choice { grid-template-columns: 1fr; }
+}
+.page-hero .lede a { color: var(--cyan); font-size: .92em; }
+#compare, #standard-systems, #components { scroll-margin-top: 65px; }
+#standard-systems .table-wrap { margin-bottom: 22px; }
+.choice-control input:disabled { cursor: default; }
+
+/* Keep the product, software and supported operations together on narrow screens. */
+@media (max-width: 800px) {
+  #standard-systems table, #standard-systems tbody, #standard-systems tr { display: block; }
+  #standard-systems thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  #standard-systems tr { padding: 14px 18px; }
+  #standard-systems tr + tr { border-top: 1px solid var(--line); }
+  #standard-systems tbody td:nth-child(n) {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr);
+    gap: 10px;
+    min-width: 0;
+    padding: 5px 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  #standard-systems td::before { content: attr(data-label); font-weight: 550; color: var(--ink-soft); }
+  #standard-systems td strong { color: #0d716c; }
+}
+
+/* Component comparisons keep the case data beside the reasoning. */
+.argument, .argument-test { scroll-margin-top: 84px; }
+.argument .section-head { max-width: 55em; margin-bottom: 32px; }
+.argument .section-head h2 { text-wrap: balance; }
+.argument a { color: #086d69; text-decoration: underline; text-decoration-color: #9dc7c4; }
+.argument a:hover, .argument a:focus-visible { text-decoration-color: currentColor; }
+.argument-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(26px, 4vw, 58px); align-items: start; }
+.argument-pair figure { margin: 0; padding: clamp(19px, 2.4vw, 31px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper-soft); }
+.argument-pair table { margin: 19px 0 13px; font-size: 14px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.argument-pair td, .argument-pair th { white-space: normal; padding: 11px 9px; vertical-align: middle; overflow-wrap: normal; }
+.argument-pair th { background: #dfefee; }
+.argument-pair tbody th { font-weight: 500; background: transparent; }
+.argument-pair tr:last-child td, .argument-pair tbody th { border-bottom: 1px solid #cedfe2; }
+.argument-pair td strong { color: #096c62; }
+.argument-pair figcaption { font-size: 13px; line-height: 1.65; color: var(--ink-soft); }
+.argument-result h3, .argument-test h3 { font-size: 21px; line-height: 1.45; margin-bottom: 13px; }
+.argument-result p, .argument-test p, .argument-pair figure p { font-size: 15px; line-height: 1.87; }
+.argument-result p + p, .argument-test p + p { margin-top: 15px; }
+.argument-test { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--line); }
+.argument-test p { max-width: 58em; }
+.argument-scope { color: var(--ink-soft); }
+.argument-scope strong { color: var(--ink); margin-right: .55em; }
+.argument-links { display: flex; flex-wrap: wrap; gap: 9px 26px; margin-top: 22px; font-size: 14px; }
+@media (max-width: 920px) {
+  .argument-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .argument-pair figure { padding: 15px; }
+  .argument-pair th, .argument-pair td { padding: 10px 5px; font-size: 13px; }
+}
+.argument-pair .argument-result h3 { text-wrap: balance; }
+#comparison-method, #ecosystem-relationships { scroll-margin-top: 84px; }
+@media (max-width: 900px) {
+  #ecosystem-relationships table, #ecosystem-relationships tbody, #ecosystem-relationships tr,
+  #ecosystem-relationships th[scope="row"], #ecosystem-relationships td { display: block; }
+  #ecosystem-relationships thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  #ecosystem-relationships th[scope="row"] { font-size: 16px; white-space: normal; }
+  #ecosystem-relationships td { padding: 13px 17px; font-size: 14px; }
+  #ecosystem-relationships td::before { content: attr(data-label); display: block; font-weight: 650; margin-bottom: 4px; }
+}

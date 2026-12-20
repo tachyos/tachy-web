@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tachy Data Layer SPEC — TachyOS</title>
-  <meta name="description" content="The Tachy Data Layer SPEC defines an open contract for data identity, readiness evidence, security gates, performance paths, and implementation boundaries.">
+  <meta name="description" content="Tachy Data Layer SPEC v0.8 defines open interfaces for identifying, loading and saving data, verifying readiness, handling failures and testing interoperability.">
   <meta name="theme-color" content="#06131d">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/data-layer-spec.html">
   <link rel="alternate" hreflang="en" href="https://tachyos.tech/en/data-layer-spec.html">
   <link rel="alternate" hreflang="x-default" href="https://tachyos.tech/data-layer-spec.html">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261220b">
   <style>
     .spec-page { background: #fbfaf8; color: #1c1e21; }
     .spec-page .page-hero { padding: 68px 0 56px; }
@@ -33,27 +33,36 @@
     .spec-cta { margin-top: 42px; padding: 24px; border-radius: 10px; background: #06131d; color: #b9d0d4; }
     .spec-cta h3 { color: #8ce8de; margin-top: 0; }
     .spec-cta a { color: #8ce8de; }
+    .spec-content code { overflow-wrap: anywhere; }
+    .spec-content .card h3 { margin-top: 0; }
+    .spec-content .spec-cta p { color: #d4e4e7; }
+    .spec-content .spec-cta a { display: inline-block; margin: 6px 16px 0 0; }
+    .spec-content .spec-diagram a { display: block; }
+    .spec-content .spec-diagram img { display: block; width: 100%; }
+    .spec-content .spec-lead a { color: #0b5856; text-decoration: underline; }
+    .spec-content .spec-table { max-width: 100%; }
+    @media (max-width: 560px) { .spec-content .spec-diagram { padding: 6px; } }
   </style>
 </head>
 <body class="spec-page">
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../data-layer-spec.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
-  <header class="page-hero"><div class="container"><span class="kicker">Open data contract · SPEC v0.7</span><h1>Tachy Data Layer SPEC</h1><p class="lede">An open, independently adoptable contract for data identity, layout, demand, transfer, readiness evidence, leases, failure semantics, and performance paths across inference and agent systems.</p></div></header>
+  <header class="page-hero"><div class="container"><span class="kicker">Open data contract · SPEC v0.8 · 20 December 2026</span><h1>Tachy Data Layer SPEC</h1><p class="lede">How to request data, verify that a consumer can use it and handle partial results, failures and cancellation.</p></div></header>
   <main class="section"><div class="container spec-content">
-    <div class="spec-lead"><strong>Status.</strong> This is an internally maintained target specification, organized as a memo. It is not an industry standard or a production-readiness claim. “Must”, “should”, and “may” express the strength of a Tachy requirement. The canonical full text is available on the <a href="../data-layer-spec.html">Chinese specification page</a>.</div>
+    <div class="spec-lead">Version 0.8 clarifies cache identity, isolation, optional hints, prefix units and idempotent completion without changing the wire format. “Must”, “should” and “may” mark requirements, recommendations and options. See the <a href="../data-layer-spec.html#spec-13">full field definitions in Chinese</a>. Product support varies by release.</div>
 
     <h2>1. Purpose and boundary</h2>
-    <p>The data layer is an independent system layer for expressing data demand, identity, placement, layout, transfer, completion, persistence, and observation. It serves inference frameworks, agent platforms, training systems, and orchestrators. Tachy OS is an optional consumer of the contract.</p>
-    <p>The layer supplies data safely and efficiently. It does not execute model operators, own continuous batching or sampling, decide agent business branches, or replace a general cluster scheduler. A backend can be replaced when it preserves the same identity, readiness, failure, and persistence semantics.</p>
+    <p>Inference engines, training systems and agent platforms can implement the interfaces independently, with their existing storage and orchestration systems. Each implementation must preserve object identity, readiness, error and persistence semantics. Adopting this open specification does not imply external certification.</p>
+    <p>Consider a follow-up question about a long report. If previously computed state matches the actual input prefix and the caller still has permission, loading it may save a second round of processing. If loading costs more than recomputing, the consumer may choose an approved recomputation path. Similar wording alone cannot establish a match.</p>
 
-    <h2>2. Two first-order constraints</h2>
+    <h2>2. Eligibility and performance</h2>
     <div class="grid cols-2">
-      <article class="card"><h3>Security is a hard gate</h3><p>Tenant, model revision, layout, RunEpoch, environment epoch, lease, fencing, integrity, and consumer visibility are checked before any cost score. A stale projection or an attractive performance estimate cannot bypass these checks.</p></article>
-      <article class="card"><h3>Performance is a system property</h3><p>The layer compares local reuse, remote load, prefetch, offload, host fallback, and recomputation under the same correctness constraints. Evidence includes data-ready latency, queueing, copy bytes, recovery traffic, and the impact on end-to-end goodput.</p></article>
+      <article class="card"><h3>Which paths are valid?</h3><p>Data security and computational correctness are prerequisites. Verify the tenant, isolation domain, permissions, model revision, layout, run and environment epochs, lease and fencing authority before comparing costs.</p></article>
+      <article class="card"><h3>Which path saves work?</h3><p>Compare local reuse, remote loading, prefetch, offload and recomputation under equivalent guarantees. Measure the change in useful output, tail latency and resources consumed for the same work.</p></article>
     </div>
 
-    <h2>3. Architecture</h2>
+    <h2>3. From request to delivery</h2>
     <p>Consumers submit a <code>DataDemand</code> with identity, layout, budget, deadline, persistence, and fallback requirements. The data layer returns a versioned plan and explicit completion facts. Connector adapts framework buffers. Exec compiles and coordinates data tasks. TachyAware may choose among already-approved candidates in a signed RouteScope. None of these components becomes a second authority for residency, leases, or Completion.</p>
-    <div class="spec-diagram"><img src="../assets/img/tachy-data-layer-spec.svg" alt="Tachy data layer architecture"></div>
+    <div class="spec-diagram"><a href="../assets/img/tachy-data-layer-spec.svg?v=0.8"><img src="../assets/img/tachy-data-layer-spec.svg?v=0.8" alt="Open diagram of data requests, validated transfers, consumer readiness and four optional standard systems"></a></div>
     <div class="spec-table"><table><thead><tr><th>Layer</th><th>Responsibility</th><th>Boundary</th></tr></thead><tbody>
       <tr><td>Data Layer SPEC</td><td>Neutral objects, operations, completion, errors, versions, and conformance tests</td><td>Open contract, independently adoptable</td></tr>
       <tr><td>Connector</td><td>Framework adaptation, cache identity, buffer lifetime, batching, backpressure, and observed fallback</td><td>Validates read-only facts. It does not issue leases or publish Completion</td></tr>
@@ -62,42 +71,63 @@
       <tr><td>Backends and transport</td><td>Storage, memory domains, network, device paths, and persistence</td><td>Must preserve the core identity and completion semantics</td></tr>
     </tbody></table></div>
 
-    <h2>4. Core objects</h2>
+    <h2>4. Core objects and operations</h2>
     <div class="spec-table"><table><thead><tr><th>Object</th><th>Meaning</th><th>Required property</th></tr></thead><tbody>
       <tr><td><code>DataObjectRef</code></td><td>Portable reference to a versioned data object</td><td>Identity includes tenant and compatibility dimensions. It does not contain the payload.</td></tr>
+      <tr><td><code>CacheObjectKey</code></td><td>Indexable identity of a cache block</td><td>Preserve the prefix chain, block index, isolation domain and generation rules. A key grants no access.</td></tr>
       <tr><td><code>BufferDesc</code></td><td>Memory domain, range, owner, synchronization, and release rules</td><td>Virtual address alone cannot be the production cache identity.</td></tr>
       <tr><td><code>LayoutFingerprint</code></td><td>Layout, data type, page geometry, and parallel-sharding compatibility</td><td>Layout mismatch is a hard rejection.</td></tr>
       <tr><td><code>DataDemand</code></td><td>Consumer request for objects, target buffers, timing, persistence, and fallback</td><td>Must carry enough constraints to plan without interpreting framework-private objects.</td></tr>
+      <tr><td><code>DataBudget</code></td><td>Bounds on bytes, concurrency, bandwidth, writes and waiting time</td><td>Enforce the applicable quota and deadline for each operation.</td></tr>
       <tr><td><code>DataLease</code></td><td>Bounded right to use a buffer, location, or in-flight operation</td><td>Lease expiry does not by itself mean physical deletion.</td></tr>
       <tr><td><code>TransferRequest</code></td><td>Concrete load or save request derived from a plan</td><td>Must be bounded by identity, layout, budget, deadline, and fencing.</td></tr>
       <tr><td><code>Completion</code></td><td>Explicit result of a transfer or fallback</td><td>Partial hit, miss, timeout, cancellation, integrity failure, backend failure, and fallback remain distinct.</td></tr>
       <tr><td><code>PlanBundle</code></td><td>Versioned primary plan, fallback plan, budget, observability points, and validity</td><td>Unknown semantics are rejected. A stale plan cannot silently continue.</td></tr>
+      <tr><td><code>EnvironmentSnapshot</code></td><td>Versioned placement, health and capability facts</td><td>Invalidate affected plans when material facts change.</td></tr>
+      <tr><td><code>LogicalPlan</code></td><td>Required operations and dependencies</td><td>Keep device handles and framework objects local to their owners.</td></tr>
+      <tr><td><code>DataPerformanceCommitment</code></td><td>An estimate or conditional reservation</td><td>An estimate can inform ranking. Only a valid reservation can establish conditional feasibility. Neither proves readiness.</td></tr>
+      <tr><td><code>CalibrationSample</code></td><td>Observed cost of one attempt</td><td>Link the sample to its plan, task, environment, layout, outcome and elapsed time.</td></tr>
+      <tr><td><code>ErrorEnvelope</code></td><td>Machine-readable failure and retry policy</td><td>Retain correlation identifiers and redact confidential details from messages.</td></tr>
     </tbody></table></div>
+    <p><code>Lookup</code> returns an object’s location and version. <code>Load</code> delivers bytes to a specified buffer. <code>Prefetch</code> is optional, bounded and revocable. For <code>Save</code> and <code>Offload</code>, the producer must retain its source buffer until completion permits release. Durable storage requires separate evidence of a commit.</p>
+    <h3>Exact cache identity</h3>
+    <p>Each block must exist at the same position in both declared prefix chains. Two missing values cannot establish a match. The versioned key encoding must preserve field boundaries and the algorithm version. Bind all effective inputs, adapters, positions, masks, modalities and state-generation revisions that affect the result.</p>
+    <p>Missing generation conditions require an explicit incompatibility result. Normalized text, similarity, a short hash or a vector match cannot prove equivalence. If an existing format cannot represent a required condition, use a verifiably isolated namespace or upgrade the contract. Never silently change the key algorithm under an existing version.</p>
+    <h3>Optional hints</h3>
+    <p>Predictions and vector search may suggest short-lived candidates within the authorized domain. A consumer may ignore them. Prefetch still requires an identified object, authorization, a valid budget and the usual completion checks. A bad hint cannot turn a <code>miss</code> into a <code>hit</code>. The specification requires no vector service, model evaluator or semantic hit status.</p>
 
     <h2>5. Readiness evidence and safe publication</h2>
-    <p>A consumer-visible ready result is an evidenced fact. Before publishing a complete hit, the implementation must establish that the transfer is complete, the layout is compatible, integrity has been verified, the target memory domain can observe the data, and the lease and fencing authority are still current. A transport completion queue event is not by itself proof of CUDA or consumer visibility.</p>
-    <p>The current Connector reference implementation validates a read-only <code>TransferBinding</code> against <code>CompletionEvidence</code>. It rejects empty transfers, tenant and model mismatches, layout and epoch mismatches, missing or mismatched fencing, missing completion references, unverified integrity, and invisible data. Only a complete, verified, consumer-visible hit with a non-empty completion reference is publishable as a complete hit.</p>
+    <p>Reject empty transfers. Check the tenant, isolation domain, model revision, layout, run and environment epochs, lease and fencing token. For a complete hit, <code>TransferBinding</code> and <code>CompletionEvidence</code> must agree. Require <code>status == hit</code>, a nonempty <code>completion_ref</code>, verified integrity and consumer visibility. A transport event alone cannot establish <code>data_ready_sync</code>.</p>
+    <h3>Check each binding separately</h3>
+    <p>Verify the same <code>tenant_id</code> and <code>isolation_domain</code> across the protected object, transfer binding and current authorization for every source, destination buffer and attempt. A batch cannot inherit permission from its first item. Reject any path that cannot provide this evidence. Export to another domain requires separate authorization and a new destination object version.</p>
+    <h3>Count consecutive blocks</h3>
+    <p><code>hit_prefix_blocks</code> counts verified blocks from the start of the requested range to the first gap. A full hit has no gap. To convert to tokens, check block geometry, offsets, valid tail length and arithmetic overflow. Ignore legacy <code>hit_prefix_length</code> values with unknown units. Never report partial delivery as full readiness.</p>
+    <p>For example, 45 tokens occupy three blocks of up to 16 tokens. If blocks 0 and 2 are present but block 1 is missing, <code>hit_prefix_blocks = 1</code>. The first missing token is at offset 16. The final 13 tokens cannot extend the prefix across the gap.</p>
+    <h3>Replay the same record exactly</h3>
+    <p>Replaying a <code>completion_ref</code> requires identical original fields and bindings, including the actual path, bytes, backend, status, synchronization and generation. Numerical tolerances never apply. Readiness proves only that the specified data was usable for that operation. It cannot establish model quality, external side effects or a future lease.</p>
 
     <h2>6. Path selection and failure</h2>
     <p>Candidate paths are filtered by security and correctness first. Cost scoring then considers queueing, lookup, copy, network, merge, interference, fallback probability, and the bytes that must move. The layer may return <code>RecomputeRequired</code> when recomputation is safer or cheaper. It does not execute the model operator itself.</p>
-    <ul><li>Cancellation stops publication and settles in-flight references before release.</li><li>Old leases and old epochs cannot release or publish for a new authority.</li><li>Unknown layout, stale environment, unhealthy backend, permission failure, or integrity failure enter an explicit verified fallback.</li><li>Negative cases must be part of conformance tests, including partial-hit-as-complete, cross-tenant reuse, stale-plan execution, and premature release.</li></ul>
+    <ul><li>On cancellation, stop publication and settle outstanding references before release.</li><li>Old leases and epochs cannot release or publish on behalf of a new holder.</li><li>Reject unauthorized access. A fallback or recomputation needs its own valid authorization, trusted input and sufficient budget.</li><li>On an unsupported layout, stale environment or unhealthy backend, use a declared and verified fallback or return an explicit failure. Never publish data that failed integrity checks.</li></ul>
 
-    <h2>7. Current reference implementation</h2>
-    <p>The current fact baseline records what the code demonstrates and what it still does not demonstrate.</p>
-    <div class="spec-table"><table><thead><tr><th>Component</th><th>Current evidence</th><th>Still unverified</th></tr></thead><tbody>
-      <tr><td><code>tachy-connector</code></td><td>Rust shared core, memory stub, completion states, bounded transport skeleton, and read-only fact validation in <code>facts.rs</code>.</td><td>Real framework payloads, stable external C ABI, complete device-direct paths, and production cross-framework validation.</td></tr>
-      <tr><td><code>tachy-exec</code></td><td>PlanBundle v1 schema, restricted compiler, single-node DAG coordination, admission, read-only transfer binding, and deterministic replay.</td><td>Full distributed execution, real device transport, and general backend runtime.</td></tr>
-      <tr><td><code>tachy-aware</code></td><td>Deterministic hard gates and scoring within RouteScope. It consumes data-layer facts.</td><td>Production cryptographic verification, lease service, Completion service, gateway adapters, and performance evidence.</td></tr>
-      <tr><td>Tachy data services</td><td>Reference roles for KV, FS, vector, and transport backends are defined by the ecosystem architecture.</td><td>Cross-implementation conformance and production multi-device evidence.</td></tr>
+    <h2>7. Standard systems and public interfaces</h2>
+    <p>These <a href="ecosystem.html#standard-systems">Tachy Data Layer standard systems</a> combine hardware with proprietary, closed-source software. Check each product release for the exact operations supported. You can implement the public contract without purchasing a system.</p>
+    <div class="spec-table"><table><thead><tr><th>Standard system</th><th>Software</th><th>Function</th><th>Public interface</th></tr></thead><tbody>
+      <tr><td>TachyKVBox</td><td>TachyKV</td><td>Save and reuse inference KV state</td><td>Connector lookup, load, save and completion notifications</td></tr>
+      <tr><td>TachyFlash / TachyNode</td><td>TachyFS</td><td>Share datasets, checkpoints and workspaces</td><td>Supported subset of POSIX file operations</td></tr>
+      <tr><td>TachyMemBox</td><td>TachyVec</td><td>Retrieve context for search and agent memory</td><td>Vector writes, similarity queries and filters</td></tr>
+      <tr><td>TachyArray</td><td>Braid</td><td>Provide persistent block storage</td><td>NVMe over Fabrics (NVMe-oF) block device interface</td></tr>
     </tbody></table></div>
 
     <h2>8. Conformance and adoption</h2>
     <p>A conforming implementation needs stable version rules, schema round trips, unknown-semantics rejection, identity isolation, layout checks, lease and release ordering, explicit completion classes, failure injection, and deterministic golden plans. It should publish a compatibility matrix, implementation status, test results, and uncovered boundaries.</p>
-    <p>The specification is designed for incremental adoption. An existing inference engine, agent platform, or orchestrator can implement the contract through an adapter. Adopters can use Kubernetes, bare-metal control, or another scheduler. Tachy OS is a reference consumer, not a prerequisite.</p>
+    <p>Test separate domains under one tenant, identical bytes under different tenants, identical suffixes after different prefixes, ambiguous field boundaries, out-of-range block indices, sparse hits beyond a gap, incorrect hints, conflicting completions under one reference, revoked access, obsolete buffer generations and late completions after cancellation. Removing optional hints must preserve authorization and correctness outcomes.</p>
+    <h3>Compare equivalent workloads</h3>
+    <p>Use a tuned, functionally equivalent baseline with the same hardware budget, input trace, isolation, quality and service objectives. Keep native optimizations enabled. Compare the original path with integration alone, each optional optimization and their combination. Report per-tenant goodput and tail latency. Include the cost of rejected, failed, cancelled and retried work. Count overlapping waits only once.</p>
 
-    <div class="spec-cta"><h3>Read the canonical full text</h3><p>The complete memo-style specification now includes field-level Core Object definitions, lifecycle and rejection rules, object schemas, operations, the data-path cost model, the failure matrix, validation stages, and code anchors. It is available in Chinese.</p><a href="../data-layer-spec.html">Open Tachy Data Layer SPEC v0.7 →</a></div>
+    <div class="spec-cta"><h3>Full specification in Chinese</h3><p>Version 0.8 includes field types, required values, lifecycle rules, status codes and error handling.</p><a href="../data-layer-spec.html#spec-13">Object definitions →</a><a href="../data-layer-spec.html#spec-49">Load sequence →</a><a href="../data-layer-spec.html#spec-82">Failure matrix →</a></div>
   </div></main>
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">AI-native execution and orchestration<br>for token factories and agent factories.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Data security and performance are joint system constraints.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
   <script src="../assets/js/main.js"></script>
 </body>
 </html>

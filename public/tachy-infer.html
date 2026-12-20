@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TachyInfer — TachyOS 生态</title>
-  <meta name="description" content="推理合同、计划编译与框架适配层：InferPlan / StateContract / BackendVariant，适配器优先接入 vLLM / SGLang / TensorRT-LLM / TGI / DeepSpeed-FastGen。设计基线 + 合同参考切片。">
+  <meta name="description" content="两个节点都命中了同样长的前缀，恢复推理时却可能需要补算不同数量的词元。TachyInfer 要让调度器在选择节点前就看见这种差异。">
   <meta property="og:title" content="TachyInfer — TachyOS 生态">
-  <meta property="og:description" content="推理合同、计划编译与框架适配层。">
+  <meta property="og:description" content="两个节点都命中了同样长的前缀，恢复推理时却可能需要补算不同数量的词元。TachyInfer 要让调度器在选择节点前就看见这种差异。">
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/tachy-infer.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/tachy-infer.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/tachy-infer.html">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261220c">
 </head>
 <body>
 
@@ -37,13 +37,12 @@
 
   <header class="page-hero">
     <div class="container">
-      <span class="kicker">Ecosystem · 推理合同中枢</span>
+      <span class="kicker">推理计划</span>
       <h1>TachyInfer</h1>
-      <p class="lede">推理合同、计划编译与框架适配层。它不重新实现推理引擎——
-      负责把上层模型与数据需求编译成可验证的合同，再由 Warp Provider 适配具体框架。</p>
+      <p class="lede">两个节点都命中了同样长的前缀，恢复推理时却可能需要补算不同数量的词元。TachyInfer 要让调度器在选择节点前就看见这种差异。</p>
       <div class="badge-row">
         <span class="badge">Rust · Apache-2.0</span>
-        <span class="badge gray">适配器优先 · 逐路径证明 · 保留 Replay</span>
+        <span class="badge gray">本机参考实现</span>
         <a class="badge" href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">github.com/tachyos/tachy-infer ↗</a>
       </div>
     </div>
@@ -52,23 +51,47 @@
   <main>
 
     <!-- 定位 -->
-    <section class="section">
+    <section class="section argument" id="comparison" aria-labelledby="comparison-title">
       <div class="container">
-        <blockquote class="principle">
-          "数据安全和性能两手都要抓，两手都要硬，数据安全和性能在我们的生态系统中永远都是第一位重要的。"
-          <small>—— 全仓每份文档开头重复的核心原则</small>
-        </blockquote>
-        <p style="margin-top:22px;max-width:46em">
-          TachyInfer 把训练前向与增量推理之间的转换写成显式问题：哪些计算可以复用，哪些状态必须保留，
-          状态如何更新与恢复，后端何时满足语义与数值约束。InferPlan、StateContract 与 BackendVariant
-          分别保存这些判断；具体框架通过适配器提供批处理、分页状态、优化 kernel 与并行执行能力。
-          只有连续轨迹、状态合同、正确性、恢复与性能门全部通过后，后端才可标记为 <code>proven</code>。</p>
+        <div class="section-head">
+          <span class="kicker">现有方案与适用边界</span>
+          <h2 id="comparison-title">缓存命中到第 9 步，计算就能从第 10 步继续吗？</h2>
+          <p><a href="https://docs.vllm.ai/en/stable/design/hybrid_kv_cache_manager/">vLLM 已能按注意力类型管理缓存</a>，全注意力和滑动窗口可以保留不同长度的历史。<a href="https://docs.vllm.ai/en/v0.35.0/api/vllm/distributed/kv_transfer/kv_connector/v1/nixl/">其 NIXL 连接器</a>在支持的配置中也能按 Mamba 检查点调整传输与补算边界。<a href="https://arxiv.org/abs/2612.18018">InferGen</a> 则从模型计算推导增量执行与状态恢复计划。</p>
+          <p>即便执行后端能够正确恢复，负责派发的调度器也未必能事先看到恢复代价。若调度器先按前缀长度选定节点，等引擎开始恢复才发现缺少某份状态，改变决定可能还要再搬一次数据。</p>
+        </div>
+        <div class="argument-pair">
+          <figure>
+            <p>设旧请求算到第 12 步，新请求只与它共享前 9 步。继续执行需要两类状态。KV 可以截到任意已有前缀，另一份递推状态只能从保存的快照恢复。两个节点都有前 9 步的 KV，输入和模型均兼容。</p>
+            <table aria-describedby="case-caption">
+              <thead><tr><th scope="col">可用的递推快照</th><th scope="col">共同恢复点</th><th scope="col">补算范围</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">甲 · 第 6、9、12 步</th><td>第 9 步</td><td>无</td></tr>
+              <tr><th scope="row">乙 · 第 6、12 步</th><td>第 6 步</td><td>第 7 至 9 步</td></tr>
+              </tbody>
+            </table>
+            <figcaption id="case-caption">假设算例，改编自 <a href="https://arxiv.org/pdf/2612.18018#page=7">InferGen 第 6 节图 4</a> 的联合恢复问题。假设只需继续计算，无须直接返回旧步骤的输出。</figcaption>
+          </figure>
+          <div class="argument-result">
+            <h3>每份必需状态都要能在同一步恢复</h3>
+            <p>乙的第 12 步快照包含新请求从未读过的内容，无法拿来代替第 9 步。在不补算的条件下，只有各项必需状态都能恢复的位置才可用。这个集合就是各自可恢复位置的交集。只报告 KV 命中长度，会把两条代价不同的路径报成一样。</p>
+            <p>TachyInfer 的设计用 StateContract 描述状态依赖与可恢复位置，用 InferPlan 表达补算要求，再核对后端支持的路径。调度器若能在派发前取得这些信息，就能把补算与排队、搬运一起比较。甲即使无需补算，也可能因为排队更久而落选。</p>
+          </div>
+        </div>
+        <div class="argument-test" id="evaluation">
+          <h3>如何验证收益</h3>
+          <p>在相同模型、版本和输入轨迹下，保留引擎原生的混合缓存、检查点和传输优化。让已有调度器先使用同一份恢复信息，并在适用时纳入 InferGen 对照。先核对输出与更新后的状态，再比较实际补算词元、搬运字节、首词元时延和单位有效输出的 GPU 时间。编译、计划失效和回退都要计入。原生路径已经选对时，额外计划可能只有成本。</p>
+          <p class="argument-scope"><strong>当前证据</strong> 确定性参考执行器能比较增量执行与完整回放。当前选择器返回首个合格的后端变体。它尚未证明能为真实模型选出代价最低的路径。</p>
+          <div class="argument-links">
+            <a href="docs.html#ecosystem-relationships">四个组件的对照方法 →</a>
+            <a href="faq.html#faq-infer">已有 vLLM 或 SGLang，何时值得接入 TachyInfer？ →</a>
+          </div>
+        </div>
         <aside class="reference-card" id="inspiration" aria-label="TachyInfer 设计启发文献">
           <div class="reference-mark">[1]</div>
           <div>
             <h3>No More Engine Support Required: Turning Any PyTorch Model into Fast LLM Inference</h3>
             <p>Ting Sun, Yixuan Qiu, Yanru Li, et al. · arXiv:2612.18018 [cs.DC] · 2026</p>
-            <p><strong>设计启发：</strong>InferGen 从未经修改的 PyTorch 前向计算推导增量执行与状态管理语义，并将计划下沉到现有推理引擎。TachyInfer 由此明确“模型语义—状态合同—后端证据”的研究方向；本站所述合同与参考实现为独立设计，论文中的实验结果不属于 TachyInfer 的实测结果。</p>
+            <p><strong>设计启发：</strong>InferGen 从未经修改的 PyTorch 前向计算推导增量执行与状态管理语义，并将计划下沉到现有推理引擎。TachyInfer 关注这些状态要求如何参与跨节点派发。论文中的实验结果不属于 TachyInfer 的实测结果。</p>
           </div>
           <a class="ref-link" href="https://arxiv.org/abs/2612.18018" target="_blank" rel="noopener noreferrer">arXiv 原文 ↗</a>
         </aside>
@@ -80,12 +103,12 @@
       </div>
     </section>
 
-    <!-- 四大合同 -->
+    <!-- 四大契约 -->
     <section class="section soft">
       <div class="container">
         <div class="section-head">
           <span class="kicker">Contracts</span>
-          <h2>推理合同的组成</h2>
+          <h2>推理契约的组成</h2>
         </div>
         <div class="grid cols-2">
           <div class="card">
@@ -95,7 +118,7 @@
           </div>
           <div class="card">
             <h3><code>InferPlan</code></h3>
-            <p>从图和状态合同生成的可验证执行计划：输入输出布局、状态读取、更新律、guards、
+            <p>从图和状态契约生成的可验证执行计划：输入输出布局、状态读取、更新律、guards、
             数值容差、Provider 候选、Replay 条件、租户范围、环境纪元、策略版本与签名。编译发生在控制面或阶段边界，
           逐 Token 与 GPU kernel 只消费已验证的不可变计划。</p>
           </div>
@@ -120,7 +143,7 @@
           <div class="card">
             <h3>回退事实 <code>ReplayFallback</code></h3>
             <p>回退原因包括：GuardFailed · StateUnavailable · LayoutMismatch · UnsupportedOperator ·
-            NumericalToleranceExceeded。Replay 只能使用完整前缀或合同规定的安全重算路径，
+            NumericalToleranceExceeded。Replay 只能使用完整前缀或契约规定的安全重算路径，
             计划不能根据缺失状态猜测 Token、KV 或结构化输出。可重算只允许消费者重新计算，
             不允许返回错误命中；PartialHit 必须报告连续前缀与首个缺失位置，不能发布为完整就绪。</p>
           </div>
@@ -129,94 +152,30 @@
     </section>
 
     <!-- 框架矩阵 -->
-    <section class="section">
+    <section class="section soft">
       <div class="container">
-        <div class="section-head">
-          <span class="kicker">Adapters</span>
-          <h2>推理框架接入计划</h2>
-          <p>接入流程：ProbeProvider → ValidateArtifact → CompileOrLoadProfile → StartActivation →
-          SubmitRequest → Checkpoint → Cancel → CollectCompletion → DrainAndRelease。适配器只声明能力、证据与启动边界，
-          不复制框架内部的 scheduler、KV manager、sampler 或批处理器。</p>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>框架</th><th>状态</th><th>说明</th></tr></thead>
-            <tbody>
-              <tr><td>vLLM</td><td><span class="badge gray">设计 · I2 规划</span></td><td>首批接入目标（I2 阶段）</td></tr>
-              <tr><td>SGLang</td><td><span class="badge gray">设计 · I3 规划</span></td><td>第二优先级</td></tr>
-              <tr><td>TensorRT-LLM</td><td><span class="badge gray">设计 · I4 规划</span></td><td>注意旧 backend 已移除的版本事实</td></tr>
-              <tr><td>TGI 兼容</td><td><span class="badge gray">设计 · I5 规划</span></td><td>注意上游维护模式</td></tr>
-              <tr><td>DeepSpeed-FastGen</td><td><span class="badge gray">设计 · I6 规划</span></td><td>第五优先级</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="note" style="margin-top:22px">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.5"/></svg>
-          <div>共同门约束：不得以框架自带 scheduler 代替 Loom 权威；不得以 KV hit 代替 DataObjectRef 校验；
-          缺签名 / 纪元不得进 proven。以上为设计优先级，不是未经测试的性能结论。</div>
+        <div class="section-head"><span class="kicker">Integration</span><h2>计划如何交给推理引擎？</h2><p>以 vLLM、SGLang 等引擎为接入目标。以下是适配路径，具体兼容性需要逐引擎、逐版本验证。</p></div><div class="grid cols-3">
+          <article class="card"><span class="card-index">01 / PLAN</span><h3>在部署前准备计划</h3><p>描述下一步要读的状态、允许的更新和必须保留的历史。无法确定时保留全部必要输入。</p></article>
+          <article class="card"><span class="card-index">02 / MATCH</span><h3>核对后端能力</h3><p>针对具体模型和版本验证引擎能否满足计划。引擎自己管理批处理、采样和算子。计划可以供多个请求使用。</p></article>
+          <article class="card"><span class="card-index">03 / VERIFY</span><h3>与完整计算对照</h3><p>对相同输入分别做增量和完整计算，核对输出和更新后的状态。条件失效时退回已验证的路径，并记录重新计算的代价。</p></article>
         </div>
       </div>
     </section>
 
     <!-- 成熟度 -->
-    <section class="section soft">
+    <section class="section">
       <div class="container">
-        <div class="section-head">
-          <span class="kicker">Status</span>
-          <h2>当前能力边界</h2>
-          <p>仓库自我定位：<b>v0.2 设计与 Rust 合同参考实现，不宣称已提供生产推理引擎</b>
-          （tachy-infer-contracts crate，唯一依赖 serde，<code>forbid(unsafe_code)</code>）。</p>
-        </div>
-        <div class="split">
-          <div class="col done">
-            <h3>✓ 已实现（I0 切片）</h3>
-            <ul>
-              <li>框架无关 Rust 合同：四大结构体 + 字段完整性验证与错误类型</li>
-              <li>确定性参考增量执行器：TokenLocal / SlidingWindow / FixedRecurrence / PrefixSummary 四种计划形态</li>
-              <li>8 个单元测试验证"增量结果 == 全前缀重算"、Replay 不猜测、守卫 / 状态 / 布局失配独立回退</li>
-              <li>JSON Schema v0.1 与最小样例；离线设计检查（禁止 gpu_pointer / private_key / request_text 等字段）</li>
-              <li>覆盖规划框架的 Adapter Registry：记录能力声明与接入边界，不代表真实框架进程已经接入</li>
-              <li>全套设计文档 4 篇（含框架关系矩阵与 I0–I8 开发计划）</li>
-            </ul>
-          </div>
-          <div class="col todo">
-            <h3>○ 规划中（I1–I8）</h3>
-            <ul>
-              <li>I1：InferPlan / StateContract / BackendVariant 完整落码与 Planner（同输入同摘要，漂移被拒）</li>
-              <li>I2–I6：依次接入 vLLM → SGLang → TensorRT-LLM → TGI 兼容 → DeepSpeed-FastGen</li>
-              <li>I7：Loom / Warp / Console 联合闭环（文档生成计划 → 审阅 → 租约 → Activation → 回滚）</li>
-              <li>I8：M6（Apple 路径）与 Spark（NVIDIA）双节点案例</li>
-              <li>torch.export 前端、真实权重、GPU kernel、Provider RPC 与分布式编译缓存</li>
-            </ul>
-          </div>
+        <div class="section-head"><span class="kicker">Validation</span><h2>哪些能力可以验证？</h2></div><div class="grid cols-2">
+          <article class="card"><span class="card-index">01 / LOCAL</span><h3>本机参考实现</h3><p>确定性参考执行器可以核对逐词元、滑动窗口、固定递推和前缀摘要四类示例，比较增量结果和完整回放结果。</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>自动分析真实模型、跨引擎执行与端到端加速仍需验证。参考用例和引用论文不能代替设备实测。</p></article>
         </div>
       </div>
     </section>
 
     <!-- 文档 -->
-    <section class="section">
+    <section class="section soft">
       <div class="container">
-        <div class="section-head">
-          <span class="kicker">Docs</span>
-          <h2>文档与资源</h2>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>文件</th><th>主题</th></tr></thead>
-            <tbody>
-              <tr><td><code>docs/ARCHITECTURE.md</code> <span class="badge gray">v0.2</span></td><td>编译、适配、验证与回退架构：组件边界表、四大合同、12 步编译执行流程、正确性回退触发条件</td></tr>
-              <tr><td><code>docs/FRAMEWORK_RELATIONSHIP.md</code> <span class="badge gray">v0.1</span></td><td>与五大推理框架的关系矩阵、逐框架分析、接入协议与四步选择规则</td></tr>
-              <tr><td><code>docs/CONTRACTS_REFERENCE.md</code> <span class="badge gray">v0.1</span></td><td>Rust 合同 crate 自述：当前范围、不含项、本机检查命令</td></tr>
-              <tr><td><code>docs/DEV_PLAN.md</code> <span class="badge gray">v0.1</span></td><td>I0–I8 联合开发计划、接入顺序、Provider 共同门、性能实验指标</td></tr>
-              <tr><td><code>schema/</code> / <code>examples/</code></td><td>infer-contracts.v0.1（四大 $defs）与最小样例（paged-kv-v1 布局、bf16、20ppm 容差）</td></tr>
-              <tr><td><code>crates/tachy-infer-contracts/</code></td><td>唯一 Rust crate：合同结构体 + 参考执行器 + 测试</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p style="margin-top:18px;font-size:14.5px;color:var(--ink-soft)">
-          相关组件：<a href="warp-runtime.html">Warp Runtime</a>（消费合同的执行方）·
-          <a href="loom-orchestrator.html">Loom Orchestrator</a>（调度与阶段编排）·
-          <a href="tachy-console.html">Tachy Console</a>（计划与推理证据的监督面）</p>
+        <div class="section-head"><span class="kicker">Explore</span><h2>代码与协作关系</h2><p><a href="https://github.com/tachyos/tachy-infer">GitHub ↗</a> · <a href="ecosystem.html#components">生态协作图</a> · <a href="roadmap.html">验证路线图</a></p></div><p class="lead-copy"><a href="loom-orchestrator.html">Loom Orchestrator</a> · <a href="warp-runtime.html">Warp Runtime</a> · <a href="tachy-console.html">Tachy Console</a></p>
       </div>
     </section>
 
@@ -230,7 +189,7 @@
             <img src="assets/img/favicon.svg" alt="">
             <span>TachyOS</span>
           </div>
-          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+          <p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p>
         </div>
         <div>
           <h4>生态组件</h4>
@@ -244,6 +203,7 @@
         <div>
           <h4>资源</h4>
           <ul>
+            <li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li>
             <li><a href="docs.html">文档中心</a></li>
             <li><a href="roadmap.html">路线图</a></li>
             <li><a href="brand.html">品牌资源</a></li>
@@ -259,7 +219,7 @@
         </div>
       </div>
       <div class="footer-motto">
-        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span>
         <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
       </div>
     </div>

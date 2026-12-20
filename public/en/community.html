@@ -1,25 +1,87 @@
 <!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Community — TachyOS</title>
-  <meta name="description" content="Participate in the TachyOS open-source community: repositories, contribution paths, design-first collaboration, evidence, and honest maturity reporting.">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Community — TachyOS"><meta property="og:description" content="Repositories, contribution paths, and collaboration principles."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/community.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/community.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/community.html"><link rel="stylesheet" href="../assets/css/style.css">
+  <meta name="description" content="Explore the four Tachy component mirrors and website on GitHub, the open specification and ways to contribute reproducible examples.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Community — TachyOS"><meta property="og:description" content="Explore the four Tachy component mirrors and website on GitHub, the open specification and ways to contribute reproducible examples."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/community.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/community.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/community.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220b">
 </head><body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html" aria-current="page">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../community.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
-  <header class="page-hero"><div class="container"><span class="kicker">Community</span><h1>Participate in TachyOS</h1><p class="lede">The ecosystem currently centers on design documents and local reference implementations. This is a useful time to question assumptions, contribute scenarios, and influence architectural decisions. Thoughtful issues are welcome.</p><div class="badge-row"><span class="badge">Design first</span><span class="badge">Evidence first</span><span class="badge">Apache-2.0</span></div></div></header>
+  <header class="page-hero">
+    <div class="container">
+      <span class="kicker">Community</span>
+      <h1>Contribute to TachyOS</h1>
+      <p class="lede">Why might a cache hit be slower? Did an agent actually free device memory while it waited? Bring a workload, a test case or a code change to help answer these questions.</p>
+    </div>
+  </header>
+
   <main>
-    <section class="section"><div class="container"><div class="section-head"><span class="kicker">Repositories</span><h2>Code repositories</h2><p>The four component repositories and this website now have public GitHub mirrors with Apache-2.0 licenses and open-source policy statements. The ecosystem repository is not currently open source.</p></div><div class="table-wrap"><table><thead><tr><th>Repository</th><th>Scope</th><th>Public access</th></tr></thead><tbody>
-      <tr><td><code>tachy-ecosystem</code></td><td>Ecosystem overview, stack inventory, machine environments, and cross-repository conventions</td><td>Not currently open source</td></tr><tr><td><code>loom-orchestrator</code></td><td>Run orchestration and resource commitments</td><td><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">github.com/tachyos/loom-orchestrator</a></td></tr><tr><td><code>warp-runtime</code></td><td>AI-native execution envelopes and node runtime</td><td><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">github.com/tachyos/warp-runtime</a></td></tr><tr><td><code>tachy-infer</code></td><td>Inference contracts, plan compilation, and framework adaptation</td><td><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">github.com/tachyos/tachy-infer</a></td></tr><tr><td><code>tachy-console</code></td><td>Human–model management, supervision, and control</td><td><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">github.com/tachyos/tachy-console</a></td></tr><tr><td><code>tachy-web</code></td><td>Website source (tachyos.tech)</td><td><a href="https://github.com/tachyos/tachy-web" target="_blank" rel="noopener">github.com/tachyos/tachy-web</a></td></tr>
-    </tbody></table></div></div></section>
-    <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">How to Contribute</span><h2>Ways to contribute</h2></div><div class="grid cols-3">
-      <article class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><h3>1 · Read the design</h3><p>Repository READMEs and <code>docs/</code> are authoritative. Follow the <a href="docs.html">documentation reading path</a>, starting with ARCHITECTURE.</p></article>
-      <article class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></div><h3>2 · Ask specific questions</h3><p>Raise architectural questions, boundary objections, and scenario requirements in the relevant repository's issues, citing the document section and paragraph you read.</p></article>
-      <article class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div><h3>3 · Contribute design first</h3><p>Start with a design-document change, including its rationale and version record. Code and tests follow review. Reference implementations must remain deterministic and replayable.</p></article>
-    </div></div></section>
-    <section class="section dark"><div class="container"><div class="section-head"><span class="kicker">Principles</span><h2>Collaboration principles</h2></div><div class="grid cols-2">
-      <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)"><h3 style="color:#E4F0F2">Evidence before claims</h3><p style="color:#9DB4BC">Distinguish measurements, deductions, and design goals. Do not publish performance multipliers before a reproducible baseline exists. Discussions rely on document clauses and test results.</p></div><div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)"><h3 style="color:#E4F0F2">Report maturity honestly</h3><p style="color:#9DB4BC">The repositories are design baselines and local reference implementations, not production-ready systems. Contributions should advance that boundary rather than obscure it.</p></div><div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)"><h3 style="color:#E4F0F2">Respect authority boundaries</h3><p style="color:#9DB4BC">Each kind of fact has one write authority: scheduling belongs to Loom, execution to Warp, and data identity to the data layer. Establish authority before proposing cross-repository changes.</p></div><div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)"><h3 style="color:#E4F0F2">Critique constructively</h3><p style="color:#9DB4BC">Address the work rather than the person, and offer an alternative path when questioning a design. Carefully read questions from newcomers deserve careful answers.</p></div>
-    </div></div></section>
-    <section class="section"><div class="container"><div class="section-head center"><span class="kicker">Contact</span><h2>Stay in touch</h2><p>The four component repositories now accept GitHub issues for architecture, scenarios, and implementation boundaries. Additional communication channels will follow as the project develops.</p></div></div></section>
+
+    <section class="section" id="repositories">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Repositories</span>
+          <h2>Public GitHub mirrors</h2>
+          <p>Public mirrors currently cover four components and this website. Each of these five repositories includes an Apache-2.0 license. Check the license file for the revision you use.</p>
+        </div>
+        <div class="table-wrap" tabindex="0">
+          <table style="min-width:28rem">
+            <thead><tr><th scope="col">Repository</th><th scope="col">Start here</th><th scope="col">Mirror</th></tr></thead>
+            <tbody>
+              <tr><td><code>loom-orchestrator</code></td><td>Where should a task resume, and when is a move worthwhile?</td><td><a aria-label="loom-orchestrator — GitHub" href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+              <tr><td><code>warp-runtime</code></td><td>Which resources can a waiting task release while retaining useful state?</td><td><a aria-label="warp-runtime — GitHub" href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+              <tr><td><code>tachy-infer</code></td><td>What work can a model skip beyond the optimizations its engine already provides?</td><td><a aria-label="tachy-infer — GitHub" href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+              <tr><td><code>tachy-console</code></td><td>Where did a request stall, and did a change help?</td><td><a aria-label="tachy-console — GitHub" href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+              <tr><td><code>tachy-web</code></td><td>Improve the documentation, translations and interactive examples on this site.</td><td><a aria-label="tachy-web — GitHub" href="https://github.com/tachyos/tachy-web" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note" style="margin-top:22px">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+          <div>TachyKV, TachyFS, TachyVec and Braid are proprietary, closed-source software. Tachy publishes the data layer specification and aims to open-source the rest of the ecosystem so teams can build interoperable components for AI clusters. <a href="ecosystem.html#standard-systems">Explore standard systems, capabilities and public interfaces →</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section soft" id="contribute">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">How to Contribute</span>
+          <h2>Ways to contribute</h2>
+        </div>
+        <div class="grid cols-3">
+          <article class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><h3>1 · Follow an example</h3><p>Start with the <a href="docs.html#reading-path">component reading guide</a>. Choose one question, read the relevant README and find the test that covers your case.</p></article>
+          <article class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></div><h3>2 · File a reproducible issue</h3><p>Include a revision, minimal input, steps, expected behavior and observed result. Questions about ambiguous wording in the specification are welcome too.</p></article>
+          <article class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div><h3>3 · Propose a change</h3><p>Describe the work your current stack already avoids and the cost that remains. Add a replayable test. A slowdown on short requests is valuable evidence too.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section dark" id="principles">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Principles</span>
+          <h2>How to make a comparison reproducible</h2>
+        </div>
+        <div class="grid cols-2">
+          <article class="card"><h3>Preserve correctness and data protection</h3><p>Keep permissions, isolation and computation requirements identical in both runs. Use synthetic or approved public samples. Remove credentials, private prompts and deployment details.</p></article>
+          <article class="card"><h3>Use a strong baseline</h3><p>Keep native caching and batching enabled. Specify hardware, model, precision, request traces, cache warmth and service targets so others can repeat the comparison.</p></article>
+          <article class="card"><h3>Count failures and recovery</h3><p>Report useful output, tail latency and resource consumption together. Include rejections, retries, cancellations and recovery. Explain when the original approach wins.</p></article>
+          <article class="card"><h3>Say what you tested</h3><p>Distinguish local examples, simulations, hardware measurements and design goals. When you disagree, cite a specific case that others can examine.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="discussion">
+      <div class="container">
+        <div class="section-head center">
+          <span class="kicker">Contact</span>
+          <h2>Join the discussion</h2>
+          <p>Open an issue in one of the component mirrors above. You can also compare the <a href="data-layer-spec.html">data layer specification</a> with the <a href="roadmap.html">validation roadmap</a> and suggest a missing test case.</p>
+        </div>
+
+      </div>
+    </section>
+
   </main>
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">AI-native execution and orchestration<br>for token factories and agent factories.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Data security and performance are joint system constraints.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
 </body></html>

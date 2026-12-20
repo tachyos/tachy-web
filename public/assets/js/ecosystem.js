@@ -1,4 +1,4 @@
-/* Links, SVG images and all five explanations per figure also work without JS. */
+/* Links, SVG images and the complete explanations also work without JS. */
 (() => {
   "use strict";
 
@@ -27,9 +27,13 @@
     const steps = Array.from(notes.children);
     const seconds = Number(svg.dataset.stepSeconds);
     const wideBox = svg.getAttribute("viewBox");
+    const choices = figure.querySelector(".eco-cases");
+    const description = picture.querySelector("img").alt;
     let current = -1;
-    let timer;
+    let frame;
+    let progress = -1;
 
+    timeline.style.setProperty("--steps", steps.length);
     const buttons = steps.map((step, index) => {
       const button = document.createElement("button");
       const label = step.querySelector("strong").textContent;
@@ -45,8 +49,18 @@
       return button;
     });
 
+    function updateSource() {
+      const src = narrow.matches ? picture.querySelector("source").srcset : picture.querySelector("img").src;
+      const url = new URL(src, document.baseURI);
+      const outcome = choices?.querySelector("input:checked")?.value;
+      if (outcome && outcome !== "hit") {
+        url.hash = [url.hash.slice(1), outcome].filter(Boolean).join("-");
+      }
+      source.href = url.href;
+    }
+
     function resize() {
-      source.href = narrow.matches ? picture.querySelector("source").srcset : picture.querySelector("img").src;
+      updateSource();
       svg.toggleAttribute("data-compact", narrow.matches);
       svg.setAttribute("viewBox", narrow.matches ? svg.dataset.compactBox : wideBox);
     }
@@ -63,17 +77,28 @@
           else buttons[i].removeAttribute("aria-current");
         });
       }
-      timeline.style.setProperty("--elapsed", (autoplay ? (phase - index) * 100 : 100) + "%");
+      const percent = autoplay ? Math.floor((phase - index) * 100) : 100;
+      if (percent !== progress) {
+        progress = percent;
+        timeline.style.setProperty("--elapsed", percent + "%");
+      }
+    }
+
+    // Sample the SVG clock before paint, but only touch the progress bar
+    // when a whole percent has changed.
+    function tick() {
+      update();
+      frame = requestAnimationFrame(tick);
     }
 
     function sync() {
-      clearInterval(timer);
+      cancelAnimationFrame(frame);
       toggle.setAttribute("aria-label", autoplay ? toggle.dataset.pause : toggle.dataset.play);
       toggle.title = toggle.getAttribute("aria-label");
       toggle.classList.toggle("is-playing", autoplay);
       if (autoplay && visible && !document.hidden) {
         svg.unpauseAnimations();
-        timer = setInterval(update, 100);
+        frame = requestAnimationFrame(tick);
       } else {
         svg.pauseAnimations();
       }
@@ -94,9 +119,37 @@
       svg.setCurrentTime(index * seconds);
       svg.setAttribute("data-still", "");
       svg.querySelectorAll("[data-phase]").forEach(part => {
-        part.classList.toggle("ty-selected", Number(part.dataset.phase) === index + 1);
+        const first = Number(part.dataset.phase);
+        const last = Number(part.dataset.through ?? first);
+        part.classList.toggle("ty-selected", first <= index + 1 && index + 1 <= last);
       });
       sync();
+    }
+
+    // Compare different outcomes without replaying the shared history.
+    // Keep a paused (or reduced-motion) diagram still on a manual change.
+    function displayCase() {
+      const selected = choices.querySelector("input:checked");
+      for (const group of svg.querySelectorAll("[data-case]")) {
+        group.setAttribute("display", group.dataset.case === selected.value ? "inline" : "none");
+      }
+      for (const note of notes.querySelectorAll("[data-case]")) {
+        note.hidden = note.dataset.case !== selected.value;
+      }
+      svg.setAttribute("aria-label", description + " " + selected.dataset.description);
+    }
+
+    function compare(event) {
+      if (!event.target.matches("input")) return;
+      displayCase();
+      updateSource();
+      const first = steps.findIndex(step => step.querySelector("[data-case]"));
+      if (autoplay) {
+        svg.setCurrentTime(first * seconds);
+        update();
+      } else {
+        seek(first);
+      }
     }
 
     toggle.addEventListener("click", () => {
@@ -125,7 +178,12 @@
     svg.setAttribute("lang", document.documentElement.lang);
     svg.removeAttribute("aria-labelledby");
     svg.querySelectorAll("title, desc").forEach(node => node.remove());
-    svg.setAttribute("aria-label", picture.querySelector("img").alt);
+    svg.setAttribute("aria-label", description);
+    if (choices) {
+      displayCase();
+      choices.hidden = false;
+      choices.addEventListener("click", compare);
+    }
     resize();
     picture.replaceWith(svg);
     notes.before(controls);
@@ -139,7 +197,12 @@
       sync, resize,
       stop: () => seek(current),
       remove() {
-        clearInterval(timer);
+        cancelAnimationFrame(frame);
+        if (choices) {
+          choices.removeEventListener("click", compare);
+          choices.hidden = true;
+          notes.querySelectorAll("[data-case]").forEach(note => { note.hidden = false; });
+        }
         svg.replaceWith(picture);
         controls.remove();
         figure.classList.remove("is-ready", "is-expanded");

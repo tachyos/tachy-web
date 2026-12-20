@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Warp Runtime — TachyOS 生态</title>
-  <meta name="description" content="AI 原生执行容器与节点运行时：Warp Bubble 执行封体、Activation 状态机、fencing 校验、Provider 接口与隔离模型。设计基线 + 本机参考实现。">
+  <meta name="description" content="推理请求结束后，下一项任务何时能用上它占过的资源？Warp 要把执行后端确认的可用容量及时交给调度器，同时控制原任务的恢复代价。">
   <meta property="og:title" content="Warp Runtime — TachyOS 生态">
-  <meta property="og:description" content="AI 原生执行容器与节点运行时。">
+  <meta property="og:description" content="推理请求结束后，下一项任务何时能用上它占过的资源？Warp 要把执行后端确认的可用容量及时交给调度器，同时控制原任务的恢复代价。">
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/warp-runtime.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/warp-runtime.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/warp-runtime.html">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261220c">
 </head>
 <body>
 
@@ -37,13 +37,12 @@
 
   <header class="page-hero">
     <div class="container">
-      <span class="kicker">Ecosystem · 节点执行权威</span>
+      <span class="kicker">节点执行</span>
       <h1>Warp Runtime</h1>
-      <p class="lede">AI 原生执行容器与节点运行时。Warp 是 AI 工厂的执行容器层，
-      承载执行封体、运行激活与执行片——曲率泡携带状态跨越节点、Cell 和资源域。</p>
+      <p class="lede">推理请求结束后，下一项任务何时能用上它占过的资源？Warp 要把执行后端确认的可用容量及时交给调度器，同时控制原任务的恢复代价。</p>
       <div class="badge-row">
         <span class="badge">Rust · Apache-2.0</span>
-        <span class="badge gray">Loom 是调度权威，Warp 是节点执行权威</span>
+        <span class="badge gray">本机参考实现</span>
         <a class="badge" href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">github.com/tachyos/warp-runtime ↗</a>
       </div>
     </div>
@@ -52,17 +51,41 @@
   <main>
 
     <!-- 定位 -->
-    <section class="section">
+    <section class="section argument" id="comparison" aria-labelledby="comparison-title">
       <div class="container">
-        <blockquote class="principle">
-          "执行封体描述一次隔离执行所需的完整逻辑条件：制品、资源、状态、安全、质量与恢复策略。"
-          <small>—— Warp Bubble 的对象设计原则</small>
-        </blockquote>
-        <p style="margin-top:22px;max-width:46em">
-          Warp 消费 <a href="loom-orchestrator.html">Loom</a> 发放的 RuntimeActivation、ExecutionQuantum、
-          run_epoch 与 fencing_token，在节点上完成验证、隔离、租约映射与结算；
-          通过 <a href="tachy-infer.html">TachyInfer</a> Adapter Registry 接入推理框架；
-          Prefill/Decode 的 KV 传输实际执行委托给 Tachy 数据面，不在 Warp 内复制 NIXL / RDMA。</p>
+        <div class="section-head">
+          <span class="kicker">现有方案与适用边界</span>
+          <h2 id="comparison-title">从“请求结束”到“下一项能开始”，还差哪一步？</h2>
+          <p>Docker 和 Podman 可以让模型服务常驻。<a href="https://github.com/opencontainers/runtime-spec/blob/main/runtime.md">OCI 的运行状态</a>描述容器进程的生命周期。容器仍在运行时，<a href="https://docs.vllm.ai/en/stable/features/sleep_mode/">vLLM 的休眠机制</a>已经可以释放模型占用的显存。在服务持续接收请求时，<a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">vLLM 的缓存管理器</a>还会把无人引用的块放回空闲队列，即使缓存内容仍可命中。</p>
+          <p>启用相应的 KV 连接器时，vLLM 在释放块之前调用 <a href="https://docs.vllm.ai/en/stable/api/vllm/distributed/kv_transfer/kv_connector/v1/base/"><code>request_finished</code></a>。连接器可以接手后续异步释放。因此，节点若只把“请求已返回”转发给调度器，就丢掉了引擎本来能够区分的信息。</p>
+        </div>
+        <div class="argument-pair">
+          <figure>
+            <p>设一个 Agent 刚结束推理，正在等测试结果。另一个请求在同一引擎内排队，恰好缺一个可写的 KV 缓存块。两种情形下，容器都在运行，前一个请求也都已结束。</p>
+            <table aria-describedby="case-caption">
+              <thead><tr><th scope="col">引擎内的状态</th><th scope="col">可重用？</th><th scope="col">后续动作</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">最后一个引用已解除，无在途读写</th><td>可以</td><td>分配给排队请求</td></tr>
+              <tr><th scope="row">异步传输仍在读取该块</th><td>暂时不行</td><td>等待读取完成或另找空闲块</td></tr>
+              </tbody>
+            </table>
+            <figcaption id="case-caption">假设该块满足其他分配条件。这里讨论同一内存池内的重用，归还给其他进程还需要设备分配器释放相应显存。</figcaption>
+          </figure>
+          <div class="argument-result">
+            <h3>节点需要一份完成回执</h3>
+            <p>仅凭请求结束就派发，可能把仍在使用的容量算进去。保守地多等一段时间，已经空闲的块又可能闲置。关键在于，跨引擎的调度器能否及时看到并正确使用这一区别。</p>
+            <p>按设计，Loom 决定何时暂停或恢复。Warp 在节点上把后端的传输、引用和清理完成信号关联到这次执行租约，只报告已经可以重新分配的容量。恢复时，若授权、预算和后端允许，准备执行环境与取回状态可以并行。后端不给出可靠信号时，Warp 也不能提前承诺容量。</p>
+          </div>
+        </div>
+        <div class="argument-test" id="evaluation">
+          <h3>如何验证收益</h3>
+          <p>保留原生缓存和异步卸载，让现有调度器也接收同样的完成信号。在能复现相应负载时，还应对照 <a href="https://arxiv.org/html/2602.13692v1">ThunderAgent 按程序暂停与恢复</a>、<a href="https://arxiv.org/abs/2611.25112">TripleKV 根据工具返回时间预取状态</a>的方案。分别开关等待期回收和恢复预取，测量排队请求何时真正开始、工具返回至首个可交付词元的 P99，以及每 GPU 小时的合格产出。计入错误预取和重算。没有排队需求时，主动转存反而可能更慢。</p>
+          <p class="argument-scope"><strong>当前证据</strong> 模拟后端能验证生命周期和逻辑结算。真实 GPU 上何时可重新分配、其他任务何时实际用上这份容量，需要分别测量。</p>
+          <div class="argument-links">
+            <a href="docs.html#ecosystem-relationships">四个组件的对照方法 →</a>
+            <a href="faq.html#faq-containers">已有 Docker 和 Podman，为什么还需要 Warp？ →</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -71,7 +94,7 @@
       <div class="container">
         <div class="section-head">
           <span class="kicker">Concepts</span>
-          <h2>核心领域概念</h2>
+          <h2>设计中的核心对象</h2>
         </div>
         <div class="table-wrap">
           <table>
@@ -81,7 +104,7 @@
                   <td>一次隔离的推理 / Agent / 工具执行空间。不等于容器镜像，不能携带裸指针、长期密钥或节点私有路径。
                   组成：ArtifactRef、RuntimeProfileRef、ResourceContract、StateRef[]、SecurityContract、QualityContract、RecoveryPolicy、created_run_epoch</td></tr>
               <tr><td><code>RuntimeActivation</code></td>
-                  <td>一次 Run 在某 Provider 上的实际实例；11 态状态机
+                  <td>一次 Run 在某 Provider 上的实际实例；生命周期
                   Proposed → Validating → Starting → Active → {Pausing→Suspended | Canceling | Completing | Failed} → Released，只有结算终态才释放预算</td></tr>
               <tr><td><code>ExecutionQuantum</code></td>
                   <td>有界活跃资源租约，可覆盖一次 Prefill、一段 Decode 或一轮工具执行；不是逐 Token 全局许可</td></tr>
@@ -98,29 +121,12 @@
     </section>
 
     <!-- 架构 -->
-    <section class="section dark">
+    <section class="section soft">
       <div class="container">
-        <div class="section-head">
-          <span class="kicker">Architecture</span>
-          <h2>Provider 类型与隔离模型</h2>
-        </div>
-        <div class="grid cols-2">
-          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
-            <h3 style="color:#E4F0F2">Provider 类型</h3>
-            <p style="color:#9DB4BC">
-              InferenceProvider（经 TachyInfer 接入五框架）· AgentRuntimeProvider ·
-              ToolRuntimeProvider · ArtifactProvider · StateProvider。<br>
-              逻辑接口：<code style="background:rgba(84,214,201,.1);color:var(--cyan)">ValidateProfile / StartActivation / BindState / Invoke / CancelActivation / CheckpointContinuation / SettleActivation</code>。
-              能力声明（可取消 / 可检查点 / 可迁移 / 可分叉…）是必要条件，不是事实证明。</p>
-          </div>
-          <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)">
-            <h3 style="color:#E4F0F2">按风险划分隔离等级</h3>
-            <p style="color:#9DB4BC">
-              可信模型引擎 —— 独立进程 / 设备分区；<br>
-              受信工具 —— Wasm / WASI；<br>
-              不可信代码 —— Firecracker 微型虚拟机；<br>
-              高影响操作 —— 微 VM + 人工确认 / 双重授权。</p>
-          </div>
+        <div class="section-head"><span class="kicker">Node lifecycle</span><h2>容器常驻时，一次请求怎样让出资源？</h2><p>以下是 Warp 与执行后端（Provider）的协作设计。资源能否交还、何时可以复用，取决于后端提供的能力和完成信号。</p></div><div class="grid cols-3">
+          <article class="card"><span class="card-index">01 / PAUSE</span><h3>停在可恢复的位置</h3><p>任务即将等待工具时，记录下一步所需的状态和工具调用进度。如果等待时间短于交还和恢复的代价，就保留当前资源。</p></article>
+          <article class="card"><span class="card-index">02 / RELEASE</span><h3>确认下一项任务能用</h3><p>停止提交新工作，确认在途计算与传输结束，再让后端交还资源。只有其他请求能安全占用这些资源，才算真正腾出了容量。</p></article>
+          <article class="card"><span class="card-index">03 / RESUME</span><h3>把准备工作并行做</h3><p>有明确授权及足够预算时，可以一边准备执行环境，一边取回可用状态。节点确认两者就绪后才启动计算。缺失时按计划重算，失去授权时停止。</p></article>
         </div>
       </div>
     </section>
@@ -128,37 +134,9 @@
     <!-- 成熟度 -->
     <section class="section">
       <div class="container">
-        <div class="section-head">
-          <span class="kicker">Status</span>
-          <h2>当前能力边界</h2>
-          <p>仓库自我定位：<b>设计基线 + 单进程内存参考实现</b>（warp-core crate，依赖仅 serde/serde_json，
-          <code>forbid(unsafe_code)</code>），git 标记"完成 M1 本机联调参考切片"。</p>
-        </div>
-        <div class="split">
-          <div class="col done">
-            <h3>✓ 已实现（本机参考）</h3>
-            <ul>
-              <li>确定性 Activation 状态机（11 态 + 非法迁移拒绝）</li>
-              <li>activation / run_epoch / attempt / fencing_token 四元校验（<code>assert_fenced</code>）</li>
-              <li>Provider 能力与布局硬约束校验；RuntimeProfile 布局漂移（layout drift）拒绝</li>
-              <li>StateBinding 六类发布分类 + 租户 / 布局指纹 / 运行纪元发布前校验</li>
-              <li>ExecutionPlan guards 失败时的 Replay fallback 路径选择</li>
-              <li>NodeAgent、MockInferenceProvider（幂等回执 + fencing 拒绝）、MockToolProvider</li>
-              <li>Completion 携带 fencing token 与 Provider revision；WarpCapsule 与制品签名校验</li>
-              <li>DeviceMemoryPool 逻辑租约：设备、租户、字节数、Activation、运行纪元、尝试与过期状态；不包含真实 GPU 指针</li>
-              <li>JSON 合同序列化回环测试；离线检查（含 gpu_pointer / mr_handle 等不可移植字段拦截）</li>
-            </ul>
-          </div>
-          <div class="col todo">
-            <h3>○ 规划中</h3>
-            <ul>
-              <li>真实节点代理守护进程、真实沙箱（Wasm / 微 VM）与 GPU 生命周期</li>
-              <li>Provider SDK 与 RPC、一致性测试套件</li>
-              <li>跨节点迁移与真实数据面接入</li>
-              <li>制品签名 / 撤回 / 分发工具、运行事实导出、本地故障注入工具</li>
-              <li>M6（Apple MLX / Metal）与 Spark（CUDA / NVIDIA Runtime）两类目标设备适配</li>
-            </ul>
-          </div>
+        <div class="section-head"><span class="kicker">Validation</span><h2>哪些能力可以验证？</h2></div><div class="grid cols-2">
+          <article class="card"><span class="card-index">01 / LOCAL</span><h3>本机参考实现</h3><p>模拟后端可验证任务的启动、暂停、恢复、过期结果拒收和逻辑资源结算。可以检查不合格的状态是否会被拒绝。</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>逻辑结算无法说明显存何时真正空出。仍需用常驻模型和真实设备测量在途工作结束时间、下一项请求启动时间和恢复代价。</p></article>
         </div>
       </div>
     </section>
@@ -166,28 +144,7 @@
     <!-- 文档 -->
     <section class="section soft">
       <div class="container">
-        <div class="section-head">
-          <span class="kicker">Docs</span>
-          <h2>文档与资源</h2>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>文件</th><th>主题</th></tr></thead>
-            <tbody>
-              <tr><td><code>docs/ARCHITECTURE.md</code> <span class="badge gray">v0.10</span></td><td>组件边界、对象模型、状态机、Provider 接口、隔离模型、制品部署（M6 / Spark）、关键不变量</td></tr>
-              <tr><td><code>docs/SECURITY.md</code> <span class="badge gray">v0.4</span></td><td>威胁模型（提示注入 / 旧执行迟到写入 / 侧信道）、安全不变量、供应链与审计</td></tr>
-              <tr><td><code>docs/FRONTIER_REVIEW.md</code> <span class="badge gray">v0.4</span></td><td>外部前沿审阅：Dynamo、Ray Serve LLM、Kueue、Temporal、Firecracker、Wasmtime / Wassette、MCP</td></tr>
-              <tr><td><code>docs/VALIDATION.md</code> <span class="badge gray">v0.7</span></td><td>验证计划 A–F 六道门：契约 / 正确性 / 故障注入 / 性能经济对照 / 运维 / 模型部署</td></tr>
-              <tr><td><code>docs/LOCAL_DEVELOPMENT.md</code></td><td>本机构建测试、M1 流程示例、实现清单</td></tr>
-              <tr><td><code>schema/</code>（6 份）</td><td>execution-envelope · runtime-profile · provider-capabilities · completion · tool-intent · tool-receipt</td></tr>
-              <tr><td><code>crates/warp-core/</code></td><td>唯一 Rust crate：状态机 / fencing / 能力合同 / 状态绑定 / 制品与事实</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p style="margin-top:18px;font-size:14.5px;color:var(--ink-soft)">
-          相关组件：<a href="loom-orchestrator.html">Loom Orchestrator</a>（发放 Activation 与租约）·
-          <a href="tachy-infer.html">TachyInfer</a>（推理 Provider 合同）·
-          <a href="tachy-console.html">Tachy Console</a>（只读 Warp 事实，不直连 Provider）</p>
+        <div class="section-head"><span class="kicker">Explore</span><h2>代码与协作关系</h2><p><a href="https://github.com/tachyos/warp-runtime">GitHub ↗</a> · <a href="ecosystem.html#components">生态协作图</a> · <a href="roadmap.html">验证路线图</a></p></div><p class="lead-copy"><a href="loom-orchestrator.html">Loom Orchestrator</a> · <a href="tachy-infer.html">TachyInfer</a> · <a href="tachy-console.html">Tachy Console</a></p>
       </div>
     </section>
 
@@ -201,7 +158,7 @@
             <img src="assets/img/favicon.svg" alt="">
             <span>TachyOS</span>
           </div>
-          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+          <p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p>
         </div>
         <div>
           <h4>生态组件</h4>
@@ -215,6 +172,7 @@
         <div>
           <h4>资源</h4>
           <ul>
+            <li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li>
             <li><a href="docs.html">文档中心</a></li>
             <li><a href="roadmap.html">路线图</a></li>
             <li><a href="brand.html">品牌资源</a></li>
@@ -230,7 +188,7 @@
         </div>
       </div>
       <div class="footer-motto">
-        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span>
         <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
       </div>
     </div>

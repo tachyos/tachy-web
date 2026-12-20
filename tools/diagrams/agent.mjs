@@ -7,13 +7,6 @@ const ticket = [
   ["核实结果", "Verifying", "blue"],
   ["工单 #42", "Ticket #42", "mint"]
 ];
-const state = [
-  ["存快照", "Save", "blue"],
-  ["记进度", "Log", "mint"],
-  ["等回执", "Wait", "amber"],
-  ["验权限", "Check", "mint"],
-  ["可恢复", "Ready", "blue"]
-];
 
 function waiting(x, y, width) {
   return icon("wait", x, y, width, 3, "amber") + lit(3,
@@ -96,92 +89,5 @@ export const agentFlow = {
     text(180, 374, "恢复", "Resume", 14, "mint"),
     icon("answer", 90, 388, 59, 5),
     status(90, 430, 141, ticket, 14)
-  ]
-};
-
-export const agentData = {
-  title: ["Agent 工厂的数据流", "Agent factory data flow"],
-  description: [
-    "同一 AgentRun 可以更换执行实例。工作区快照和工具产物保存在数据层，Loom 保存恢复位置与引用。新实例重新取得数据租约，验证就绪后按回执继续。",
-    "One AgentRun can use successive activations. Store workspace snapshots and tool artifacts in the data layer. Loom retains the resume position and references. The new activation revalidates access and waits for ready data."
-  ],
-  wide: () => [
-    icon("warp", 96, 176, 105, 1),
-    text(96, 254, "执行 A", "Activation A", 19, "white", 620),
-    text(96, 279, "等待前", "Before waiting", 15),
-    tag(96, 49, 131, "Run · A-17", null, "mint", 15),
-    icon("warp", 964, 176, 105, [5, .44, 1]),
-    text(964, 254, "执行 B", "Activation B", 19, "white", 620),
-    text(964, 279, "恢复后", "After resuming", 15),
-    tag(964, 49, 131, "Run · A-17", null, "mint", 15),
-
-    panel(261, 22, 538, 126),
-    icon("journal", 324, 84, 86, 2),
-    text(384, 62, "Loom · 运行日志", "Loom · Run journal", 19, "white", 620, "start"),
-    text(384, 94, "恢复位置与状态引用", "Resume point and state reference", 16, "muted", 500, "start"),
-    text(384, 122, "Continuation + StateRef", null, 15, "mint", 550, "start"),
-    icon("receipt", 746, 79, 68, 3, "blue"),
-    text(746, 133, "工具回执", "Receipt", 14, "blue"),
-    route(2, "M141 132V109Q141 90 160 90H260", "control", .46, .96),
-    text(207, 77, "记录进度", "Checkpoint", 14, "mint"),
-    route(4, "M800 90H898Q915 90 915 108V132", "report", .03, .5),
-    text(855, 76, "恢复信息", "References", 14, "blue"),
-
-    panel(261, 231, 538, 127, "blue"),
-    text(530, 264, "Tachy 数据层", "Tachy Data Layer", 19, "white", 620),
-    icon("workspace", 324, 300, 85, 1, "blue"),
-    text(385, 301, "工作区快照", "Workspace", 17, "white", 600, "start"),
-    text(385, 326, "日志 · v3", "Log · v3", 15, "blue", 550, "start"),
-    icon("file", 746, 296, 73, 3, "blue"),
-    text(687, 301, "工具产物", "Tool artifact", 17, "white", 600, "end"),
-    text(687, 326, "工单 · #42", "Ticket · #42", 15, "blue", 550, "end"),
-    route(1, "M151 222H184Q198 222 198 236V286Q198 301 213 301H260", "data"),
-    text(198, 326, "保存快照", "Snapshot", 14, "blue"),
-    route(2, "M324 230V149", "report", .02, .42),
-    text(339, 196, "版本引用", "Version ref", 14, "blue", 500, "start"),
-    route(3, "M746 230V149", "report"),
-    text(731, 196, "结果引用", "Result ref", 14, "blue", 500, "end"),
-    status(530, 190, 157, [
-      ["保存快照", "Save snapshot", "blue"],
-      ["登记恢复位置", "Log resume point", "mint"],
-      ["等待工具回执", "Await receipt", "amber"],
-      ["重新核验权限", "Recheck access", "mint"],
-      ["验证后恢复", "Verify and resume", "blue"]
-    ]),
-    route(4, "M912 203H857Q841 203 841 219V252H800", "control", .54, .98),
-    text(868, 188, "请求数据", "Request", 14, "mint"),
-    route(5, "M800 301H870Q891 301 891 280V242Q891 227 906 227H920", "data"),
-    text(869, 326, "验证后读取", "Verified read", 14, "blue")
-  ],
-  compact: () => [
-    icon("warp", 67, 47, 61, 1),
-    text(67, 98, "执行 A", "Activation A", 15, "white", 620),
-    icon("warp", 293, 47, 61, [5, .44, 1]),
-    text(293, 98, "执行 B", "Activation B", 15, "white", 620),
-    tag(180, 44, 116, "Run · A-17", null, "mint", 14),
-    text(180, 75, "同一任务", "Same task", 14),
-    panel(57, 160, 246, 93),
-    icon("journal", 94, 202, 57, 2),
-    text(133, 192, "Loom · 运行日志", "Loom · Journal", 15, "white", 620, "start"),
-    text(133, 217, "恢复位置与引用", "Resume point + refs", 14, "mint", 550, "start"),
-    text(133, 238, "Continuation", null, 13, "muted", 500, "start"),
-    route(2, "M93 108V159", "control", .46, .92),
-    text(105, 137, "记录", "Log", 13, "mint", 500, "start"),
-    route(4, "M267 159V108", "report", .03, .42),
-    text(253, 137, "读取", "Read", 13, "blue", 500, "end"),
-    route(4, "M315 108V302Q315 315 302 315H297Q289 315 289 326", "control", .49, .97),
-    panel(43, 327, 274, 113, "blue"),
-    icon("workspace", 108, 365, 55, 1, "blue"),
-    icon("file", 250, 365, 54, 3, "blue"),
-    text(108, 407, "快照 v3", "Snapshot v3", 14, "white", 600),
-    text(250, 407, "工单 #42", "Ticket #42", 14, "white", 600),
-    text(180, 429, "Tachy 数据层", "Tachy Data Layer", 14, "blue", 600),
-    route(1, "M31 47H26Q12 47 12 61V367Q12 379 24 379H42", "data"),
-    route(2, "M108 326V254", "report", .03, .43),
-    text(97, 294, "状态引用", "StateRef", 13, "blue", 500, "end"),
-    route(3, "M250 326V254", "report"),
-    text(262, 294, "结果引用", "Result", 12, "blue", 500, "start"),
-    status(180, 290, 91, state, 13),
-    route(5, "M318 379H336Q348 379 348 367V61Q348 47 334 47H329", "data")
   ]
 };

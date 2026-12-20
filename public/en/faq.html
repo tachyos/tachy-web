@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Frequently asked questions — TachyOS</title>
-  <meta name="description" content="Follow a report summary and a support ticket through TachyOS to understand inference scheduling, recovery, KV cache reuse, tenant isolation, and current implementation status.">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Frequently asked questions — TachyOS"><meta property="og:description" content="Follow a report summary and a support ticket through TachyOS to understand inference scheduling, recovery, KV cache reuse, tenant isolation, and current implementation status."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="description" content="When do Warp, Loom, TachyInfer, and Console add value to existing containers, schedulers, and inference engines? Explore state reuse, GPU sharing, open interfaces, and current test coverage.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Frequently asked questions — TachyOS"><meta property="og:description" content="When do Warp, Loom, TachyInfer, and Console add value to existing containers, schedulers, and inference engines? Explore state reuse, GPU sharing, open interfaces, and current test coverage."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/faq.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/faq.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/faq.html">
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261220-faq">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261220b">
 </head>
 <body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner">
@@ -21,9 +21,11 @@
     <div class="container">
       <span class="kicker">TachyOS · FAQ</span>
       <h1>Frequently asked questions</h1>
-      <p class="lede">When you ask a second question about a report, must the model read it all over again? If an agent submits a ticket and gets no reply, can it try again? Both decisions depend on knowing what has already happened and which results are safe to use.</p>
+      <p class="lede">Does a second question about a report require reading it all over again? Can another request use the GPU while an agent waits for a tool? Follow a report query and a support ticket to see where TachyOS aims to reduce repeated work and waiting.</p>
       <nav class="faq-links" aria-label="On this page">
         <a href="#faq">Questions</a>
+        <a href="#faq-containers">Why Warp?</a>
+        <a href="#faq-open">Open source and products</a>
         <a href="#glossary">Glossary</a>
         <a href="#implementation">Implementation status</a>
       </nav>
@@ -34,26 +36,43 @@
     <section class="section dark" id="faq">
       <div class="container">
         <div class="section-head">
-          <h2>From concepts to the execution path</h2>
-          <p>When choosing an execution plan, TachyOS is designed to check access rights and computational requirements before comparing the costs of queueing, moving data, and recomputing. <a href="#implementation">What have local tests verified?</a></p>
+          <h2>How can the same hardware do more useful work?</h2>
+          <p>Every task must meet its data protection and correctness requirements. Within those limits, TachyOS aims to cut queueing, data transfers, and repeated computation. <a href="#implementation">What has been tested?</a></p>
         </div>
         <div class="faq-layout">
           <nav class="faq-index" id="faq-topics" aria-labelledby="faq-index-title">
             <p id="faq-index-title">Browse by topic</p>
-            <a href="#faq-objects"><span aria-hidden="true">01</span>Factory and Cell</a>
+            <a href="#faq-objects"><span aria-hidden="true">01</span>Adoption and tasks</a>
             <a href="#faq-runtime"><span aria-hidden="true">02</span>Warp and inference</a>
             <a href="#faq-scheduling"><span aria-hidden="true">03</span>Loom and data locality</a>
             <a href="#faq-security"><span aria-hidden="true">04</span>Routing, APIs, and access</a>
           </nav>
           <div class="faq-panels">
             <section class="faq-group" id="faq-objects" aria-labelledby="faq-objects-title">
-              <h3 class="faq-group-title" id="faq-objects-title"><span aria-hidden="true">01</span>Factory, Cell, and the life of a task</h3>
+              <h3 class="faq-group-title" id="faq-objects-title"><span aria-hidden="true">01</span>Adopting Tachy and measuring task performance</h3>
+              <article class="faq-item" id="faq-performance">
+                <h4>How can I tell whether Tachy improves cluster performance?</h4>
+                <div class="faq-answer">
+                  <p>Start with a well-tuned service. Keep its models loaded and its batching, caching, and routing optimizations enabled. Use the same hardware, models, and requests, with the same requirements for data protection, computational correctness, output quality, and response times.</p>
+                  <p>Compare <strong>how much work the same devices complete per hour</strong>, counting only results that meet both quality and response time targets. For a fixed amount of work, compare elapsed time and resource use. Include failed attempts, cancellations, and retries. Check the slowest requests for each tenant, since an average can hide long waits.</p>
+                  <p>The examples below explain where Tachy aims to save time or resources. <a href="#implementation">Local tests so far</a> do not establish a speedup on a real cluster.</p>
+                  <p>Then give the same information to the existing system and use its extension points to test the same policy. Equal gains point to the information or policy. <a href="docs.html#ecosystem-relationships">Compare the four cases →</a></p>
+                </div>
+              </article>
               <article class="faq-item" id="faq-factories">
                 <h4>What do token factories and agent factories manage?</h4>
                 <div class="faq-answer">
                   <p>A Factory in TachyOS brings together the models, tools, compute resources, and service objectives for a class of work.</p>
                   <p>Suppose a user asks for a summary of a quarterly report. For a <strong>token factory</strong>, a useful measure is how many tokens it can deliver per second while meeting quality and response time targets.</p>
                   <p>Now suppose a user asks an agent to read an error log and open a ticket. For an <strong>agent factory</strong>, drafting the ticket is just the first step. The system also needs to establish that the ticket was created only once and keep a record of who authorized it.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-open">
+                <h4>Can I use just the data layer? Which software will be open source?</h4>
+                <div class="faq-answer">
+                  <p>Yes. You can implement the <a href="data-layer-spec.html">open Tachy Data Layer specification</a> in an existing framework, scheduler, or storage service without deploying all of TachyOS or buying hardware.</p>
+                  <p>TachyKV, TachyFS, TachyVec, and Braid are closed-source software. Their corresponding hardware and software systems are TachyKVBox, TachyFlash / TachyNode, TachyMemBox, and TachyArray. See the <a href="ecosystem.html#standard-systems">standard systems</a> for each product’s functions and public interfaces.</p>
+                  <p>Tachy plans to open source the rest of the software, including Loom, Warp, TachyInfer, and Console. Check the <a href="community.html">community page</a> for links to each project’s published source, releases, and license.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-cell">
@@ -66,9 +85,10 @@
               <article class="faq-item" id="faq-waiting">
                 <h4>How can an agent give up its GPU while waiting for a tool?</h4>
                 <div class="faq-answer">
-                  <p>Suppose task A-17 has finished analyzing the log and is waiting for a ticket number. There is no model computation to do in the meantime. A continuation records <strong>where to resume</strong> and refers to the state the task will need. Once outstanding computations and transfers finish safely, the agent can release its idle GPU resources.</p>
+                  <p>Suppose task A-17 has finished analyzing the log and is waiting for a ticket number. There is no model computation to do in the meantime. A continuation records <strong>where to resume</strong> and refers to the state the task will need. Once outstanding computations, transfers, and cleanup finish, the agent can release the GPU resources it no longer needs.</p>
                   <p>The task (<code>Run</code>) persists throughout the wait. The instance on this node (<code>RuntimeActivation</code>) can end and the time-limited GPU allocation (<code>ExecutionQuantum</code>) can be released. The tool call can continue under its own lease.</p>
                   <p>When the receipt arrives, Loom can grant a new lease for A-17. An instance on another node can recheck access, read the saved log version and call record, and <a href="ecosystem.html#agent-data">resume from that point</a>. The task is still A-17.</p>
+                  <p>Only reassignable resources count. If other tasks still reference the same blocks, pausing this task may release no memory. <a href="warp-runtime.html#comparison">Compare two completion states →</a></p>
                 </div>
               </article>
               <article class="faq-item" id="faq-late-results">
@@ -93,8 +113,9 @@
               <article class="faq-item" id="faq-containers">
                 <h4>What does Warp Runtime add to Docker and Podman?</h4>
                 <div class="faq-answer">
-                  <p>The <a href="https://opencontainers.org/about/overview/">Open Container Initiative (OCI)</a> specifies standards for container images, distribution, and runtimes. Container engines such as Docker and Podman can run applications built to these standards. A running container alone tells us little about whether it may read a particular report or whether its output still belongs to the current task.</p>
-                  <p><a href="warp-runtime.html">Warp Runtime</a> checks the grant, model artifacts, device capabilities, and data versions on the execution node. It invokes the backend (Provider) and rechecks authorization before publishing the result. Permissions may have changed while the process was running.</p>
+                  <p>Docker and Podman can keep a model service alive while an engine releases GPU memory. vLLM supports <a href="https://docs.vllm.ai/en/stable/features/sleep_mode/">engine sleep</a>. During normal operation it can also <a href="https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/">reuse prefixes</a> and recycle <a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">unreferenced cache blocks</a>. An agent waiting for a tool need not monopolize memory.</p>
+                  <p>The challenge arises when a scheduler coordinates several backends. After a response, a block may be writable immediately or still being read by an asynchronous transfer. Container status and response time look identical. A short fixed delay risks dispatching too early. A long one can leave capacity idle.</p>
+                  <p><a href="warp-runtime.html#comparison">Warp Runtime</a> is designed to tie backend-confirmed capacity changes to the lease Loom can reassign. On resume, environment setup and data retrieval may overlap. If the existing engine and scheduler already do both, <a href="#implementation">hardware tests</a> must show what further delay or resource use Warp saves.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-profiles">
@@ -108,15 +129,16 @@
               <article class="faq-item" id="faq-node-agent">
                 <h4>Can one Warp Runtime manage several containers?</h4>
                 <div class="faq-answer">
-                  <p>The design allows a node agent to manage multiple activations at once. A backend might launch separate OCI containers for different activations or use native processes. There is no fixed mapping between activation count and container count.</p>
+                  <p>The design allows a node agent to manage multiple activations at once. A backend (Provider) might launch separate <a href="https://opencontainers.org/about/overview/">OCI</a> containers for different activations or use native processes. There is no fixed mapping between activation count and container count.</p>
                   <p>Local tests use a mock backend to check startup, state binding, and termination. Container density, GPU memory isolation, and resource cleanup after a crash still require tests on the target backend and hardware.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-infer">
                 <h4>If I use vLLM or SGLang, what does TachyInfer do?</h4>
                 <div class="faq-answer">
-                  <p>The inference engine performs the model computation. <a href="tachy-infer.html">TachyInfer</a> describes the required computation in an <code>InferPlan</code> and selects a compatible implementation (<code>BackendVariant</code>). The execution node checks the plan and the selected variant together.</p>
-                  <p>Consider a follow-up question about regional growth in the report. To reuse earlier state, the engine needs to know which model version, positions, and data layout produced it and whether it can read that state correctly. The <code>StateContract</code> specifies these conditions.</p>
+                  <p>vLLM and SGLang already reuse prefixes. <a href="https://docs.vllm.ai/en/stable/design/hybrid_kv_cache_manager/">vLLM’s hybrid cache manager</a> differentiates attention types. <a href="https://arxiv.org/abs/2612.18018">InferGen</a> also demonstrates how to derive incremental execution plans from a model.</p>
+                  <p>A scheduler choosing among backends can still be misled by a nine-token match. A can restore every state at step 9. B has the same KV prefix but can only recover a required recurrent state at step 6. It needs three extra steps.</p>
+                  <p><a href="tachy-infer.html#comparison">TachyInfer</a> aims to expose joint recovery points and replay requirements before dispatch. The information has to improve a decision or avoid work, with savings greater than planning and verification costs.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-correctness">
@@ -134,15 +156,18 @@
               <article class="faq-item" id="faq-loom">
                 <h4>What does Loom schedule? Does it handle every token?</h4>
                 <div class="faq-answer">
-                  <p><a href="loom-orchestrator.html">Loom</a> decides which tasks may use which resources and for how long. It makes these decisions at admission, at stage transitions, when a wait ends, or after a failure. It checks permissions, budgets, device capabilities, and data requirements before comparing the delays and costs of feasible options.</p>
-                  <p>For example, while generating the summary, the inference engine can batch several requests and generate tokens one step at a time. As long as the execution conditions hold, the engine can do this without requesting a new allocation from Loom for every token.</p>
+                  <p>Loom allocates resources at admission, stage changes, resumption and recovery. The engine schedules continuous batches and generates tokens within the lease.</p>
+                  <p><a href="https://docs.nvidia.com/dynamo/v1.8.0/knowledge-base/modular-components/router/routing-concepts">Dynamo</a> accounts for cache hits and active load. <a href="https://www.usenix.org/conference/nsdi26/presentation/luo">Agentix</a> uses program history. A policy limited to the current request can still miss chances to overlap tool waits with another inference.</p>
+                  <p>Suppose two calls each take 40 ms and just one has 50 ms of tool work afterwards. Starting that one first lets the other call run during the wait. <a href="loom-orchestrator.html#comparison">The Loom example</a> shows why later dependencies matter. An existing scheduler that sees and uses those dependencies may already suffice.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-infrastructure">
                 <h4>What does Loom decide in a Kubernetes or Slurm cluster?</h4>
                 <div class="faq-answer">
-                  <p>The <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/">Kubernetes scheduler</a> selects nodes for Pods. <a href="https://slurm.schedmd.com/overview.html">Slurm</a> allocates cluster resources and schedules jobs. Either environment can supply a pool of machines and devices for an inference service.</p>
-                  <p>Within that pool, Loom decides which request to admit first, when a stage needs a GPU, and whether a task can reuse its state after an interruption. If the cluster assigns eight GPUs to an inference service, Loom may use only those eight devices for the duration of the allocation.</p>
+                  <p>The <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/">Kubernetes scheduler</a> places Pods, and <a href="https://slurm.schedmd.com/overview.html">Slurm</a> allocates resources to jobs. If an inference service has eight GPUs for a fixed period, Loom must work within that allocation.</p>
+                  <p>Suppose a task is about to resume. Its state is on a busy node. Another node is free but would need to fetch the state or recompute it. Loom weighs <strong>waiting, moving the state, or recomputing elsewhere</strong> against the task’s deadline and the delays each choice imposes on other requests.</p>
+                  <p>If your scheduler and router already make these trade-offs well, you can keep them and <a href="#faq-open">adopt the data layer independently</a>.</p>
+                  <p>Existing platforms can be extended. For instance, <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/">Kubernetes scheduling plugins</a> can score nodes and reserve resources. Evaluate Loom when tasks within a Pod need different stage schedules and the current extensions cannot act on that information efficiently.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-bare-metal">
@@ -189,8 +214,8 @@
               <article class="faq-item" id="faq-routing">
                 <h4>How do Loom and TachyAware share routing decisions?</h4>
                 <div class="faq-answer">
-                  <p>Loom determines <strong>which endpoints are allowed</strong>. Its <code>RouteScope</code> specifies the eligible endpoints, tenant, budget, and expiry. TachyAware uses queue and data locality information to decide <strong>which of those endpoints should receive this request</strong> and records a <code>RouteDecision</code>.</p>
-                  <p>Suppose the scope lists only A and B. Even if C is idle, the router cannot select it. If the grant expires before the request reaches B, Warp refuses to start work under the expired decision. The system must obtain a valid grant.</p>
+                  <p>Loom sets the <strong>allowed set of endpoints</strong> in a <code>RouteScope</code>, along with the tenant, budget, and expiry. TachyAware checks authorization and data readiness, then compares queueing, transfer, and startup costs. The resulting <code>RouteDecision</code> records <strong>where this request should go</strong>.</p>
+                  <p>If the scope lists A and B, an idle C is ineligible. Even if B is predicted to be fastest, the current reference implementation excludes it until the required data is ready. If B later qualifies and is selected, Warp must still recheck authorization before starting work.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-data-ready">
@@ -207,6 +232,14 @@
                 <div class="faq-answer">
                   <p>Permission to read the report covers the report itself. Suppose tenant A prepends a private instruction and tenant B does not. By the time the model reads the same sentence in the report, the two contexts differ and so may their KV states. Giving B access to A’s cache could change the computation and expose A’s private information.</p>
                   <p>A service can put the shareable content in a common input prefix, specify who may use it, and verify the computation and current grant on every reuse. Private inputs stay isolated. Once access is revoked, new reads under that grant must be denied even if the cache is still present.</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-console-purpose">
+                <h4>Why use Tachy Console if I already have monitoring dashboards?</h4>
+                <div class="faq-answer">
+                  <p><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry</a> connects operations across services. <a href="https://argo-rollouts.readthedocs.io/en/latest/features/analysis/">Argo Rollouts</a> can compare versions and control deployment with metrics. What does a success count measure, a completed attempt or a qualified result delivered to a user?</p>
+                  <p>Two versions may each record 100 successful calls. If one includes 20 duplicate successes, it may have delivered only 80 distinct tasks. A call-level success threshold can therefore approve a regression.</p>
+                  <p><a href="tachy-console.html#comparison">Tachy Console</a> aims to reconcile attempts, versions and deliveries by original task. Existing tools can consume that same metric. Give both stacks identical records and compare qualified work lost during an incident and the cost of recovery.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-console">
@@ -266,7 +299,7 @@
           </div>
           <div>
             <dt><a href="#faq-containers">Warp Runtime</a></dt>
-            <dd>The execution system on a node. It verifies conditions, invokes the backend, and reports the outcome and resource use.</dd>
+            <dd>The runtime on a node. It connects a task’s state and resources to its backend and checks when other tasks can use those resources.</dd>
           </div>
         </dl>
       </div>
@@ -291,7 +324,7 @@
             <dt>Warp Runtime</dt>
             <dd>
               <p>A mock execution rejects incomplete or late prefill receipts before decoding can begin. It also rechecks for revocation before publishing output.</p>
-              <p>Container isolation, GPU cleanup, and recovery on another node still need hardware tests.</p>
+              <p>Local tests simulate allocating and returning GPU memory. Container isolation, physical GPU memory reclamation, recovery on another node, and the time each takes still need hardware tests.</p>
             </dd>
           </div>
           <div>
@@ -325,7 +358,7 @@
         </dl>
         <div class="note">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-          <div>To measure the benefit of reuse, run the same workload with reuse enabled and disabled. Hold the model, hardware, request order, permissions, and quality requirements fixed. Compare time to first token, total response time, bytes moved, and throughput within service targets. A cache hit rate alone cannot establish a speedup.</div>
+          <div>To test Warp, keep the engine and scheduling policy fixed and replay the same request arrivals. Measure the wait from a tool’s reply to the next token, how much released memory other tasks actually use, and how many tasks meet quality and deadline targets per GPU-hour.</div>
         </div>
       </div>
     </section>
@@ -334,15 +367,15 @@
       <div class="container">
         <div class="section-head center"><h2>Further reading</h2></div>
         <div class="grid cols-3">
-          <a class="card" href="vision.html"><h3>Design philosophy</h3><p>Which results are worth keeping, and how can we check that they are still safe to use?</p><span class="more">Read the vision →</span></a>
+          <a class="card" href="vision.html"><h3>Design philosophy</h3><p>When is it worth retrieving previous results, and when is it faster to recompute them?</p><span class="more">Read the vision →</span></a>
           <a class="card" href="ecosystem.html"><h3>Ecosystem diagrams</h3><p>Follow execution and data movement as a model summarizes a report and an agent opens a ticket.</p><span class="more">Explore the ecosystem →</span></a>
-          <a class="card" href="docs.html"><h3>Technical documentation</h3><p>Find the architecture, the Tachy Data Layer specification, and the inference systems paper.</p><span class="more">Open the docs →</span></a>
+          <a class="card" href="docs.html"><h3>Technical documentation</h3><p>Read the data layer interfaces and see how existing frameworks and services can connect.</p><span class="more">Open the docs →</span></a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">AI-native execution and orchestration<br>for token factories and agent factories.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="faq.html">FAQ</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Data security and performance are joint system constraints.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="faq.html">FAQ</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
   <script src="../assets/js/main.js"></script>
 </body>
 </html>

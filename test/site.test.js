@@ -3,6 +3,9 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const { readdirSync, readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { runInNewContext } = require("node:vm");
 const { buildServer } = require("../server");
 
 let app;
@@ -67,12 +70,14 @@ test("四个组件均链接到已核验的 GitHub 公开镜像", async () => {
   }
 });
 
-test("社区页提供 tachy-web 镜像并标注生态仓暂不开源", async () => {
+test("社区页区分公开镜像、其余软件的开源目标和四项闭源软件", async () => {
   for (const url of ["/community.html", "/en/community.html"]) {
     const response = await app.inject({ method: "GET", url });
     assert.equal(response.statusCode, 200, url);
     assert.match(response.body, /https:\/\/github\.com\/tachyos\/tachy-web/);
-    assert.match(response.body, /暂不开源|Not currently open source/);
+    assert.match(response.body, /闭源私有软件|proprietary, closed-source software/);
+    assert.match(response.body, /逐步开源其余生态软件|aims to open-source the rest of the ecosystem/);
+    assert.match(response.body, /href="ecosystem\.html#standard-systems"/);
   }
 });
 
@@ -117,14 +122,15 @@ test("中英文生态页包含相同的五张图、竖版资源和无需脚本�
     const figures = [...page.matchAll(/<figure class="eco-figure" id="([^"]+)"[^>]*>([\s\S]*?)<\/figure>/g)];
     assert.deepEqual(figures.map(match => match[1]), diagramNames);
     for (const [, name, contents] of figures) {
-      const src = `${en ? "../" : ""}assets/diagrams/${name}.svg`;
+      const src = contents.match(/<img src="([^"#]+)(?:#en)?"/)[1];
+      assert.equal(src.split("?")[0], `${en ? "../" : ""}assets/diagrams/${name}.svg`);
       const wide = src + (en ? "#en" : "");
       assert.ok(page.includes(`href="#${name}"`));
       assert.ok(contents.includes(`src="${wide}"`));
       assert.ok(contents.includes(`href="${wide}"`));
       assert.ok(contents.includes(`srcset="${src}#${en ? "en-" : ""}portrait"`));
       assert.match(contents, /<img [^>]*alt="[^"]+"/);
-      assert.equal((contents.match(/<li><strong>/g) || []).length, 5, name);
+      assert.equal((contents.match(/<li><strong>/g) || []).length, name === "agent-data" ? 8 : 5, name);
     }
     assert.match(page, /assets\/js\/ecosystem\.js/);
     assert.match(page, /assets\/css\/ecosystem\.css/);
@@ -143,14 +149,52 @@ test("五张 SVG 均可单独播放，支持横竖版与减少动态效果，且
     assert.match(svg, /<view id="en-portrait"/);
     assert.match(svg, /prefers-reduced-motion/);
     assert.doesNotMatch(svg, /<script|<foreignObject|href="(?!#)/i);
+    const steps = name === "agent-data" ? 8 : 5;
+    const seconds = name === "agent-data" ? 16 : 7;
+    assert.ok(svg.includes(`data-step-seconds="${seconds}"`), name);
+    for (const [, duration] of svg.matchAll(/\bdur="([^"]+)"/g)) {
+      assert.equal(duration, `${steps * seconds}s`, name);
+    }
     const layouts = svg.split(/<g class="ty-(?:wide|portrait)">/).slice(1);
     assert.equal(layouts.length, 2, name);
     for (const layout of layouts) {
       assert.match(layout, /<animateMotion /);
-      for (let phase = 1; phase <= 5; phase++) {
+      for (let phase = 1; phase <= steps; phase++) {
         assert.ok(layout.includes(`data-phase="${phase}"`), `${name}, step ${phase}`);
       }
     }
+  }
+});
+
+test("Agent 数据流分别展示 A 的快照、前缀 KV 和工具回执，区分缓存淘汰与撤权", async () => {
+  const svg = (await app.inject("/assets/diagrams/agent-data.svg")).body;
+  for (const layout of svg.split(/<g class="ty-(?:wide|portrait)">/).slice(1)) {
+    for (const label of ["快照 S1", "已读 S1", "K1", "K2", "回执 #42", "已读 #42", "限时只读", "原文可读", "拒绝读取"]) {
+      assert.ok(layout.includes(label), label);
+    }
+    for (const outcome of ["hit", "miss", "revoked"]) {
+      assert.ok(layout.includes(`data-case="${outcome}"`), outcome);
+    }
+  }
+  for (const suffix of ["miss", "revoked"]) {
+    for (const view of ["", "en-", "portrait-", "en-portrait-"]) {
+      assert.ok(svg.includes(`id="${view}${suffix}"`), view + suffix);
+    }
+  }
+  for (const prefix of ["/", "/en/"]) {
+    const page = (await app.inject(prefix + "ecosystem.html")).body;
+    const figure = page.match(/<figure [^>]*id="agent-data"[^>]*>([\s\S]*?)<\/figure>/)[1];
+    assert.match(figure, /S1.*K1.*K2/s);
+    assert.match(figure, /#42/);
+    assert.match(figure, /Warp/);
+    const permissions = figure.match(/<p class="eco-permissions">([\s\S]+?)<\/p>/)[1];
+    assert.match(permissions, /Console.*data-layer-spec\.html.*Warp/s);
+    assert.match(permissions, /href="faq\.html#faq-sharing"/);
+    const choices = [...figure.matchAll(/type="radio" [^>]*value="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(choices, ["hit", "miss", "revoked"]);
+    const notes = [...figure.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(match =>
+      [...match[1].matchAll(/<p data-case="([^"]+)">/g)].map(choice => choice[1]));
+    assert.deepEqual(notes, [[], [], [], [], [], [], choices, choices]);
   }
 });
 
@@ -226,13 +270,13 @@ test("数据层规范页面发布并在文档与首页提供入口", async () =>
   assert.match(zh.body, /共同编码约定/);
   assert.match(zh.body, /ErrorEnvelope/);
   assert.match(zh.body, /最小可实现流程/);
-  assert.match(zh.body, /规范版本 v0\.7/);
+  assert.match(zh.body, /规范版本 v0\.8/);
   assert.match(zh.body, /数据安全硬门/);
   const en = await app.inject({ method: "GET", url: "/en/data-layer-spec.html" });
   assert.equal(en.statusCode, 200);
   assert.match(en.body, /<html lang="en">/);
   assert.match(en.body, /Data Layer SPEC/);
-  assert.match(en.body, /readiness evidence/);
+  assert.match(en.body, /readiness evidence/i);
   for (const url of ["/", "/docs.html", "/en/", "/en/docs.html"]) {
     const page = await app.inject({ method: "GET", url });
     assert.equal(page.statusCode, 200, url);
@@ -283,5 +327,168 @@ test("应用与部署文件不会作为公共文件暴露", async () => {
   for (const url of ["/server.js", "/package.json", "/deploy/README.md", "/test/site.test.js"]) {
     const response = await app.inject({ method: "GET", url });
     assert.equal(response.statusCode, 404, url);
+  }
+});
+
+test("中英文页面按标准系统列出四款软件的用途与接口", async () => {
+  const systems = [
+    ["TachyKVBox", "TachyKV", /连接器|connector/i],
+    ["TachyFlash / TachyNode", "TachyFS", /POSIX/],
+    ["TachyMemBox", "TachyVec", /向量|vector/i],
+    ["TachyArray", "Braid", /NVMe-oF/]
+  ];
+  for (const prefix of ["/", "/en/"]) {
+    const ecosystem = (await app.inject(prefix + "ecosystem.html")).body;
+    const products = ecosystem.match(/<section [^>]*id="standard-systems"[^>]*>([\s\S]+?)<\/section>/)[1];
+    assert.match(products, /闭源私有软件|closed-source software/);
+    const spec = (await app.inject(prefix + "data-layer-spec.html")).body;
+    assert.match(spec, /v0\.8/);
+    for (const page of [products, spec]) {
+      const rows = page.match(/<tr>.*?<\/tr>/gs);
+      for (const [system, software, api] of systems) {
+        const row = rows.find(r => r.includes(system) && r.includes(">" + software + "<"));
+        assert.ok(row, prefix + system);
+        assert.match(row, api);
+      }
+    }
+    for (const slug of ["index", "community", "faq", "docs", "roadmap", "data-layer-spec"]) {
+      const page = (await app.inject(prefix + slug + ".html")).body;
+      assert.ok(page.split("<footer")[0].includes('href="ecosystem.html#standard-systems"'), prefix + slug);
+    }
+  }
+});
+
+test("组件页交代场景、参照方案、本机验证与集群验证的区别", async () => {
+  const questions = {
+    "loom-orchestrator": "faq-loom",
+    "warp-runtime": "faq-containers",
+    "tachy-infer": "faq-infer",
+    "tachy-console": "faq-console-purpose"
+  };
+  for (const prefix of ["/", "/en/"]) {
+    const faq = (await app.inject(prefix + "faq.html")).body;
+    for (const key of ["faq-performance", "faq-open", ...Object.values(questions)]) {
+      assert.ok(faq.includes('id="' + key + '"'));
+    }
+    for (const [slug, question] of Object.entries(questions)) {
+      const page = (await app.inject(prefix + slug + ".html")).body;
+      assert.ok(page.includes('href="faq.html#' + question + '"'));
+      assert.match(page, /如何验证收益|How to evaluate/);
+      assert.match(page, /本机参考实现|Local reference implementation/);
+      assert.match(page, /真实集群待验证|Cluster validation needed/);
+    }
+    const warp = faq.match(/<article [^>]*id="faq-containers"[^>]*>([\s\S]*?)<\/article>/)[1];
+    assert.match(warp, /显存|GPU memory/i);
+    assert.match(warp, /恢复|resum|restor/i);
+  }
+});
+
+test("公开网页和配图不引用私有仓库路径，标准系统名称只用于产品说明", async () => {
+  const root = join(__dirname, "../public");
+  for (const name of readdirSync(root, { recursive: true })) {
+    if (!/\.(?:html|svg|css|js)$/.test(name)) continue;
+    const page = readFileSync(root + "/" + name, "utf8");
+    assert.doesNotMatch(page, /(?:\/|^|\b)(?:tachy-(?:kv|fs|vec)|braid)\/(?:src|docs|crates)\//i, name);
+    assert.doesNotMatch(page, /github\.com\/tachyos\/(?:tachy-(?:kv|fs|vec)|braid)\b/i, name);
+    if (/\b(?:TachyKV|TachyFS|TachyVec|Braid)\b/.test(page)) {
+      assert.match(name.replaceAll("\\", "/"), /^(?:(?:en\/)?(?:community|data-layer-spec|ecosystem|faq)\.html|assets\/img\/tachy-data-layer-spec\.svg)$/);
+    }
+  }
+});
+
+test("首页算例与静态结果一致，排队、取回、重算和并列时均标出正确路径", async () => {
+  const script = readFileSync(join(__dirname, "../public/assets/js/choice.js"), "utf8");
+  for (const prefix of ["/", "/en/"]) {
+    const html = (await app.inject(prefix)).body;
+    assert.match(html, /假设算例，非实测|hypothetical inputs, not benchmarks/);
+    assert.match(html, /assets\/js\/choice\.js/);
+    const inputs = [...html.matchAll(/<input disabled type="range"[^>]*value="(\d+)"/g)].map(m => ({
+      valueAsNumber: Number(m[1]), disabled: true, setAttribute(key, value) { this[key] = value; }
+    }));
+    assert.equal(inputs.length, 2);
+    const outputs = [{}, {}];
+    const paths = [0, 1, 2].map(() => ({
+      dataset: {}, bar: { style: {} }, label: {},
+      querySelector(selector) { return selector === "strong" ? this.label : this.bar; }
+    }));
+    const status = {};
+    let update;
+    const demo = {
+      querySelectorAll(selector) { return { input: inputs, output: outputs, ".choice-path": paths }[selector]; },
+      querySelector() { return status; },
+      addEventListener(name, fn) { if (name === "input") update = fn; }
+    };
+    const lang = prefix === "/" ? "zh-CN" : "en";
+    runInNewContext(script, { document: { querySelector: () => demo, documentElement: { lang } } });
+    assert.equal(status.textContent, html.match(/<p role="status"[^>]*>(.*?)<\/p>/)[1]);
+    assert.ok(inputs.every(input => !input.disabled));
+    for (const [queue, fetch, fastest] of [
+      [80, 35, [1]], [10, 35, [0]], [80, 90, [2]], [0, 0, [0, 1]], [60, 60, [0, 1, 2]]
+    ]) {
+      inputs[0].valueAsNumber = queue;
+      inputs[1].valueAsNumber = fetch;
+      update();
+      assert.deepEqual(outputs.map(o => o.value), [queue + " ms", fetch + " ms"]);
+      assert.deepEqual(paths.map(p => p.dataset.fastest), paths.map((_, i) => String(fastest.includes(i))));
+      assert.equal(/并列|tie/.test(status.textContent), fastest.length > 1);
+    }
+  }
+});
+
+test("中英文组件对照有对应一手来源、算例和验证边界，并能从文档与 FAQ 定位", async () => {
+  const sources = {
+    "loom-orchestrator": ["kubernetes.io", "docs.nvidia.com", "usenix.org"],
+    "warp-runtime": ["opencontainers/runtime-spec", "docs.vllm.ai", "arxiv.org"],
+    "tachy-infer": ["hybrid_kv_cache_manager", "nixl", "arxiv.org/pdf/2612.18018"],
+    "tachy-console": ["opentelemetry.io", "argo-rollouts.readthedocs.io"]
+  };
+  const urls = {};
+  for (const prefix of ["/", "/en/"]) {
+    const pages = await Promise.all(["index", "docs", "ecosystem", "faq", "roadmap"].map(async name =>
+      (await app.inject(prefix + name + ".html")).body.split("<footer")[0]
+    ));
+    for (const [slug, expected] of Object.entries(sources)) {
+      const html = (await app.inject(prefix + slug + ".html")).body;
+      const section = html.match(/<section [^>]*id="comparison"[^>]*>([\s\S]*?)<\/section>/)[1];
+      const links = [...section.matchAll(/href="(https:\/\/[^"]+)"/g)].map(x => x[1]).sort();
+      for (const source of expected) assert.ok(links.some(link => link.includes(source)), slug + " " + source);
+      if (urls[slug]) assert.deepEqual(links, urls[slug]);
+      urls[slug] = links;
+      assert.match(section, /<figcaption [^>]*>(假设算例|假设该块|Hypothetical|Assume all other)/);
+      assert.match(section, /id="evaluation"/);
+      assert.match(section, /当前证据|Evidence today/);
+      for (const page of pages.slice(0, 4)) assert.ok(page.includes(slug + ".html#comparison"), slug);
+      assert.ok(pages[4].includes(slug + ".html#evaluation"));
+    }
+  }
+});
+
+test("中英文算例一致，核算任务时限、共同恢复点和独立交付数", async () => {
+  for (const prefix of ["/", "/en/"]) {
+    async function values(slug) {
+      const page = (await app.inject(prefix + slug + ".html")).body;
+      const body = page.match(/<figure>[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/)[1];
+      return [...body.matchAll(/<tr>(.*?)<\/tr>/gs)].map(row =>
+        [...row[1].matchAll(/<td>(.*?)<\/td>/gs)].map(cell => cell[1].match(/\d+/g)?.map(Number) ?? [])
+      );
+    }
+    const times = await values("loom-orchestrator");
+    for (const external of [0, 1]) {
+      for (const first of [0, 1]) {
+        const finish = [0, 1].map(i => (i === first ? 40 : 80) + (i === external ? 50 : 0));
+        assert.deepEqual(times[external][first], finish);
+        assert.equal(Math.max(...finish) <= 100, external === first);
+      }
+    }
+    const resume = await values("tachy-infer");
+    for (const [row, snapshots] of [[0, [6, 9, 12]], [1, [6, 12]]]) {
+      const point = Math.max(...snapshots.filter(n => n <= 9));
+      assert.deepEqual(resume[row][0], [point]);
+      assert.deepEqual(resume[row][1], point === 9 ? [] : [point + 1, 9]);
+    }
+    const deliveries = await values("tachy-console");
+    for (const [row, duplicates] of [[0, 0], [1, 20]]) {
+      assert.deepEqual(deliveries[row], [[100, 120], [100 - duplicates, 100]]);
+    }
   }
 });

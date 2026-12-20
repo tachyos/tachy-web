@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>常见问题 — TachyOS</title>
-  <meta name="description" content="从概括一份报告、创建一张工单出发，理解 TachyOS 的推理调度、任务恢复、KV 缓存复用、租户隔离和当前实现范围。">
+  <meta name="description" content="已经有 Docker、Kubernetes 和推理引擎，何时值得接入 Warp、Loom、TachyInfer 和 Console？了解计算复用、资源交接、开放接口与验证进展。">
   <meta name="theme-color" content="#06131d">
   <meta property="og:title" content="常见问题 — TachyOS">
-  <meta property="og:description" content="从概括一份报告、创建一张工单出发，理解 TachyOS 的推理调度、任务恢复、KV 缓存复用、租户隔离和当前实现范围。">
+  <meta property="og:description" content="已经有 Docker、Kubernetes 和推理引擎，何时值得接入 Warp、Loom、TachyInfer 和 Console？了解计算复用、资源交接、开放接口与验证进展。">
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/faq.html">
   <link rel="alternate" hreflang="en" href="https://tachyos.tech/en/faq.html">
   <link rel="alternate" hreflang="x-default" href="https://tachyos.tech/faq.html">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261220-faq">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261220b">
 </head>
 <body>
   <nav class="site-nav" aria-label="主导航">
@@ -30,9 +30,11 @@
     <div class="container">
       <span class="kicker">TachyOS · FAQ</span>
       <h1>常见问题</h1>
-      <p class="lede">同一份报告，换一个问题，模型还要从头读一遍吗？Agent 提交工单后没有收到回执，能再提交一次吗？要回答这两个问题，得先弄清哪些工作已经完成，哪些结果仍可安全使用。</p>
+      <p class="lede">同一份报告，换个问题，模型还要从头读一遍吗？Agent 等工具返回时，别的请求能用上这块 GPU 吗？从一次报告问答和一张工单，看哪些计算可以省，哪些等待可以缩短。</p>
       <nav class="faq-links" aria-label="本页导航">
         <a href="#faq">阅读问答</a>
+        <a href="#faq-containers">为什么需要 Warp</a>
+        <a href="#faq-open">开源与产品</a>
         <a href="#glossary">术语速查</a>
         <a href="#implementation">当前实现</a>
       </nav>
@@ -43,26 +45,43 @@
     <section class="section dark" id="faq">
       <div class="container">
         <div class="section-head">
-          <h2>从概念到运行路径</h2>
-          <p>按 TachyOS 的设计，选择执行方案时，先核对数据访问权限和计算要求，再比较排队、传输和重算的代价。<a href="#implementation">哪些环节已通过本机验证？</a></p>
+          <h2>同样的设备，怎样完成更多任务？</h2>
+          <p>数据安全和计算正确性是每项任务的前提。TachyOS 的设计目标是在这些条件下减少排队、传输和重复计算。<a href="#implementation">哪些环节已经过验证？</a></p>
         </div>
         <div class="faq-layout">
           <nav class="faq-index" id="faq-topics" aria-labelledby="faq-index-title">
             <p id="faq-index-title">问题分类</p>
-            <a href="#faq-objects"><span aria-hidden="true">01</span>Factory 与 Cell</a>
+            <a href="#faq-objects"><span aria-hidden="true">01</span>采用与任务管理</a>
             <a href="#faq-runtime"><span aria-hidden="true">02</span>Warp 与推理执行</a>
             <a href="#faq-scheduling"><span aria-hidden="true">03</span>Loom 与数据位置</a>
             <a href="#faq-security"><span aria-hidden="true">04</span>路由、API 与安全</a>
           </nav>
           <div class="faq-panels">
             <section class="faq-group" id="faq-objects" aria-labelledby="faq-objects-title">
-              <h3 class="faq-group-title" id="faq-objects-title"><span aria-hidden="true">01</span>Factory、Cell 与任务的生命周期</h3>
+              <h3 class="faq-group-title" id="faq-objects-title"><span aria-hidden="true">01</span>如何采用 Tachy，怎样衡量任务表现</h3>
+              <article class="faq-item" id="faq-performance">
+                <h4>怎么判断引入 Tachy 后，集群真的更快了？</h4>
+                <div class="faq-answer">
+                  <p>先把现有服务调好，保留常驻模型、批处理、缓存和路由优化。两组使用相同的硬件、模型和请求，满足同样的数据安全、计算正确性、输出质量和响应时间要求。</p>
+                  <p>比较<strong>同样的设备每小时能按时完成多少合格工作</strong>，也比较完成同样的工作要花多久、消耗多少资源。失败、取消和重试消耗的资源都要计入。分租户查看等待最久的那部分请求，避免平均值掩盖问题。</p>
+                  <p>下面的例子解释各项设计打算省下哪些开销。<a href="#implementation">当前的本机测试</a>还不能证明实际集群的性能提升。</p>
+                  <p>再把新增信息交给现有系统，用它的扩展接口实现相同策略。若能得到同样收益，就应把功劳归给信息或策略。<a href="docs.html#ecosystem-relationships">查看四组对照及判断方法 →</a></p>
+                </div>
+              </article>
               <article class="faq-item" id="faq-factories">
                 <h4>Token 工厂和 Agent 工厂分别管理什么？</h4>
                 <div class="faq-answer">
                   <p>TachyOS 把一类工作所需的模型、工具、计算资源和服务目标放在一起管理。这个管理范围称为工厂（Factory）。</p>
                   <p>用户请模型概括一份季度报告。<strong>Token 工厂</strong>要持续为许多这样的请求提供推理服务。衡量它的产出时，可以只统计符合质量和响应时间要求的请求，看这些请求每秒向用户交付了多少词元（Token）。</p>
                   <p>再看一项需要调用工具的任务。用户请 Agent 分析错误日志并创建一张工单。<strong>Agent 工厂</strong>关心的是整项任务能否可靠完成。模型写好工单内容之后，系统还要核实工单确已创建、只创建了一次，并留下可供查验的授权记录。</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-open">
+                <h4>能只用数据层接口吗？哪些软件会开源？</h4>
+                <div class="faq-answer">
+                  <p>可以。已有框架、调度器或存储服务可以独立采用 <a href="data-layer-spec.html">Tachy Data Layer 开放规范</a>，自行实现所需接口，无须部署整套 TachyOS 或购买硬件。</p>
+                  <p>TachyKV、TachyFS、TachyVec 和 Braid 是闭源软件，分别与硬件组成 TachyKVBox、TachyFlash / TachyNode、TachyMemBox 和 TachyArray。各产品的用途和公开接口见<a href="ecosystem.html#standard-systems">标准系统实现</a>。</p>
+                  <p>Tachy 计划开源其余生态软件，包括 Loom、Warp、TachyInfer 和 Console。已公开的源码、版本和许可请从<a href="community.html">社区页面</a>按项目查看。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-cell">
@@ -75,9 +94,10 @@
               <article class="faq-item" id="faq-waiting">
                 <h4>Agent 等待工具回执时，为什么可以让出 GPU？</h4>
                 <div class="faq-answer">
-                  <p>假设任务 A-17 已经分析完日志，接下来只需等工单号。这段时间没有模型计算要做。系统会保存一份续体（Continuation），记录<strong>下一步从哪里继续</strong>，以及到哪里读取所需的状态。待已提交的计算和数据传输安全结束，就可以让出暂时用不到的 GPU 资源。</p>
+                  <p>假设任务 A-17 已经分析完日志，接下来只需等工单号。这段时间没有模型计算要做。系统会保存一份续体（Continuation），记录<strong>下一步从哪里继续</strong>，以及到哪里读取所需的状态。当前计算、数据传输和清理结束后，就可以让出暂时用不到的 GPU 资源。</p>
                   <p>等待期间，整项任务（<code>Run</code>）仍然存在。它在节点上的执行实例（<code>RuntimeActivation</code>）可以退出，相应的资源租约（<code>ExecutionQuantum</code>）也可以结束。工具调用有独立的租约，可以继续执行。</p>
                   <p>收到回执后，Loom 可以为 A-17 分配新的资源租约。即便换到另一台机器，新实例也能在核验权限后读回指定版本的日志和调用记录，<a href="ecosystem.html#agent-data">从保存的位置继续</a>。</p>
+                  <p>这里的“让出”只涉及确实可再分配的资源。若其他任务仍在引用同一块缓存，本次暂停可能没有释放任何显存。<a href="warp-runtime.html#comparison">查看两种不同的完成状态 →</a></p>
                 </div>
               </article>
               <article class="faq-item" id="faq-late-results">
@@ -102,8 +122,9 @@
               <article class="faq-item" id="faq-containers">
                 <h4>已经有 Docker 和 Podman，为什么还需要 Warp Runtime？</h4>
                 <div class="faq-answer">
-                  <p><a href="https://opencontainers.org/about/overview/">OCI</a> 规定容器镜像、分发和运行时的标准。Docker 和 Podman 等容器引擎可以据此运行应用。仅凭一个容器正在运行，无法判断它能否读取这份报告，或者它返回的结果是否仍属于当前任务。</p>
-                  <p><a href="warp-runtime.html">Warp Runtime</a> 在执行节点上核对任务授权、模型制品、设备能力和数据版本，调用具体的执行后端（Provider），并在发布结果前再次核对授权。即使进程一直存活，权限也可能在这段时间内发生变化。</p>
+                  <p>Docker 和 Podman 能让模型服务常驻。容器在运行，引擎仍可以释放显存。比如 vLLM 支持<a href="https://docs.vllm.ai/en/stable/features/sleep_mode/">引擎休眠</a>。服务正常接收请求时，它也能<a href="https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/">复用前缀</a>，并将<a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">无人引用的缓存块</a>交给其他请求。单个 Agent 等待工具，并不意味着它一直独占显存。</p>
+                  <p>真正困难的是跨执行后端安排下一项工作。前一请求已返回，某个块可能立刻可写，也可能仍被异步传输读取。仅凭容器状态和请求结束时间，上层调度器分不清这两种情形。如果统一等待一段时间，设短了会误判，设长了会空等。</p>
+                  <p>按设计，<a href="warp-runtime.html#comparison">Warp Runtime</a> 将后端实际确认的容量变化与相应的任务租约关联，供 Loom 重新分配资源。恢复时还可在条件允许的范围内并行准备环境和数据。若引擎与现有调度系统已能共同完成这些工作，额外部署 Warp 的价值就取决于<a href="#implementation">实机对照</a>中能否进一步缩短等待或节省资源。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-profiles">
@@ -117,21 +138,22 @@
               <article class="faq-item" id="faq-node-agent">
                 <h4>一个 Warp Runtime 能管理多个容器吗？</h4>
                 <div class="faq-answer">
-                  <p>架构允许一个节点代理同时管理多个执行实例。执行后端可以为不同实例启动独立的 OCI 容器，也可以使用原生进程。实例与容器没有固定的一一对应关系。</p>
+                  <p>架构允许一个节点代理同时管理多个执行实例。执行后端（Provider）可以为不同实例启动独立的 <a href="https://opencontainers.org/about/overview/">OCI</a> 容器，也可以使用原生进程。实例与容器没有固定的一一对应关系。</p>
                   <p>当前的本机测试用模拟后端检查实例的启动、状态绑定和结束。一个节点实际能承载多少容器、怎样隔离显存、异常退出后能否完整回收资源，还需要在具体的容器后端和设备上验证。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-infer">
                 <h4>已有 vLLM 或 SGLang，TachyInfer 还做什么？</h4>
                 <div class="faq-answer">
-                  <p>推理引擎负责实际的模型计算。<a href="tachy-infer.html">TachyInfer</a> 把一次请求的计算要求写成推理计划（<code>InferPlan</code>），再为它选择满足条件的后端实现（<code>BackendVariant</code>）。计划与后端选择一起交给执行端核验。</p>
-                  <p>例如，用户想知道报告中哪个地区增长最快。要沿用上次计算的中间状态，引擎就得知道它由哪个模型版本生成，对应输入中的哪些位置，数据怎样排列。状态契约（<code>StateContract</code>）规定本次计算在什么条件下可以沿用这些状态。</p>
+                  <p>vLLM 和 SGLang 已经会复用前缀。以 <a href="https://docs.vllm.ai/en/stable/design/hybrid_kv_cache_manager/">vLLM 的混合缓存管理</a> 为例，引擎还会按注意力类型区别对待历史状态。<a href="https://arxiv.org/abs/2612.18018">InferGen</a> 进一步展示了如何从模型推导增量执行计划。</p>
+                  <p>当调度器要在多个后端之间选择时，单独一个“命中 9 个词元”仍可能误导它。甲能从第 9 步恢复全部状态。乙也有 9 步的 KV，但只能从第 6 步恢复必需的递推状态，得补算 3 步。</p>
+                  <p><a href="tachy-infer.html#comparison">TachyInfer 的设计</a>要在派发前说明共同恢复点和补算要求。只有这份信息改变了执行选择，或确实省去了读写与计算，并且节省超过编译和校验代价，才能证明性能收益。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-correctness">
                 <h4>缓存通过了完整性校验，能证明推理结果正确吗？</h4>
                 <div class="faq-answer">
-                  <p>完整性校验可以确认读到的字节与记录相符。即使每个字节都完好，一份按旧模型权重算出的缓存，也可能不适用于今天的模型。</p>
+                  <p>完整性校验可以确认读到的字节与记录相符。即使每个字节都完好，一份按旧模型权重算出的缓存也可能不适用于今天的模型。</p>
                   <p>要判断一次优化有没有改变计算，先要约定比较的基准，包括输入、模型版本、数值精度和采样规则。精确执行（<code>Exact</code>）要求优化不引入基准之外的近似。若还要求多次运行的结果逐位一致，就得进一步约束随机数状态、算子实现和执行环境。</p>
                   <p>即便计算完全符合约定，摘要里的数字仍可能写错。判断摘要是否忠实于原文，还要回到报告中核对。</p>
                 </div>
@@ -143,15 +165,18 @@
               <article class="faq-item" id="faq-loom">
                 <h4>Loom 调度什么？生成每个词元都要经过它吗？</h4>
                 <div class="faq-answer">
-                  <p><a href="loom-orchestrator.html">Loom</a> 在接纳任务、进入下一阶段、等待结束或发生故障时，决定哪项工作可以在哪些资源上执行、可以用多久。它先核对权限、预算、设备能力和数据要求，再比较可行方案的等待时间与成本。</p>
-                  <p>生成报告摘要时，推理引擎可以在分配给它的资源范围内，把多个请求合成一批，逐步生成词元。只要执行条件仍然有效，就无须为每个词元向 Loom 重新申请资源。</p>
+                  <p>Loom 在接纳任务、切换阶段、结束等待或发生故障时安排资源。引擎在有效租约内自行完成连续批处理和逐词元生成。</p>
+                  <p><a href="https://docs.nvidia.com/dynamo/v1.8.0/knowledge-base/modular-components/router/routing-concepts">Dynamo</a> 已能同时考虑缓存命中与执行负载。<a href="https://www.usenix.org/conference/nsdi26/presentation/luo">Agentix</a> 还会利用同一程序的历史调用。若调度器只能看到当前请求，它仍可能错过后续等待与其他推理重叠的机会。</p>
+                  <p>例如两次推理各需 40 毫秒，只有一项完成后还要等待 50 毫秒的工具处理。先做这一项，另一项可以利用这段等待。<a href="loom-orchestrator.html#comparison">Loom 的算例</a>说明为什么需要后续依赖信息。如果现有调度器知道这些依赖并能按此安排，就可以沿用现有策略。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-infrastructure">
                 <h4>集群已经有 Kubernetes 或 Slurm，Loom 还要做哪些决定？</h4>
                 <div class="faq-answer">
-                  <p><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/">Kubernetes 调度器</a>为 Pod 选择节点。<a href="https://slurm.schedmd.com/overview.html">Slurm</a> 为作业分配集群资源并安排运行。这两种环境都可以为推理服务提供一组可用的机器和设备。</p>
-                  <p>在这些资源范围内，Loom 还要决定先接纳哪项请求，哪一阶段需要 GPU，以及任务中断后能否沿用上次的状态。如果集群只分给推理服务 8 张卡，Loom 就只能在这 8 张卡及其获准使用的时段内安排任务。</p>
+                  <p><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/">Kubernetes 调度器</a>为 Pod 选择节点，<a href="https://slurm.schedmd.com/overview.html">Slurm</a> 为作业分配资源。假设集群给推理服务分配了 8 张 GPU，Loom 只能在这 8 张卡和获准的时间内安排任务。</p>
+                  <p>假设一项任务快要恢复。原节点有缓存，队伍很长。另一台机器空闲，却需要取回状态或重算。Loom 要结合任务时限、数据准备时间和其他请求的排队情况，比较<strong>留在原处等、换节点恢复、换节点重算</strong>。</p>
+                  <p>现有调度和路由系统如果已经能做出同样的安排，可以保留它们，<a href="#faq-open">单独接入数据层</a>。</p>
+                  <p>现有平台也可扩展。例如 <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/">Kubernetes 的调度插件</a> 可以参与评分和预留。只有当 Pod 内的多个任务需要不同的阶段安排，且既有扩展难以利用这些信息时，才值得单独评估 Loom。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-bare-metal">
@@ -198,15 +223,15 @@
               <article class="faq-item" id="faq-routing">
                 <h4>Loom 与 TachyAware 都会选节点，怎样分工？</h4>
                 <div class="faq-answer">
-                  <p>Loom 决定<strong>这次允许在哪些端点上执行</strong>。它把候选端点、租户、预算和有效期等条件写入路由范围（<code>RouteScope</code>）。TachyAware 根据队列和数据位置等信息，决定<strong>这次请求发往其中哪一个端点</strong>，并记录路由决定（<code>RouteDecision</code>）。</p>
-                  <p>假设范围内只有甲和乙。丙即使空闲，也不能被选中。若请求到达乙时授权已经过期，Warp 会拒绝按这份过期的决定启动执行。系统需要重新取得有效授权。</p>
+                  <p>Loom 确定<strong>允许执行的端点范围</strong>（<code>RouteScope</code>），同时限定租户、预算和有效期。TachyAware 先核对各端点的授权和数据就绪情况，再比较排队、搬运和启动开销，记录<strong>这次请求发往哪里</strong>（<code>RouteDecision</code>）。</p>
+                  <p>假设只有甲和乙在范围内，丙即使空闲也不能入选。乙预计会先准备好，但数据还没就绪，当前参考实现就不会选它。即使乙后来满足条件并入选，Warp 在启动执行前也要再次核对授权。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-data-ready">
                 <h4>数据已经传到节点，推理引擎就能使用了吗？</h4>
                 <div class="faq-answer">
                   <p>还要确认引擎能读到它需要的全部内容。例如，数据已经到达节点的主存，复制到显存的操作仍在进行。如果依赖这份数据的 GPU 计算提前开始，就可能读到不完整的内容。</p>
-                  <p>按<a href="data-layer-spec.html">Tachy 数据层标准</a>，引擎在数据请求（<code>DataDemand</code>）中指明对象版本、所需范围和布局。数据租约（<code>DataLease</code>）限定本次访问的范围和期限。</p>
+                  <p>按 <a href="data-layer-spec.html">Tachy Data Layer 规范</a>，引擎在数据请求（<code>DataDemand</code>）中指明对象版本、所需范围和布局。数据租约（<code>DataLease</code>）限定本次访问的范围和期限。</p>
                   <p>确认数据就绪时，要逐项核对完成记录（<code>Completion</code>）。所需数据必须完整、布局匹配、通过校验、对引擎可见，且租约仍然有效。</p>
                   <p>这时计算可能才刚刚开始。回收这块内存之前，还得确认所有使用它的操作都已结束。</p>
                 </div>
@@ -216,6 +241,14 @@
                 <div class="faq-answer">
                   <p>公开报告的阅读权只覆盖报告本身。假设甲在报告前加了一段内部指令，乙没有。模型读到同一句正文时，前面的上下文已经不同，算出的 KV 也可能不同。让乙沿用甲的缓存，既可能改变计算结果，也可能泄露甲的私有信息。</p>
                   <p>要安全共享，服务需要把允许共享的内容安排在共同的输入前缀中，明确哪些租户可以使用，并在每次复用前核对计算条件和当前授权。各租户的私有部分仍然隔离。即使缓存尚未清除，已被撤销的授权也不能用于新的读取。</p>
+                </div>
+              </article>
+              <article class="faq-item" id="faq-console-purpose">
+                <h4>已经有监控面板，为什么还需要 Tachy Console？</h4>
+                <div class="faq-answer">
+                  <p><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry</a> 可以关联跨服务的调用，<a href="https://argo-rollouts.readthedocs.io/en/latest/features/analysis/">Argo Rollouts</a> 可以比较版本并按指标控制发布。问题在于，指标统计的是一次成功执行，还是用户最终收到的一项合格结果？</p>
+                  <p>两个版本各有 100 次调用成功。如果其中一个版本有 20 次成功来自重复执行，它可能只交付了 80 项不同任务。只比较调用成功率就可能放行一个让用户体验变差的版本。</p>
+                  <p><a href="tachy-console.html#comparison">Tachy Console</a> 计划按原任务核对尝试、版本和交付结果。现有平台同样可以接收这种指标。若两边获得相同记录，仍要比较处置期间损失的合格任务数和恢复成本，才能判断是否值得引入 Console。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-console">
@@ -275,7 +308,7 @@
           </div>
           <div>
             <dt><a href="#faq-containers">Warp Runtime</a></dt>
-            <dd>节点上的执行系统。它核验执行条件，调用后端，并报告实际执行结果和资源用量。</dd>
+            <dd>节点上的执行系统。它把任务所需的状态和资源交给执行后端，确认何时可将资源交给其他任务。</dd>
           </div>
         </dl>
       </div>
@@ -300,7 +333,7 @@
             <dt>Warp Runtime</dt>
             <dd>
               <p>模拟执行能拒绝不完整或迟到的预填充回执，阻止解码提前开始。发布结果前还会复核授权是否已撤销。</p>
-              <p>实际容器隔离、GPU 资源回收与跨节点恢复仍需实机验证。</p>
+              <p>本机测试可以模拟显存的占用和归还。实际容器隔离、GPU 资源回收、跨节点恢复及其耗时仍需实机验证。</p>
             </dd>
           </div>
           <div>
@@ -334,7 +367,7 @@
         </dl>
         <div class="note">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-          <div>要判断复用是否真的加快了服务，可以在相同模型、硬件、请求序列、权限和质量要求下，分别启用和关闭复用，比较首词元延迟、完整响应时间、数据传输量和满足服务目标的吞吐量。单看缓存命中率，无法得出这个结论。</div>
+          <div>例如，验证 Warp 的恢复开销时，可以固定引擎和调度策略，让相同的请求在相同的时刻到达。记录工具返回后到首个词元还要等多久，腾出的显存有多少被其他任务用上，以及每 GPU 小时按时完成了多少合格任务。</div>
         </div>
       </div>
     </section>
@@ -343,20 +376,20 @@
       <div class="container">
         <div class="section-head center"><h2>继续阅读</h2></div>
         <div class="grid cols-3">
-          <a class="card" href="vision.html"><h3>设计哲学</h3><p>哪些计算值得保留？再次使用时，怎样确认结果仍然可靠？</p><span class="more">阅读愿景 →</span></a>
+          <a class="card" href="vision.html"><h3>设计哲学</h3><p>什么时候值得取回上次的计算结果？什么时候重算反而更快？</p><span class="more">阅读愿景 →</span></a>
           <a class="card" href="ecosystem.html"><h3>生态图解</h3><p>沿着报告问答和工单创建两条路径，看任务怎样执行、数据怎样流动。</p><span class="more">查看生态 →</span></a>
-          <a class="card" href="docs.html"><h3>技术文档</h3><p>查阅架构设计、Tachy 数据层标准和推理系统的技术论文。</p><span class="more">打开文档 →</span></a>
+          <a class="card" href="docs.html"><h3>技术文档</h3><p>查看数据层的接口规范，以及已有框架和服务的接入方式。</p><span class="more">打开文档 →</span></a>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer"><div class="container"><div class="footer-grid">
-    <div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p></div>
+    <div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p></div>
     <div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div>
-    <div><h4>资源</h4><ul><li><a href="docs.html">文档中心</a></li><li><a href="faq.html">常见问题</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div>
+    <div><h4>资源</h4><ul><li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li><li><a href="docs.html">文档中心</a></li><li><a href="faq.html">常见问题</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div>
     <div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div>
-  </div><div class="footer-motto"><span class="motto">数据安全与性能，共同构成系统设计的约束。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  </div><div class="footer-motto"><span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
   <script src="assets/js/main.js"></script>
 </body>
 </html>

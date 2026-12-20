@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tachy Console — TachyOS 生态</title>
-  <meta name="description" content="人机协同管理、监督与控制台：Query/Command API、策略审批状态机、双人审批与追加式审计。模型只能提议，人类保留批准权。v0.4 设计 + 零依赖骨架。">
+  <meta name="description" content="两个版本的调用成功率相同，用户按时拿到的结果却可能相差很大。Tachy Console 的设计从用户提交的任务出发，核对每次尝试、最终结果和变更的实际影响。">
   <meta property="og:title" content="Tachy Console — TachyOS 生态">
-  <meta property="og:description" content="人机协同管理、监督与控制台。">
+  <meta property="og:description" content="两个版本的调用成功率相同，用户按时拿到的结果却可能相差很大。Tachy Console 的设计从用户提交的任务出发，核对每次尝试、最终结果和变更的实际影响。">
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/tachy-console.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/tachy-console.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/tachy-console.html">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261220c">
 </head>
 <body>
 
@@ -37,13 +37,12 @@
 
   <header class="page-hero">
     <div class="container">
-      <span class="kicker">Ecosystem · 监督面</span>
+      <span class="kicker">集群运营</span>
       <h1>Tachy Console</h1>
-      <p class="lede">AI 工厂的人机协同管理、监督和控制台。为人工用户提供简洁的运行管理界面，
-      为大模型提供受限的只读与提议工具——所有改变运行事实的动作，交给 Loom 的策略、租约、版本与 fencing 边界。</p>
+      <p class="lede">两个版本的调用成功率相同，用户按时拿到的结果却可能相差很大。Tachy Console 的设计从用户提交的任务出发，核对每次尝试、最终结果和变更的实际影响。</p>
       <div class="badge-row">
         <span class="badge">Rust · Apache-2.0</span>
-        <span class="badge gray">模型提议 · 人类审批</span>
+        <span class="badge gray">本机参考实现</span>
         <a class="badge" href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">github.com/tachyos/tachy-console ↗</a>
       </div>
     </div>
@@ -52,16 +51,41 @@
   <main>
 
     <!-- 定位 -->
-    <section class="section">
+    <section class="section argument" id="comparison" aria-labelledby="comparison-title">
       <div class="container">
-        <blockquote class="principle">
-          "控制台故障、模型 Worker 故障和观测故障，不能阻塞已经授权的 Run。"
-          <small>—— 热路径旁路化原则</small>
-        </blockquote>
-        <p style="margin-top:22px;max-width:46em">
-          Console 是 <a href="loom-orchestrator.html">Loom Orchestrator</a> 的控制与监督面。
-          它不直接连接执行 Provider、设备、节点 Shell 或数据存储——
-          只读取事件异步投影的物化读模型，命令一律异步、幂等、版本化、可过期、可撤销、可审计。</p>
+        <div class="section-head">
+          <span class="kicker">现有方案与适用边界</span>
+          <h2 id="comparison-title">100 次成功的调用，交付了多少项任务？</h2>
+          <p><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry</a> 可以跨服务关联一次请求的多个操作，也可以用链接关联不同追踪。<a href="https://argo-rollouts.readthedocs.io/en/latest/features/analysis/">Argo Rollouts</a> 支持并行运行基线与候选版本，依据自定义指标决定继续、暂停或中止发布。指标如何定义，直接影响这些工具给出的答案。</p>
+          <p>例如，发布系统可以准确计算一批调用的成功率。但只要允许重试或并发尝试，调用与用户任务之间就可能是多对一的关系。聚合后再丢掉这种关系，就算收集了全部调用计数，也还原不出交付了多少项任务。</p>
+        </div>
+        <div class="argument-pair">
+          <figure>
+            <p>两组各收到 100 项独立任务，各执行 120 次。两组均有 100 次执行成功、20 次执行失败。假设每个不同任务的首个成功结果均按时交付且质量合格，同一任务的重复成功只交付一次。</p>
+            <table aria-describedby="case-caption">
+              <thead><tr><th scope="col">20 次额外尝试</th><th scope="col">成功的调用</th><th scope="col">按时交付的任务</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">重试 20 项失败任务，全部成功</th><td>100 / 120</td><td>100 / 100</td></tr>
+              <tr><th scope="row">重复执行 20 项已成功的任务，另有 20 项始终失败</th><td>100 / 120</td><td>80 / 100</td></tr>
+              </tbody>
+            </table>
+            <figcaption id="case-caption">假设算例。若发布要求至少 95 项任务按时交付，只有第一组达标。</figcaption>
+          </figure>
+          <div class="argument-result">
+            <h3>先确定统计单位，再决定是否推广</h3>
+            <p>两组的调用成功率相同，任何只依赖该比率的发布规则都会给出相同判断。还需要把尝试归到原任务，确认哪一份结果实际交付、是否按时。仅靠<a href="https://opentelemetry.io/docs/concepts/sampling/">采样追踪</a>也无法精确还原全部任务的交付情况。</p>
+            <p>Console 的设计以任务标识关联尝试、部署版本、节点回执和最终交付，按租户核对全部受理任务。追踪帮助查明异常发生在哪一步。要判断变更是否造成差异，还需让可比流量分别运行在基线和候选版本，控制请求构成与共享资源干扰。</p>
+          </div>
+        </div>
+        <div class="argument-test" id="evaluation">
+          <h3>如何验证收益</h3>
+          <p>先让现有监控和发布系统使用同样的去重结果与发布规则。在相同的故障窗口内，依次比较只读关联、变更预演和受控处置。统计故障期间损失的合格任务数、恢复时间、误回滚和观测成本。若只是更快找到图表，服务恢复和资源消耗没有改善，就没有证明计算效率提高。</p>
+          <p class="argument-scope"><strong>当前证据</strong> 本机参考实现能验证提议、版本检查、审批与部署草案。跨组件记录的完整性、线上变更的因果效果和运营收益仍待验证。</p>
+          <div class="argument-links">
+            <a href="docs.html#ecosystem-relationships">四个组件的对照方法 →</a>
+            <a href="faq.html#faq-console-purpose">已有监控和发布系统，何时需要 Console？ →</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -124,7 +148,7 @@
       <div class="container">
         <div class="section-head">
           <span class="kicker">Plan Workbench</span>
-          <h2>模型部署：计划草案，不是即席执行</h2>
+          <h2>模型部署从可审核的草案开始</h2>
           <p>人工和模型都只能提交 <code>PlanDraft</code>；确定性 Planner 生成不可变的
           <code>DeploymentPlan</code>——模型输出不能直接成为部署计划。</p>
         </div>
@@ -145,34 +169,9 @@
     <!-- 成熟度 -->
     <section class="section soft">
       <div class="container">
-        <div class="section-head">
-          <span class="kicker">Status</span>
-          <h2>当前能力边界</h2>
-          <p>仓库自我定位：<b>v0.4 设计与 Rust 服务骨架</b>——三个 crate 零第三方依赖
-          （console-contracts / console-policy / console-api）。</p>
-        </div>
-        <div class="split">
-          <div class="col done">
-            <h3>✓ 已实现</h3>
-            <ul>
-              <li>设计文档全套 10 篇与版本记录（v0.1 → v0.4）</li>
-              <li>本机策略参考状态机：模型提议 → 人工审批 → 双人审批 → 主体隔离 → 执行后验证（console-policy，6 个单元测试）</li>
-              <li>5 个版本化 JSON Schema + 3 个示例</li>
-              <li>默认提示词 3 份（均以核心原则提醒开头，离线脚本强制校验）</li>
-              <li>Web UI 视觉 / 交互基线与页面顺序设计（Fleet → Library → Plan Studio → Deployment → Run → Review → Timeline）</li>
-              <li>PlanDraft / DeploymentPlan、确定性规划器、静态 UI 与离线检查；不代表生产 Web API 已完成</li>
-            </ul>
-          </div>
-          <div class="col todo">
-            <h3>○ 规划中</h3>
-            <ul>
-              <li>Console API 生产服务与 Web UI</li>
-              <li>策略存储与身份联邦、模型 Worker、事件投影</li>
-              <li>多租户部署与真实 Loom / Warp / 数据层集成</li>
-              <li>Artifact Service、生产身份与策略存储、真实 M6 / Spark Provider</li>
-              <li>开发计划 C0–C7：合同 → 规划器 → Artifact Service → M6 / Spark Provider → 文本优先 UI → 联合流程 → 双模型案例</li>
-            </ul>
-          </div>
+        <div class="section-head"><span class="kicker">Validation</span><h2>哪些能力可以验证？</h2></div><div class="grid cols-2">
+          <article class="card"><span class="card-index">01 / LOCAL</span><h3>本机参考实现</h3><p>可在本机检查提议、权限与版本校验、风险审批、审计和部署草案。读取状态和批准操作与节点实际执行分开记录。</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>真实集群的跨组件追踪、变更后的性能归因和观测开销仍需验证。若现有工具足以回答问题，可沿用现有流程。</p></article>
         </div>
       </div>
     </section>
@@ -180,30 +179,7 @@
     <!-- 文档 -->
     <section class="section">
       <div class="container">
-        <div class="section-head">
-          <span class="kicker">Docs</span>
-          <h2>文档与资源</h2>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>文件</th><th>主题</th></tr></thead>
-            <tbody>
-              <tr><td><code>docs/CORE_PRINCIPLES.md</code></td><td>数据安全闸门、性能闸门、决策顺序</td></tr>
-              <tr><td><code>docs/ARCHITECTURE.md</code></td><td>七组件职责与禁止权限、两条 API 路径、监督状态机、故障回退表</td></tr>
-              <tr><td><code>docs/CONTROL_API.md</code></td><td>Query / Command / Model Control API 合同、审批规则、REST 端点与事件清单</td></tr>
-              <tr><td><code>docs/PROMPT_POLICY.md</code></td><td>提示词组装顺序、模型输入 / 输出规则、提示注入防护</td></tr>
-              <tr><td><code>docs/SECURITY.md</code></td><td>身份、授权九要素、双人审批、模型威胁防护、制品供应链</td></tr>
-              <tr><td><code>docs/PERFORMANCE.md</code></td><td>读路径 / 命令路径 / 模型 Worker 性能边界与旁路化对照实验</td></tr>
-              <tr><td><code>docs/MODEL_DEPLOYMENT_AND_PLAN_WORKBENCH.md</code></td><td>模型部署、制品供应链与文本优先编排工作台</td></tr>
-              <tr><td><code>docs/VALIDATION.md</code> / <code>docs/DEV_PLAN.md</code></td><td>C0–C6 验证路线 · C0–C7 开发阶段与出口条件</td></tr>
-              <tr><td><code>docs/REVIEW_MATRIX.md</code></td><td>对 Loom / Warp / 跨仓文档的审阅与 13 条查缺补漏记录</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p style="margin-top:18px;font-size:14.5px;color:var(--ink-soft)">
-          相关组件：<a href="loom-orchestrator.html">Loom Orchestrator</a>（命令权威）·
-          <a href="warp-runtime.html">Warp Runtime</a>（只读其事实）·
-          <a href="tachy-infer.html">TachyInfer</a>（部署审批页须展示其合同与证据）</p>
+        <div class="section-head"><span class="kicker">Explore</span><h2>代码与协作关系</h2><p><a href="https://github.com/tachyos/tachy-console">GitHub ↗</a> · <a href="ecosystem.html#components">生态协作图</a> · <a href="roadmap.html">验证路线图</a></p></div><p class="lead-copy"><a href="loom-orchestrator.html">Loom Orchestrator</a> · <a href="warp-runtime.html">Warp Runtime</a> · <a href="tachy-infer.html">TachyInfer</a></p>
       </div>
     </section>
 
@@ -217,7 +193,7 @@
             <img src="assets/img/favicon.svg" alt="">
             <span>TachyOS</span>
           </div>
-          <p class="footer-desc">面向 Token 工厂与 Agent 工厂的<br>AI 原生执行与编排体系。</p>
+          <p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p>
         </div>
         <div>
           <h4>生态组件</h4>
@@ -231,6 +207,7 @@
         <div>
           <h4>资源</h4>
           <ul>
+            <li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li>
             <li><a href="docs.html">文档中心</a></li>
             <li><a href="roadmap.html">路线图</a></li>
             <li><a href="brand.html">品牌资源</a></li>
@@ -246,7 +223,7 @@
         </div>
       </div>
       <div class="footer-motto">
-        <span class="motto">数据安全和性能两手都要抓，两手都要硬。</span>
+        <span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span>
         <span>© <span data-year>2026</span> TachyOS · tachyos.tech</span>
       </div>
     </div>

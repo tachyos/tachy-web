@@ -1,37 +1,153 @@
 <!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Documentation — TachyOS</title>
-  <meta name="description" content="TachyOS documentation: reading paths, ecosystem relationships, repository document indexes, and the shared glossary.">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Documentation — TachyOS"><meta property="og:description" content="Reading paths, ecosystem relationships, document indexes, and terminology."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/docs.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/docs.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/docs.html"><link rel="stylesheet" href="../assets/css/style.css">
+  <meta name="description" content="Read the Tachy Data Layer specification, technical paper and component guides. Learn how to measure inference performance and resource use across a request.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Documentation — TachyOS"><meta property="og:description" content="Read the Tachy Data Layer specification, technical paper and component guides. Learn how to measure inference performance and resource use across a request."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/docs.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/docs.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/docs.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220c">
 </head><body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html" aria-current="page">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../docs.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
-  <header class="page-hero"><div class="container"><span class="kicker">Docs</span><h1>Documentation center</h1><p class="lede">Design documents are the authoritative statement of the TachyOS ecosystem. Start with architecture, continue to focused topics, and then run the reference implementations.</p></div></header>
+  <header class="page-hero"><div class="container"><span class="kicker">Docs</span><h1>Documentation</h1><p class="lede">Which computations can you reuse when people ask several questions about one report? While an agent waits for a tool, which resources could serve another request? Follow both examples through the Tachy design.</p></div></header>
   <main>
-    <section class="section" id="inference-ecosystem-paper"><div class="container"><div class="section-head"><span class="kicker">Featured Technical Paper</span><h2>The inference ecosystem architecture</h2><p>This technical statement develops a shared system model for token factories and agent factories through the open data layer, covering data state, execution boundaries, and validation. The full article is available in Chinese.</p></div><article class="reference-card"><div class="reference-mark">Paper</div><div><h3>Tachy Inference Operating System: Connecting Token Factories and Agent Factories through an Open Data Layer</h3><p>Ecosystem technical paper and architecture statement · v0.1.2 · 19 Dec 2026 · Chinese full text</p><p>Central thesis: the first-class object of an inference system is data state carrying identity, version, layout, lease, and completion evidence. Plans are compiled at stage boundaries; hot paths consume validated results.</p></div><a class="ref-link paper-link" href="../papers/tachy-inference-ecosystem.html" aria-label="Read the Tachy inference ecosystem paper">Read the paper →</a></article></div></section>
-    <section class="section" id="data-layer-spec"><div class="container"><div class="section-head"><span class="kicker">Docs · Normative Specification</span><h2>Tachy Data Layer SPEC</h2><p>The open data contract fixes identity, layout, demand, leases, readiness evidence, failure semantics, and performance paths. Version 0.7 gives third-party implementers field-level Core Object contracts, lifecycle rules, rejection conditions, and a minimal implementation flow. It also records the current boundaries of Connector, Exec, and TachyAware.</p></div><article class="reference-card"><div class="reference-mark">SPEC</div><div><h3>Tachy ecosystem data-layer standard</h3><p>Memo-style specification · v0.7 · 19 Dec 2026 · security gates and system-level performance</p><p>It can be adopted by inference frameworks, agent platforms, training systems, or orchestrators independently. Tachy OS is an optional consumer.</p></div><a class="ref-link paper-link" href="data-layer-spec.html" aria-label="Read Tachy Data Layer SPEC">Read the spec →</a></article></div></section>
 
-    <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">Reading Path</span><h2>Recommended reading path</h2></div><div class="grid cols-4">
-      <article class="card"><h3>1 · Overview</h3><p>Read each repository's <code>README.md</code> for scope, principles, status, and change history.</p></article><article class="card"><h3>2 · Architecture</h3><p>Read <code>docs/ARCHITECTURE.md</code> for object models, state machines, authority boundaries, and invariants.</p></article><article class="card"><h3>3 · Focused topics</h3><p>Continue to SCHEDULING, SECURITY, CONTROL_API, and FRAMEWORK_RELATIONSHIP.</p></article><article class="card"><h3>4 · Run locally</h3><p>Follow <code>docs/LOCAL_DEVELOPMENT.md</code> and <code>cargo test --workspace --locked</code>, then read the deterministic tests.</p></article>
-    </div><div class="note" style="margin-top:22px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>For cross-repository reading, begin with the concrete <a href="warp-runtime.html">Warp object model</a>, then proceed to the more abstract <a href="loom-orchestrator.html">Loom scheduling control law</a>. FRONTIER_REVIEW documents compare related research and infrastructure in detail.</div></div></div></section>
+    <section class="section" id="inference-ecosystem-paper">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Featured Technical Paper</span>
+          <h2>From one inference request to a long-running task</h2>
+          <p>The paper follows token and agent workloads to explore how to preserve useful work and when restoring prior state costs less than computing it again.</p>
+        </div>
+        <article class="reference-card">
+          <div class="reference-mark">Paper</div>
+          <div><h3>The Tachy Inference Operating System — Connecting Token Factories and Agent Factories through an Open Data Layer</h3><p>Technical paper · v0.1.2 · 19 Dec 2026 · Full text in Chinese</p></div>
+          <a class="ref-link paper-link" href="../papers/tachy-inference-ecosystem.html">Read the paper →</a>
+        </article>
+      </div>
+    </section>
 
-    <section class="section soft" id="ecosystem-relationships"><div class="container"><div class="section-head"><span class="kicker">Ecosystem Relationships</span><h2>Relationships with existing infrastructure: complementary semantics and incremental adoption</h2><p>TachyOS addresses domain-specific problems in long-running work, state recovery, execution grants, and inference evidence. It does not require wholesale replacement of an existing environment or simultaneous changes across every infrastructure layer.</p></div><div class="table-wrap"><table><thead><tr><th>Existing layer</th><th>Work it continues to perform</th><th>Semantics added by TachyOS</th></tr></thead><tbody>
-      <tr><td><strong>Docker / OCI artifacts and container tools</strong></td><td>Process isolation, image packaging, artifact distribution, and basic runtime environments. An OCI image may be one concrete representation of an ArtifactRef.</td><td>An execution envelope adds Run identity, state references, resource leases, security contracts, and recovery policy. Warp governs how these objects form a controlled Activation; it does not create another image format.</td></tr>
-      <tr><td><strong>Kubernetes and general cluster control planes</strong></td><td>General workloads, node and service management, and established operational systems. They may host underlying nodes, supporting services, or transitional environments.</td><td>Loom maintains specialized facts for InferenceRun and AgentRun, including Continuation, RunEpoch, ExecutionQuantum, and goodput. The layers can cooperate; adopting TachyOS does not require replacing a general control plane.</td></tr>
-      <tr><td><strong>Inference engines and model runtimes</strong></td><td>Device kernels, continuous batching, paged state, parallel execution, and hardware optimization.</td><td>TachyInfer compiles model computation, state updates, backend variants, and recovery conditions into verifiable plans consumed through Providers. Engines remain authoritative for concrete device execution.</td></tr>
-      <tr><td><strong>Tachy data layer and other data systems</strong></td><td>Storage, layout, transfer, retention, and correctness. Any backend satisfying the contracts can participate.</td><td>Upper layers submit DataDemand, consume DataObjectRef and DataLease, and validate Completion without duplicating data identity or rebuilding transfer mechanisms.</td></tr>
-    </tbody></table></div><div class="note" style="margin-top:22px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>Determine boundaries by asking which component holds final write authority for each kind of fact, not by product category or superficial naming similarity. Repository FRONTIER_REVIEW documents provide more detailed research comparisons. The current “open standard” is an internal target specification, not evidence of industry adoption; independent implementations, cross-framework tests, and real adoption remain necessary.</div></div></div></section>
+    <section class="section" id="data-layer-spec">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Docs · Normative Specification</span>
+          <h2>Tachy Data Layer SPEC</h2>
+          <p>Frameworks, orchestrators and data services can adopt this public specification independently. It defines how to identify required data, specify permitted use and confirm that the consumer can read the correct version.</p>
+        </div>
+        <article class="reference-card">
+          <div class="reference-mark">SPEC</div>
+          <div><h3>Tachy Data Layer specification</h3><p>Public specification · v0.8 · 20 Dec 2026</p><p>This revision clarifies cache identity, isolation domains, how to measure a reusable prefix and how to handle duplicate completion events.</p></div>
+          <a class="ref-link paper-link" href="data-layer-spec.html">Read the spec →</a>
+        </article>
+      </div>
+    </section>
 
-    <section class="section"><div class="container"><div class="section-head"><span class="kicker">Index</span><h2>Document index</h2></div><div class="table-wrap"><table><thead><tr><th>Repository</th><th>Document</th><th>Subject</th></tr></thead><tbody>
-      <tr><td><code>loom-orchestrator</code></td><td><code>ARCHITECTURE.md</code></td><td>Control-plane layers, lifecycle, authority, decision interfaces, and value function</td></tr><tr><td><code>loom-orchestrator</code></td><td><code>SCHEDULING.md</code></td><td>Control law, hard constraints, candidates, fairness, and backpressure</td></tr><tr><td><code>loom-orchestrator</code></td><td><code>WEB_CONSOLE.md</code> / <code>VALIDATION.md</code></td><td>Model control interfaces and validation gates</td></tr><tr><td><code>loom-orchestrator</code></td><td><code>FRONTIER_REVIEW.md</code> / <code>LOCAL_DEVELOPMENT.md</code></td><td>External research and local reference workflow</td></tr>
-      <tr><td><code>warp-runtime</code></td><td><code>ARCHITECTURE.md</code></td><td>Object model, Activation state machine, Providers, and isolation</td></tr><tr><td><code>warp-runtime</code></td><td><code>SECURITY.md</code></td><td>Threat model, security invariants, supply chain, and audit</td></tr><tr><td><code>warp-runtime</code></td><td><code>FRONTIER_REVIEW.md</code> / <code>VALIDATION.md</code></td><td>External research and validation design</td></tr><tr><td><code>warp-runtime</code></td><td><code>LOCAL_DEVELOPMENT.md</code></td><td>Local build and reference examples</td></tr>
-      <tr><td><code>tachy-infer</code></td><td><code>ARCHITECTURE.md</code></td><td>Compilation, adaptation, validation, and fallback architecture</td></tr><tr><td><code>tachy-infer</code></td><td><code>FRAMEWORK_RELATIONSHIP.md</code></td><td>Framework relationships and integration protocol</td></tr><tr><td><code>tachy-infer</code></td><td><code>CONTRACTS_REFERENCE.md</code> / <code>DEV_PLAN.md</code></td><td>Contract crate scope and development stages</td></tr>
-      <tr><td><code>tachy-console</code></td><td><code>CORE_PRINCIPLES.md</code> / <code>ARCHITECTURE.md</code></td><td>Core gates, component boundaries, and supervision state machine</td></tr><tr><td><code>tachy-console</code></td><td><code>CONTROL_API.md</code></td><td>Query, Command, and Model Control API contracts</td></tr><tr><td><code>tachy-console</code></td><td><code>PROMPT_POLICY.md</code> / <code>SECURITY.md</code></td><td>Prompt policy, identity, authorization, and threat defenses</td></tr><tr><td><code>tachy-console</code></td><td><code>MODEL_DEPLOYMENT_AND_PLAN_WORKBENCH.md</code></td><td>Model deployment and artifact supply chain</td></tr><tr><td><code>tachy-console</code></td><td><code>VALIDATION.md</code> / <code>DEV_PLAN.md</code> / <code>REVIEW_MATRIX.md</code></td><td>Validation, development stages, and cross-repository review</td></tr>
-    </tbody></table></div></div></section>
+    <section class="section soft" id="reading-path">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Reading Path</span>
+          <h2>Follow a task through four components</h2>
+          <p>Use this as a reading guide. You can keep your scheduler and inference engine when adopting the data layer.</p>
+        </div>
+        <div class="grid cols-4">
+          <article class="card"><h3><a href="tachy-infer.html">What can we reuse?</a></h3><p>TachyInfer examines what the next model step reads to identify reusable results and cases that require recomputation.</p></article>
+          <article class="card"><h3><a href="loom-orchestrator.html">Where should work resume?</a></h3><p>Loom weighs a local queue against the cost of preparing data and resuming elsewhere. The node with a cache hit may be the busiest.</p></article>
+          <article class="card"><h3><a href="warp-runtime.html">What can the node release?</a></h3><p>Warp aims to make slots or device memory available to other requests between stages while retaining references needed to resume.</p></article>
+          <article class="card"><h3><a href="tachy-console.html">Did it help?</a></h3><p>Console connects queueing, transfer, execution and recovery times to outcomes so operators can see which change reduced waiting.</p></article>
+        </div>
+      </div>
+    </section>
 
-    <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">Glossary</span><h2>Shared glossary</h2><p>Naming across the ecosystem: Tachy = transition, Warp = curvature, Loom = weaving.</p></div><div class="table-wrap"><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
-      <tr><td><code>TachyOS</code></td><td>The planned AI-native execution and orchestration substrate connecting long-running work, data state, resource leases, and verifiable facts</td></tr><tr><td><code>Loom</code></td><td>Orchestration layer weaving Runs, resources, state, data paths, and quality objectives into recoverable execution</td></tr><tr><td><code>Warp Bubble / ExecutionEnvelope</code></td><td>The logical conditions for one isolated execution space</td></tr><tr><td><code>RuntimeProfile</code></td><td>An immutable combination of Provider, artifact, capability, and security settings bound to fixed revisions</td></tr><tr><td><code>Warp Capsule / Continuation</code></td><td>A portable recovery position and associated state references</td></tr><tr><td><code>Warp Factor</code></td><td>Estimated benefit of a candidate action relative to baseline, with epoch, confidence, and expiry</td></tr><tr><td><code>Factory</code></td><td>Management plane for artifacts, Profiles, tenants, capacity, and governance</td></tr><tr><td><code>CapacityCell</code></td><td>Failure domain, scheduling locality, and resource-accounting boundary</td></tr><tr><td><code>Run</code></td><td>A long-lived logical unit of work: InferenceRun or AgentRun</td></tr><tr><td><code>RuntimeActivation</code></td><td>One concrete Provider execution instance with an explicit lifecycle</td></tr><tr><td><code>ExecutionQuantum</code></td><td>A bounded active-resource lease; at most one authoritative Quantum per epoch</td></tr><tr><td><code>run_epoch / fencing</code></td><td>Authority transitions increment the epoch; writes from old epochs are rejected</td></tr><tr><td><code>goodput</code></td><td>Useful output meeting quality and SLO requirements</td></tr><tr><td><code>InferPlan / StateContract / BackendVariant</code></td><td>Inference plan, state contract, and backend variant—the central TachyInfer contracts</td></tr><tr><td><code>ProofStatus</code></td><td>Proven, Conservative, Generic, or ReplayOnly evidence status</td></tr><tr><td><code>ControlProposal / ApprovalDecision</code></td><td>Objects in Console's proposal and approval state machine</td></tr><tr><td><code>DataObjectRef / DataDemand / DataLease</code></td><td>Data object reference, data demand, and data lease in the Tachy data-layer contracts</td></tr>
-    </tbody></table></div></div></section>
+    <section class="section" id="ecosystem-relationships">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Ecosystem Relationships</span>
+          <h2>Which decisions can Tachy improve on a well-tuned stack?</h2>
+          <p>Existing routers already weigh cache locality against load. A harder question arises when tasks span calls, nodes and backends. Can the component with the information get it to the component able to act on it in time?</p>
+          <p>Each example pairs two cases that look identical under one observation but call for different actions. This establishes a limit of that observation. To test the value of a new component, give the existing system the missing information as well and compare outcomes.</p>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Decision</th><th scope="col">Existing capability</th><th scope="col">What is missing</th><th scope="col">Fair comparison</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="loom-orchestrator.html#comparison">Loom · Order →</a></th><td data-label="Existing capability"><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/">Kubernetes</a> supports scheduling extensions. <a href="https://docs.nvidia.com/dynamo/v1.8.0/knowledge-base/modular-components/router/routing-concepts">Dynamo</a> balances cache and load. <a href="https://www.usenix.org/conference/nsdi26/presentation/luo">Agentix</a> uses program history.</td><td data-label="What is missing">Equal inference durations can require opposite execution orders.</td><td data-label="Fair comparison">Later dependencies, duration estimates and deadlines. Check on-time task completion.</td></tr>
+            <tr><th scope="row"><a href="warp-runtime.html#comparison">Warp · Release →</a></th><td data-label="Existing capability"><a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">vLLM</a> recycles unreferenced blocks. <a href="https://arxiv.org/html/2602.13692v1">ThunderAgent</a> pauses and restores programs.</td><td data-label="What is missing">Container state and request completion cannot identify which blocks are writable.</td><td data-label="Fair comparison">Completion signals and the scope of reusable capacity. Measure when queued work starts.</td></tr>
+            <tr><th scope="row"><a href="tachy-infer.html#comparison">Infer · Replay →</a></th><td data-label="Existing capability"><a href="https://docs.vllm.ai/en/stable/design/hybrid_kv_cache_manager/">vLLM</a> manages hybrid caches. <a href="https://arxiv.org/abs/2612.18018">InferGen</a> derives incremental plans and recovery conditions.</td><td data-label="What is missing">Equal prefix matches can entail different replay costs.</td><td data-label="Fair comparison">Joint recovery points and replay ranges. Time the full task and measure resource use.</td></tr>
+            <tr><th scope="row"><a href="tachy-console.html#comparison">Console · Rollout →</a></th><td data-label="Existing capability"><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry</a> correlates calls. <a href="https://argo-rollouts.readthedocs.io/en/latest/features/analysis/">Argo Rollouts</a> compares versions using custom metrics.</td><td data-label="What is missing">Equally many successful calls can yield fewer distinct results.</td><td data-label="Fair comparison">Task-to-attempt mapping, delivery state and effective version. Count lost useful work during the incident.</td></tr>
+          </tbody>
+        </table></div>
+        <div class="section-head" id="comparison-method" style="margin-top:40px">
+          <span class="kicker">Evaluation</span>
+          <h2>Which change produced the gain?</h2>
+        </div>
+        <div class="grid cols-3">
+          <article class="card"><span class="card-index">01</span><h3>Tune the current stack</h3><p>Keep native batching, caching, offload, routing and rollout policies. Reproduce the current path with the same model, inputs, quality, hardware budget and isolation.</p></article>
+          <article class="card"><span class="card-index">02</span><h3>Add information, then policy</h3><p>Expose the new signals to the existing system and account for acquisition costs. Where extensions permit, run the same policy there too. Separate the value of information from the value of the policy.</p></article>
+          <article class="card"><span class="card-index">03</span><h3>Change the implementation</h3><p>Run the same policy through Tachy. Measure integration overhead before toggling each optimization. If an interface cannot receive a signal, identify the missing operation and keep the strongest feasible baseline.</p></article>
+        </div>
+        <p class="lead-copy">Use only information available at decision time. Specify deadlines, output quality and observation windows in advance. Match arrival traces and initial cache conditions, then randomize run order. Report repetitions, tail latency per tenant, resource use per qualified task and confidence intervals for differences. Retain errors, rejections and timeouts.</p>
+        <p class="lead-copy">When an extension achieves the same outcome, keep it. A separate component needs reproducible gains in qualified output, latency or resource use. The cited sources document existing capabilities. These examples and proposed tests provide no cluster performance results for Tachy.</p>
+        <p class="lead-copy"><a href="roadmap.html#inference-validation">Validation and metrics →</a>　<a href="ecosystem.html#standard-systems">Data Layer systems and public interfaces →</a></p>
+      </div>
+    </section>
+
+    <section class="section soft" id="document-index">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Index</span>
+          <h2>Component documentation</h2>
+          <p>Select a repository to open its public GitHub mirror. Look for these files under <code>docs/</code> and check the README for versions and local setup.</p>
+        </div>
+        <div class="table-wrap" tabindex="0">
+          <table style="min-width:40rem">
+            <thead><tr><th scope="col">Public mirror</th><th scope="col">Documents</th><th scope="col">Topics</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">loom-orchestrator</a></td><td><code>ARCHITECTURE.md</code> · <code>SCHEDULING.md</code> · <code>VALIDATION.md</code></td><td>Stage placement, allocation, fairness and controlled comparisons</td></tr>
+              <tr><td><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">loom-orchestrator</a></td><td><code>FRONTIER_REVIEW.md</code> · <code>LOCAL_DEVELOPMENT.md</code></td><td>Comparisons with existing systems and local examples</td></tr>
+              <tr><td><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">warp-runtime</a></td><td><code>ARCHITECTURE.md</code> · <code>SECURITY.md</code> · <code>VALIDATION.md</code></td><td>Node execution, isolation, cancellation and resource release</td></tr>
+              <tr><td><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">warp-runtime</a></td><td><code>FRONTIER_REVIEW.md</code> · <code>LOCAL_DEVELOPMENT.md</code></td><td>Runtime design choices and local tests</td></tr>
+              <tr><td><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">tachy-infer</a></td><td><code>ARCHITECTURE.md</code> · <code>FRAMEWORK_RELATIONSHIP.md</code> · <code>CONTRACTS_REFERENCE.md</code></td><td>Framework integration, incremental plans and replay conditions</td></tr>
+              <tr><td><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">tachy-console</a></td><td><code>ARCHITECTURE.md</code> · <code>CORE_PRINCIPLES.md</code> · <code>PERFORMANCE.md</code></td><td>Operator scope, runtime observations and performance comparisons</td></tr>
+              <tr><td><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">tachy-console</a></td><td><code>CONTROL_API.md</code> · <code>PROMPT_POLICY.md</code> · <code>SECURITY.md</code></td><td>Queries, commands and review of model proposals</td></tr>
+              <tr><td><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">tachy-console</a></td><td><code>MODEL_DEPLOYMENT_AND_PLAN_WORKBENCH.md</code> · <code>VALIDATION.md</code></td><td>Model deployment, rollback and validation</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="glossary">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Glossary</span>
+          <h2>Shared glossary</h2>
+          <p>A task can span several stages. Its lifetime can differ from that of a particular execution instance or resource lease.</p>
+        </div>
+        <div class="table-wrap" tabindex="0">
+          <table style="min-width:31rem">
+            <thead><tr><th scope="col">Term</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>TachyOS</code></td><td>Coordinates computation, resources and data across inference and agent tasks.</td></tr>
+              <tr><td><code>Loom</code></td><td>Schedules work and allocates resources across task stages.</td></tr>
+              <tr><td><code>Warp</code></td><td>Connects execution backends on a node and manages resources for each stage.</td></tr>
+              <tr><td><code>Run</code></td><td>One inference or agent task that can pause and resume.</td></tr>
+              <tr><td><code>InferenceRun</code> / <code>AgentRun</code></td><td>A request for model output, or an agent task that can include tool calls and waits.</td></tr>
+              <tr><td><code>Provider</code></td><td>An implementation that runs inference, an agent or a tool.</td></tr>
+              <tr><td><code>RuntimeActivation</code></td><td>One execution instance for a task on a particular backend.</td></tr>
+              <tr><td><code>ExecutionQuantum</code></td><td>A time-limited lease on resources for a task.</td></tr>
+              <tr><td><code>Warp Bubble</code> / <code>ExecutionEnvelope</code></td><td>An isolated execution environment and its operating conditions.</td></tr>
+              <tr><td><code>Warp Profile</code> / <code>RuntimeProfile</code></td><td>A fixed set of backend, artifact, capability and security settings.</td></tr>
+              <tr><td><code>Warp Capsule</code> / <code>Continuation</code></td><td>A resume point and references to the state needed there.</td></tr>
+              <tr><td><code>Warp Factor</code></td><td>An estimate of benefit over a baseline, with confidence and expiry. It requires validation.</td></tr>
+              <tr><td><code>Factory</code> / <code>CapacityCell</code></td><td>A factory sets capacity and policy. A cell handles local scheduling and resource accounting.</td></tr>
+              <tr><td><code>run_epoch</code> / <code>fencing</code></td><td>After a handoff, a new epoch prevents the previous execution from committing late writes.</td></tr>
+              <tr><td><code>InferPlan</code> / <code>StateContract</code> / <code>BackendVariant</code></td><td>Specify the computation, reusable state and compatible backend implementation.</td></tr>
+              <tr><td><code>ProofStatus</code></td><td>Indicates what is known about state reuse and when full replay may be necessary.</td></tr>
+              <tr><td><code>ControlProposal</code> / <code>ApprovalDecision</code></td><td>Record a proposed change and the decision on it.</td></tr>
+              <tr><td><code>DataObjectRef</code> / <code>DataDemand</code> / <code>DataLease</code></td><td>Identify the object, the data required and the scope and duration of permitted use.</td></tr>
+              <tr><td><code>goodput</code></td><td>Tokens or successful tasks per unit of time that meet quality and latency requirements.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">AI-native execution and orchestration<br>for token factories and agent factories.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Data security and performance are joint system constraints.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
 </body></html>

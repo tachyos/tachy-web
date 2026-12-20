@@ -3,7 +3,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { drawing } from "./draw.mjs";
 import { architecture } from "./architecture.mjs";
 import { tokenFlow, tokenData } from "./token.mjs";
-import { agentFlow, agentData } from "./agent.mjs";
+import { agentFlow } from "./agent.mjs";
+import { agentData } from "./agent-data.mjs";
 
 const diagrams = { architecture, "token-flow": tokenFlow, "token-data": tokenData, "agent-flow": agentFlow, "agent-data": agentData };
 for (const [id, graphic] of Object.entries(diagrams)) {

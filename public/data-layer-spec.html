@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tachy Data Layer SPEC — TachyOS</title>
-<meta name="description" content="Tachy 生态数据层标准规范 v0.7，定义开放数据契约、数据安全硬门、性能路径和参考实现边界。">
+<meta name="description" content="Tachy Data Layer SPEC v0.8 规定数据身份、加载与保存、完成证据、故障回退和跨系统一致性测试。框架、平台和编排器可独立接入。">
 <meta name="theme-color" content="#06131d">
 <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
 <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/data-layer-spec.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/data-layer-spec.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/data-layer-spec.html">
@@ -208,7 +208,7 @@ code {
   color: #8a3d55; padding: 1.5px 5px; border-radius: 4px;
 }
 
-/* ── 公式（构建期已渲染为内联 SVG）────────────────── */
+/* ── 时延公式────────────────── */
 .math-block {
   margin: 26px 0; text-align: center;
   overflow-x: auto; overflow-y: hidden; padding: 2px 0 6px;
@@ -282,75 +282,82 @@ hr {
 .spec-banner { margin: 0 0 26px; padding: 14px 16px; border: 1px solid #c9e2df; border-radius: 7px; background: var(--brand-tint); color: var(--ink-soft); font-family: var(--sans); font-size: 13px; line-height: 1.7; }
 .spec-banner a { font-weight: 600; }
 .spec-nav { margin-bottom: 18px; font-family: var(--sans); font-size: 12px; }
+.content :is(h2,h3,h4,p,li,td,code), .sb-nav code { overflow-wrap: anywhere; }
+.content pre code { overflow-wrap: normal; }
+.spec-nav { text-indent: 0; }
+.spec-banner nav { display: flex; gap: 6px 18px; flex-wrap: wrap; margin-top: 9px; }
+.spec-figure a { display: block; border: none; }
+.spec-figure img { display: block; }
+.math-block { font-family: var(--serif); color: var(--brand-deep); line-height: 1.7; }
+@media (max-width: 560px) {
+  .main { padding: 0 18px 72px; }
+  .doc-head { padding: 36px 0 20px; margin-bottom: 20px; }
+  h1.entry-title { font-size: 28px; }
+  .spec-figure { padding: 6px; }
+}
 </style>
 </head>
 <body>
 <div class="shell">
-<aside class="sidebar"><p class="sb-title">Tachy Data Layer</p><p class="sb-sub">SPEC v0.7 · 2026-12-19<br><a href="docs.html">← 返回 TachyOS 文档中心</a></p><ul class="sb-nav"><li><a class="lv2" href="#spec-1">阅读术语</a></li><li><a class="lv2" href="#spec-2">规范阅读纪律</a></li><li><a class="lv2" href="#spec-3">0. 执行摘要</a></li><li><a class="lv2" href="#spec-4">1. 使命与层次边界</a></li><li><a class="lv3" href="#spec-5">1.1 上位愿景与规范边界</a></li><li><a class="lv3" href="#spec-6">1.2 数据供给使命</a></li><li><a class="lv3" href="#spec-7">1.3 三层结构</a></li><li><a class="lv3" href="#spec-8">1.4 标准与实现不得互相锁死</a></li><li><a class="lv2" href="#spec-9">2. 范围与非目标</a></li><li><a class="lv3" href="#spec-10">2.1 标准范围</a></li><li><a class="lv3" href="#spec-11">2.2 非目标</a></li><li><a class="lv2" href="#spec-12">3. 总体架构</a></li><li><a class="lv2" href="#spec-13">4. 核心对象（Core Objects）</a></li><li><a class="lv3" href="#spec-14">4.0 共同编码约定</a></li><li><a class="lv3" href="#spec-18">4.1 <code>DataObjectRef</code> 数据对象引用</a></li><li><a class="lv3" href="#spec-23">4.2 <code>CacheObjectKey</code> 缓存对象键</a></li><li><a class="lv3" href="#spec-24">4.3 <code>LayoutFingerprint</code> 布局指纹</a></li><li><a class="lv3" href="#spec-28">4.4 <code>BufferDesc</code> 缓冲描述</a></li><li><a class="lv3" href="#spec-29">4.5 <code>DataDemand</code> 数据需求</a></li><li><a class="lv3" href="#spec-32">4.6 <code>DataBudget</code> 数据预算</a></li><li><a class="lv3" href="#spec-33">4.7 <code>DataLease</code> 数据租约</a></li><li><a class="lv3" href="#spec-34">4.8 <code>TransferRequest</code> 传输请求</a></li><li><a class="lv3" href="#spec-35">4.9 <code>Completion</code> 完成记录</a></li><li><a class="lv3" href="#spec-38">4.10 <code>TransferBinding</code> 与 <code>CompletionEvidence</code></a></li><li><a class="lv3" href="#spec-41">4.11 <code>EnvironmentSnapshot</code> 环境快照</a></li><li><a class="lv3" href="#spec-42">4.12 <code>LogicalPlan</code> 逻辑计划</a></li><li><a class="lv3" href="#spec-43">4.13 <code>PlanBundle</code> 计划包</a></li><li><a class="lv3" href="#spec-47">4.14 <code>DataPerformanceCommitment</code> 性能承诺</a></li><li><a class="lv3" href="#spec-48">4.15 <code>CalibrationSample</code> 与观测记录</a></li><li><a class="lv3" href="#spec-49">4.16 最小可实现流程</a></li><li><a class="lv3" href="#spec-50">4.17 辅助对象与字段映射</a></li><li><a class="lv2" href="#spec-61">5. 身份、持久性与一致性</a></li><li><a class="lv3" href="#spec-62">5.1 缓存身份</a></li><li><a class="lv3" href="#spec-63">5.2 不同持久性契约</a></li><li><a class="lv3" href="#spec-64">5.3 部分命中与连续性</a></li><li><a class="lv2" href="#spec-65">6. 标准数据操作</a></li><li><a class="lv3" href="#spec-66">6.1 Lookup</a></li><li><a class="lv3" href="#spec-67">6.2 Load</a></li><li><a class="lv3" href="#spec-68">6.3 Prefetch</a></li><li><a class="lv3" href="#spec-69">6.4 Save／Offload</a></li><li><a class="lv3" href="#spec-70">6.5 RecomputeRequired</a></li><li><a class="lv2" href="#spec-71">7. 数据路径选择与成本模型</a></li><li><a class="lv3" href="#spec-72">7.1 候选路径</a></li><li><a class="lv3" href="#spec-73">7.2 硬约束过滤</a></li><li><a class="lv3" href="#spec-74">7.3 时延模型</a></li><li><a class="lv3" href="#spec-75">7.4 参考控制律</a></li><li><a class="lv3" href="#spec-76">7.5 防抖与负面对照</a></li><li><a class="lv2" href="#spec-77">8. 参考数据面要求</a></li><li><a class="lv3" href="#spec-78">8.1 异步与批量</a></li><li><a class="lv3" href="#spec-79">8.2 直接路径分级</a></li><li><a class="lv3" href="#spec-80">8.3 内存注册与释放</a></li><li><a class="lv2" href="#spec-81">9. 故障、取消与安全</a></li><li><a class="lv3" href="#spec-82">9.1 故障矩阵</a></li><li><a class="lv3" href="#spec-83">9.2 安全与隔离</a></li><li><a class="lv2" href="#spec-84">10. 框架、硬件与编排中立性</a></li><li><a class="lv3" href="#spec-85">10.1 框架接入</a></li><li><a class="lv3" href="#spec-86">10.2 硬件接入</a></li><li><a class="lv3" href="#spec-87">10.3 编排器接入</a></li><li><a class="lv2" href="#spec-88">11. 指标与端到端归因</a></li><li><a class="lv3" href="#spec-89">11.1 数据层核心指标</a></li><li><a class="lv3" href="#spec-90">11.2 端到端验证</a></li><li><a class="lv2" href="#spec-91">12. 版本、兼容与一致性测试</a></li><li><a class="lv3" href="#spec-92">12.1 版本规则</a></li><li><a class="lv3" href="#spec-93">12.2 一致性测试层次</a></li><li><a class="lv3" href="#spec-94">12.3 事实标准的采用证据</a></li><li><a class="lv2" href="#spec-95">13. 参考实现现状</a></li><li><a class="lv3" href="#spec-96">13.1 Connector：已部分实现</a></li><li><a class="lv3" href="#spec-97">13.2 Exec：阶段 0 参考实现</a></li><li><a class="lv3" href="#spec-98">13.3 TachyAware：受限路由事实投影</a></li><li><a class="lv3" href="#spec-99">13.4 其他组件</a></li><li><a class="lv2" href="#spec-100">14. 分阶段验证建议（不构成排期）</a></li><li><a class="lv2" href="#spec-101">15. 与 Tachy OS 的接口关系</a></li><li><a class="lv2" href="#spec-102">16. 主要开放问题</a></li><li><a class="lv2" href="#spec-103">17. 下一版冻结顺序</a></li><li><a class="lv2" href="#spec-104">18. 内部依据与代码锚点</a></li><li><a class="lv2" href="#spec-105">更改记录</a></li></ul></aside>
+<aside class="sidebar"><p class="sb-title">Tachy Data Layer</p><p class="sb-sub">SPEC v0.8 · 2026-12-20<br><a href="docs.html">← 返回 TachyOS 文档中心</a></p><ul class="sb-nav"><li><a class="lv2" href="#spec-1">阅读术语</a></li><li><a class="lv2" href="#spec-2">如何阅读本规范</a></li><li><a class="lv2" href="#spec-3">0. 执行摘要</a></li><li><a class="lv2" href="#spec-4">1. 数据层的职责</a></li><li><a class="lv3" href="#spec-5">1.1 规范边界</a></li><li><a class="lv3" href="#spec-6">1.2 数据供给</a></li><li><a class="lv3" href="#spec-7">1.3 三层结构</a></li><li><a class="lv3" href="#spec-8">1.4 实现的可替换性</a></li><li><a class="lv2" href="#spec-9">2. 范围与非目标</a></li><li><a class="lv3" href="#spec-10">2.1 标准范围</a></li><li><a class="lv3" href="#spec-11">2.2 非目标</a></li><li><a class="lv2" href="#spec-12">3. 从请求到交付</a></li><li><a class="lv2" href="#spec-13">4. 核心对象（Core Objects）</a></li><li><a class="lv3" href="#spec-14">4.0 共同编码约定</a></li><li><a class="lv3" href="#spec-18">4.1 <code>DataObjectRef</code> 数据对象引用</a></li><li><a class="lv3" href="#spec-23">4.2 <code>CacheObjectKey</code> 缓存对象键</a></li><li><a class="lv3" href="#spec-24">4.3 <code>LayoutFingerprint</code> 布局指纹</a></li><li><a class="lv3" href="#spec-28">4.4 <code>BufferDesc</code> 缓冲描述</a></li><li><a class="lv3" href="#spec-29">4.5 <code>DataDemand</code> 数据需求</a></li><li><a class="lv3" href="#spec-32">4.6 <code>DataBudget</code> 数据预算</a></li><li><a class="lv3" href="#spec-33">4.7 <code>DataLease</code> 数据租约</a></li><li><a class="lv3" href="#spec-34">4.8 <code>TransferRequest</code> 传输请求</a></li><li><a class="lv3" href="#spec-35">4.9 <code>Completion</code> 完成记录</a></li><li><a class="lv3" href="#spec-38">4.10 <code>TransferBinding</code> 与 <code>CompletionEvidence</code></a></li><li><a class="lv3" href="#spec-41">4.11 <code>EnvironmentSnapshot</code> 环境快照</a></li><li><a class="lv3" href="#spec-42">4.12 <code>LogicalPlan</code> 逻辑计划</a></li><li><a class="lv3" href="#spec-43">4.13 <code>PlanBundle</code> 计划包</a></li><li><a class="lv3" href="#spec-47">4.14 <code>DataPerformanceCommitment</code> 性能承诺</a></li><li><a class="lv3" href="#spec-48">4.15 <code>CalibrationSample</code> 与观测记录</a></li><li><a class="lv3" href="#spec-49">4.16 最小可实现流程</a></li><li><a class="lv3" href="#spec-50">4.17 辅助对象与字段映射</a></li><li><a class="lv2" href="#spec-61">5. 身份、持久性与一致性</a></li><li><a class="lv3" href="#spec-62">5.1 缓存身份</a></li><li><a class="lv3" href="#spec-63">5.2 不同持久性契约</a></li><li><a class="lv3" href="#spec-64">5.3 部分命中与连续性</a></li><li><a class="lv2" href="#spec-65">6. 标准数据操作</a></li><li><a class="lv3" href="#spec-66">6.1 Lookup</a></li><li><a class="lv3" href="#spec-67">6.2 Load</a></li><li><a class="lv3" href="#spec-68">6.3 Prefetch</a></li><li><a class="lv3" href="#spec-69">6.4 Save／Offload</a></li><li><a class="lv3" href="#spec-70">6.5 RecomputeRequired</a></li><li><a class="lv2" href="#spec-71">7. 数据路径选择与成本模型</a></li><li><a class="lv3" href="#spec-72">7.1 候选路径</a></li><li><a class="lv3" href="#spec-73">7.2 硬约束过滤</a></li><li><a class="lv3" href="#spec-74">7.3 时延模型</a></li><li><a class="lv3" href="#spec-75">7.4 路径选择示例</a></li><li><a class="lv3" href="#spec-76">7.5 路径切换与对照测试</a></li><li><a class="lv2" href="#spec-77">8. 数据传输要求</a></li><li><a class="lv3" href="#spec-78">8.1 异步与批量</a></li><li><a class="lv3" href="#spec-79">8.2 直接路径分级</a></li><li><a class="lv3" href="#spec-80">8.3 内存注册与释放</a></li><li><a class="lv2" href="#spec-81">9. 故障、取消与安全</a></li><li><a class="lv3" href="#spec-82">9.1 故障矩阵</a></li><li><a class="lv3" href="#spec-83">9.2 安全与隔离</a></li><li><a class="lv2" href="#spec-84">10. 框架、硬件与编排中立性</a></li><li><a class="lv3" href="#spec-85">10.1 框架接入</a></li><li><a class="lv3" href="#spec-86">10.2 硬件接入</a></li><li><a class="lv3" href="#spec-87">10.3 编排器接入</a></li><li><a class="lv2" href="#spec-88">11. 指标与端到端归因</a></li><li><a class="lv3" href="#spec-89">11.1 数据层核心指标</a></li><li><a class="lv3" href="#spec-90">11.2 端到端验证</a></li><li><a class="lv2" href="#spec-91">12. 版本、兼容与一致性测试</a></li><li><a class="lv3" href="#spec-92">12.1 版本规则</a></li><li><a class="lv3" href="#spec-93">12.2 一致性测试层次</a></li><li><a class="lv3" href="#spec-94">12.3 互操作证据</a></li><li><a class="lv2" href="#spec-95">13. 接入方式与标准系统实现</a></li><li><a class="lv3" href="#spec-96">13.1 Connector 与框架接入</a></li><li><a class="lv3" href="#spec-97">13.2 Exec 与计划执行</a></li><li><a class="lv3" href="#spec-98">13.3 TachyAware 与端点选择</a></li><li><a class="lv3" href="#spec-99">13.4 标准系统实现</a></li><li><a class="lv2" href="#spec-100">14. 验证范围</a></li><li><a class="lv2" href="#spec-101">15. 与 TachyOS 的接口关系</a></li><li><a class="lv2" href="#spec-102">16. 兼容性声明</a></li><li><a class="lv2" href="#spec-103">17. 跨实现验证步骤</a></li><li><a class="lv2" href="#spec-104">18. 接入资料</a></li><li><a class="lv2" href="#spec-105">更改记录</a></li></ul></aside>
 <main class="main"><article class="content">
-<header class="doc-head"><p class="spec-nav"><a href="index.html">TachyOS</a> / <a href="docs.html">文档中心</a> / 数据层规范</p><h1 class="entry-title">Tachy Data Layer SPEC</h1><h2 class="entry-sub">Tachy 生态数据层标准规范</h2><p class="doc-meta">规范版本 v0.7 · 2026-12-19 · 内部维护的开放目标规范 · 备忘录式组织</p><p class="doc-byline">本页是规范源文档的渲染版本。它定义数据层的开放接口和语义边界，并明确当前参考实现已经做到的范围。任何推理框架、Agent 平台或编排器都可以独立采用。</p></header>
-<div class="spec-banner">规范源文件位于 <code>tachy-ecosystem/docs/spec/TACHY_DATA_LAYER_SPEC.md</code>。规范中的“必须”“应当”“可以”分别表示强制、推荐和可选要求。当前版本把数据安全硬门与整体性能路径放在同一组一等约束中。</div>
+<header class="doc-head">
+<p class="spec-nav"><a href="index.html">TachyOS</a> / <a href="docs.html">文档中心</a> / 数据层规范 · <a href="en/data-layer-spec.html" lang="en" hreflang="en">English</a></p>
+<h1 class="entry-title">Tachy Data Layer SPEC</h1><h2 class="entry-sub">Tachy 数据层开放接口规范</h2>
+<p class="doc-meta">规范版本 v0.8 · 2026-12-20</p>
+<p class="doc-byline">推理框架、Agent 平台和训练系统可以独立采用这套接口。它规定怎样请求数据、何时可以开始计算，以及发生缺失、取消或故障时调用方能依赖哪些结果。</p>
+</header>
+<div class="spec-banner">v0.8 澄清缓存身份、隔离域、可选提示、前缀计量与完成记录的幂等要求，沿用现有传输格式。具体功能以各产品版本声明的支持范围为准。
+<nav aria-label="规范速查"><a href="#spec-13">对象字段</a><a href="#spec-49">加载流程</a><a href="#spec-65">标准操作</a><a href="#spec-82">故障处理</a><a href="#spec-91">一致性测试</a><a href="#spec-99">标准系统实现</a></nav></div>
 <h2 id="spec-1">阅读术语</h2>
-<div class="table-wrap"><table><thead><tr><th>术语（英文对应词或全称）</th><th>本文含义</th></tr></thead><tbody><tr><td>系统级存算协同（System-Level Data–Compute Coordination）</td><td>本文所属生态的内部架构命名：在通用与异构硬件上协同数据身份、位置、传输、计算激活与状态生命周期；不指存储阵列内计算，也不是行业既有标准术语</td></tr><tr><td>数据层（Data Layer）</td><td>表达数据需求、位置、布局、传输、完成、持久性与观测的独立系统层</td></tr><tr><td>数据面（Data Plane）</td><td>实际执行数据查找、读取、写入、传输与完成处理的路径</td></tr><tr><td>控制面（Control Plane）</td><td>提供能力、拓扑、计划与治理事实，不直接承载载荷转发的系统面</td></tr><tr><td>数据对象引用（Data Object Reference，DataObjectRef）</td><td>指向版本化数据对象的可移植描述，不包含数据本体</td></tr><tr><td>数据需求（Data Demand）</td><td>消费者对数据对象、目标缓冲、时延、持久性和回退条件的声明</td></tr><tr><td>数据预算（Data Budget）</td><td>一次或一组数据操作可消耗的带宽、字节数、并发、写入量与时延上限</td></tr><tr><td>数据租约（Data Lease）</td><td>对缓冲、状态位置或在飞操作的有界使用许可</td></tr><tr><td>数据就绪时延（Data-Ready Latency）</td><td>从数据需求提交到指定数据可供消费者安全使用的时延</td></tr><tr><td>数据就绪证据（Data-Ready Evidence）</td><td>证明完成语义、布局、完整性、消费者可见性与租约权威均满足发布要求的既有执行事实</td></tr><tr><td>数据性能承诺（Data Performance Commitment）</td><td>数据层针对特定 DataDemand 在限定前置条件、环境纪元、布局和有效期内提供的可验证性能声明；不改变数据正确性语义</td></tr><tr><td>键值缓存（Key-Value Cache，KV Cache）</td><td>大模型注意力计算产生的可复用中间状态</td></tr><tr><td>缓冲描述（Buffer Descriptor，BufferDesc）</td><td>数据缓冲的内存域、区间、所有者、同步与释放规则</td></tr><tr><td>布局指纹（Layout Fingerprint）</td><td>判断数据块页几何、数据类型、排列和并行分片是否兼容的指纹</td></tr><tr><td>逻辑计划（Logical Plan）</td><td>对所需数据操作及其约束的中立表达</td></tr><tr><td>计划包（Plan Bundle）</td><td>主计划、回退计划、有效性与观测点组成的可执行计划集合</td></tr><tr><td>环境纪元（Environment Epoch）</td><td>拓扑、能力、位置与健康事实的版本</td></tr><tr><td>写入围栏（Fencing）</td><td>通过租约、纪元和令牌拒绝旧操作继续写入或释放资源的机制</td></tr><tr><td>背压（Backpressure）</td><td>资源或队列达到上限时向上游施加的有界等待、拒绝或降级信号</td></tr><tr><td>有效产出（Goodput）</td><td>满足质量与服务等级目标的有效工作量；在本规范中用于端到端外部验证</td></tr><tr><td>服务等级目标（Service Level Objective，SLO）</td><td>对时延、成功率与完整性等服务等级的明确目标</td></tr><tr><td>应用程序二进制接口（Application Binary Interface，ABI）</td><td>跨模块或语言边界的二进制调用与数据布局契约</td></tr><tr><td>应用程序编程接口（Application Programming Interface，API）</td><td>面向调用方的操作与数据接口</td></tr><tr><td>有向无环图（Directed Acyclic Graph，DAG）</td><td>由有向依赖边组成且不存在环的数据执行图</td></tr><tr><td>图形处理器（Graphics Processing Unit，GPU）</td><td>模型计算等并行负载的加速设备</td></tr><tr><td>高带宽内存（High Bandwidth Memory，HBM）</td><td>加速器本地高带宽存储资源</td></tr><tr><td>动态随机存取存储器（Dynamic Random-Access Memory，DRAM）</td><td>主机或设备侧易失性内存资源</td></tr><tr><td>网络接口卡（Network Interface Card，NIC）</td><td>网络传输与可选直接内存访问能力的硬件接口</td></tr><tr><td>非易失性存储器高速接口（Non-Volatile Memory Express，NVMe）</td><td>高性能固态存储设备接口标准</td></tr><tr><td>远程直接内存访问（Remote Direct Memory Access，RDMA）</td><td>在支持条件下直接访问远端内存的网络机制</td></tr><tr><td>GPUDirect 远程直接内存访问（GPUDirect RDMA，GDR）</td><td>网卡与兼容 GPU 显存之间的直接数据路径机制</td></tr><tr><td>固态硬盘（Solid-State Drive，SSD）</td><td>基于非易失性存储介质的块设备</td></tr><tr><td>输入输出（Input/Output，I/O）</td><td>计算系统与存储、网络或其他外部设备之间的数据操作</td></tr><tr><td>软件开发工具包（Software Development Kit，SDK）</td><td>面向采用者的库、头文件、工具与接口集合</td></tr><tr><td>内存区域（Memory Region，MR）</td><td>注册给 RDMA 等机制使用的内存区域</td></tr><tr><td>队列对（Queue Pair，QP）</td><td>RDMA 发送与接收队列组成的通信端点</td></tr><tr><td>统一计算设备架构（Compute Unified Device Architecture，CUDA）</td><td>NVIDIA GPU 的并行计算平台与编程模型</td></tr><tr><td>预填充（Prefill）</td><td>对输入前缀执行模型计算并产生 KV 的阶段，由外部引擎执行</td></tr><tr><td>解码（Decode）</td><td>基于已有上下文逐步生成 Token 的阶段，由外部引擎执行</td></tr><tr><td>注意力（Attention）</td><td>模型计算机制，不属于数据层算子实现范围</td></tr><tr><td>通用矩阵乘法（General Matrix Multiplication，GEMM）</td><td>模型计算中的矩阵运算，不属于数据层优化范围</td></tr><tr><td>Fowler–Noll–Vo 哈希（FNV Hash）</td><td>一类非加密哈希算法；测试键映射不得替代生产身份设计</td></tr><tr><td>应用剖面（Profile）</td><td>对核心规范在特定场景的裁剪与扩展，不另立数据身份权威</td></tr></tbody></table></div>
-<p>本文使用“必须”“应当”“可以”分别表示规范强制要求、推荐要求和可选能力。当前阶段这些词表示 Tachy 目标规范的约束强度，不表示外部行业合规认证。</p>
-<h2 id="spec-2">规范阅读纪律</h2>
-<p>本规范同时记录目标契约、实现状态和验证边界。读者应当按以下顺序理解每一条要求。</p>
-<ol><li><strong>先看数据权威。</strong> <code>DataObjectRef</code>、租约、驻留和 <code>Completion</code> 的权威属于数据层。Connector、Exec、TachyAware 和上层编排器只能消费或验证这些事实，不能复制一份同名权威。</li><li><strong>再看安全硬门。</strong> 租户、模型修订、布局、<code>RunEpoch</code>、环境纪元、租约和 fencing 必须先于性能排序检查。任何成本估计、驻留摘要或性能承诺都不能绕过硬门。</li><li><strong>最后看性能路径。</strong> 只有通过硬门的候选才可以比较本地复用、远程加载、预取、卸载和回退的成本。规范没有为未验证的硬件路径预设吞吐或时延数字。</li><li><strong>区分设计、实现和证据。</strong> 标为“规范要求”的内容是目标契约，标为“已实施”的内容来自代码，标为“待验证”的内容不能当作生产能力或性能结论。</li></ol>
-<p>本规范的核心判定可以概括为一句话：<strong>数据层只发布有完整证据支持的当前事实，其他组件只在自己的边界内做决定。</strong></p>
+<div class="table-wrap"><table><thead><tr><th>术语（英文对应词或全称）</th><th>本文含义</th></tr></thead><tbody><tr><td>系统级存算协同（System-Level Data–Compute Coordination）</td><td>在通用与异构硬件上协调数据的位置、传输时间和计算所需的状态，减少重复搬运与设备等待</td></tr><tr><td>数据层（Data Layer）</td><td>表达数据需求、位置、布局、传输、完成、持久性与观测的独立系统层</td></tr><tr><td>数据面（Data Plane）</td><td>实际执行数据查找、读取、写入、传输与完成处理的路径</td></tr><tr><td>控制面（Control Plane）</td><td>提供能力、拓扑、计划与治理事实，不直接承载载荷转发的系统面</td></tr><tr><td>数据对象引用（Data Object Reference，DataObjectRef）</td><td>指向版本化数据对象的可移植描述，不包含数据本体</td></tr><tr><td>数据需求（Data Demand）</td><td>消费者对数据对象、目标缓冲、时延、持久性和回退条件的声明</td></tr><tr><td>数据预算（Data Budget）</td><td>一次或一组数据操作可消耗的带宽、字节数、并发、写入量与时延上限</td></tr><tr><td>数据租约（Data Lease）</td><td>对缓冲、状态位置或在飞操作的有界使用许可</td></tr><tr><td>数据就绪时延（Data-Ready Latency）</td><td>从数据需求提交到指定数据可供消费者安全使用的时延</td></tr><tr><td>数据就绪证据（Data-Ready Evidence）</td><td>证明完成语义、布局、完整性、消费者可见性与租约权威均满足发布要求的既有执行事实</td></tr><tr><td>数据性能承诺（Data Performance Commitment）</td><td>数据层针对特定 DataDemand 在限定前置条件、环境纪元、布局和有效期内提供的可验证性能声明；不改变数据正确性语义</td></tr><tr><td>键值缓存（Key-Value Cache，KV Cache）</td><td>大模型注意力计算产生的可复用中间状态</td></tr><tr><td>缓冲描述（Buffer Descriptor，BufferDesc）</td><td>数据缓冲的内存域、区间、所有者、同步与释放规则</td></tr><tr><td>布局指纹（Layout Fingerprint）</td><td>判断数据块页几何、数据类型、排列和并行分片是否兼容的指纹</td></tr><tr><td>逻辑计划（Logical Plan）</td><td>对所需数据操作及其约束的中立表达</td></tr><tr><td>计划包（Plan Bundle）</td><td>主计划、回退计划、有效性与观测点组成的可执行计划集合</td></tr><tr><td>环境纪元（Environment Epoch）</td><td>拓扑、能力、位置与健康事实的版本</td></tr><tr><td>写入围栏（Fencing）</td><td>通过租约、纪元和令牌拒绝旧操作继续写入或释放资源的机制</td></tr><tr><td>背压（Backpressure）</td><td>资源或队列达到上限时向上游施加的有界等待、拒绝或降级信号</td></tr><tr><td>有效产出（Goodput）</td><td>满足质量与服务等级目标的有效工作量；在本规范中用于端到端外部验证</td></tr><tr><td>服务等级目标（Service Level Objective，SLO）</td><td>对时延、成功率与完整性等服务等级的明确目标</td></tr><tr><td>应用程序二进制接口（Application Binary Interface，ABI）</td><td>跨模块或语言边界的二进制调用与数据布局契约</td></tr><tr><td>应用程序编程接口（Application Programming Interface，API）</td><td>面向调用方的操作与数据接口</td></tr><tr><td>有向无环图（Directed Acyclic Graph，DAG）</td><td>由有向依赖边组成且不存在环的数据执行图</td></tr><tr><td>图形处理器（Graphics Processing Unit，GPU）</td><td>模型计算等并行负载的加速设备</td></tr><tr><td>高带宽内存（High Bandwidth Memory，HBM）</td><td>加速器本地高带宽存储资源</td></tr><tr><td>动态随机存取存储器（Dynamic Random-Access Memory，DRAM）</td><td>主机或设备侧易失性内存资源</td></tr><tr><td>网络接口卡（Network Interface Card，NIC）</td><td>网络传输与可选直接内存访问能力的硬件接口</td></tr><tr><td>非易失性存储器高速接口（Non-Volatile Memory Express，NVMe）</td><td>高性能固态存储设备接口标准</td></tr><tr><td>远程直接内存访问（Remote Direct Memory Access，RDMA）</td><td>在支持条件下直接访问远端内存的网络机制</td></tr><tr><td>GPUDirect 远程直接内存访问（GPUDirect RDMA，GDR）</td><td>网卡与兼容 GPU 显存之间的直接数据路径机制</td></tr><tr><td>固态硬盘（Solid-State Drive，SSD）</td><td>基于非易失性存储介质的块设备</td></tr><tr><td>输入输出（Input/Output，I/O）</td><td>计算系统与存储、网络或其他外部设备之间的数据操作</td></tr><tr><td>软件开发工具包（Software Development Kit，SDK）</td><td>面向采用者的库、头文件、工具与接口集合</td></tr><tr><td>内存区域（Memory Region，MR）</td><td>注册给 RDMA 等机制使用的内存区域</td></tr><tr><td>队列对（Queue Pair，QP）</td><td>RDMA 发送与接收队列组成的通信端点</td></tr><tr><td>统一计算设备架构（Compute Unified Device Architecture，CUDA）</td><td>NVIDIA GPU 的并行计算平台与编程模型</td></tr><tr><td>预填充（Prefill）</td><td>对输入前缀执行模型计算并产生 KV 的阶段，由外部引擎执行</td></tr><tr><td>解码（Decode）</td><td>基于已有上下文逐步生成 Token 的阶段，由外部引擎执行</td></tr><tr><td>注意力（Attention）</td><td>模型计算机制，不属于数据层算子实现范围</td></tr><tr><td>通用矩阵乘法（General Matrix Multiplication，GEMM）</td><td>模型计算中的矩阵运算，不属于数据层优化范围</td></tr><tr><td>Fowler–Noll–Vo 哈希（FNV Hash）</td><td>一类非加密哈希算法；测试键映射不得替代生产身份设计</td></tr><tr><td>应用剖面（Profile）</td><td>对核心规范在特定场景的裁剪与扩展，不另立数据身份权威</td></tr></tbody></table></div>
+<p>“必须”“应当”“可以”分别表示强制要求、推荐要求和可选能力。Tachy 维护这份开放规范。采用本规范不代表获得外部行业认证。</p>
+<h2 id="spec-2">如何阅读本规范</h2>
+<p>实现方需要分别说明数据由谁确认、什么条件下可以使用，以及如何在合规路径中选择成本较低的一条。</p>
+<ol>
+<li><strong>确认数据来源。</strong>数据层提供对象版本、租约、位置和完成记录。调用方可以核验这些记录，不能自行改写。</li>
+<li><strong>核验数据安全硬门。</strong>先核对租户与隔离域、权限、模型修订、布局、运行与环境纪元、租约及写入围栏（fencing）。位置提示和性能承诺均不能代替这些检查。</li>
+<li><strong>比较性能。</strong>在满足相同安全、正确性和服务目标的候选中，比较实际能省下的计算、搬运与等待。按单位时间的合格产出、尾时延和完成同等工作所用的资源检验净收益。</li>
+</ol>
+<p>调用方必须区分三个时刻。查找到对象时位置已知，接受请求时工作已提交，收到满足契约的就绪证据后才可消费指定数据。</p>
 <hr>
 <h2 id="spec-3">0. 执行摘要</h2>
-<ol><li><strong>系统级存算协同是生态上位愿景，数据层标准是其中的开放契约层。</strong> Tachy 在通用与异构硬件上协同数据身份、位置、传输、计算激活与状态生命周期；本文不把“存算协同”解释为芯片级 CIM／PIM／PNM，也不要求在存储阵列内执行模型算子。</li><li><strong>数据层标准是主线，参考实现与上层编排分属不同层次。</strong> 标准规定中立契约；TachyKV、TachyFS、TachyVec、Connector、Exec、<code>tachy-rt</code> 与 braid 提供参考实现；Tachy OS 是可选消费者。</li><li><strong>Tachy 的核心职责是数据供给。</strong> 包括数据需求表达、身份与布局检查、位置发现、计划生成、实际传输、完成发布、缓冲释放、持久提交和故障回退。</li><li><strong>Tachy 不执行模型计算。</strong> 连续批处理、采样、Prefill／Decode 调度、Attention／GEMM 算子与模型权重计算仍由推理框架负责。</li><li><strong>数据层不拥有通用计算调度。</strong> 请求在哪个 GPU 上运行、Agent 如何推进、工具如何授权以及业务何时完成，均属于上层系统。</li><li><strong>数据层必须保持编排器中立。</strong> 采用者可以经 Kubernetes、其他编排器、裸机控制面或 Tachy OS 接入；数据层不得以全栈替换作为采用前提。</li><li><strong>高性能与正确性不可交换。</strong> KV 可以弃用并重算，但错误命中、跨租户混用、部分命中冒充完整命中和异步释放过早均不是合法缓存丢失。发布 <code>data_ready_sync</code> 必须具备完成、布局、完整性、消费者可见性与有效租约证据。</li><li><strong>数据路径选择属于主线。</strong> 本地复用、远程加载、预取、卸载、主机回退与请求消费者重算之间的成本比较，是数据层计划职责。</li><li><strong>数据层以数据就绪证据衡量自身。</strong> 核心指标包括 Data-Ready Latency、数据等待导致的 GPU 空转、有效带宽、复制字节、恢复流量、回退和介质成本；端到端 Goodput 用于外部归因验证。</li><li><strong>事实标准依赖采用与一致性。</strong> 必须提供稳定版本、SDK、兼容矩阵、黄金计划、跨框架／跨硬件测试、故障语义和可重复证据，而不是只提供单一高性能实现。</li><li><strong>现有代码是部分参考实现，不是标准已经完成。</strong> Connector 与 Exec 均已开始实现，但真实框架生产载荷、完整设备直接路径、分布式执行和跨实现一致性仍需验证。</li></ol>
+<p>以第二次分析同一份报告为例。框架可以先查找上次计算留下的前缀状态。如果匹配的连续前缀仍获授权、布局兼容，而且取回比重算更合算，框架可以加载已有状态，继续计算剩余部分。接入方也可以保留原有本地缓存与调度器。</p>
+<p>查到内容相似的报告，只能提供候选线索。只有状态身份一致并通过本次传输验证的部分，才可用作计算输入。数据层可返回 <code>RecomputeRequired</code>，实际重算由获准的计算方完成。</p>
 <hr>
-<h2 id="spec-4">1. 使命与层次边界</h2>
-<h3 id="spec-5">1.1 上位愿景与规范边界</h3>
-<p>Tachy 生态的上位目标是构建通用与异构硬件上的系统级存算协同基础设施：以统一数据身份、布局和完成语义连接 NVMe、DRAM、HBM、加速器与网络，以数据路径计划和直接传输减少无效复制，并由可选 Tachy OS 将数据需求与 Run、RuntimeActivation、ExecutionQuantum、Continuation 协同。这里的“一体”指数据路径、执行控制和状态生命周期在系统语义上的闭合，不指计算单元位于存储阵列内部。</p>
-<p>本文只规定这一上位架构中的开放数据层：数据对象、需求、布局、位置、租约、计划、完成、故障、观测和一致性测试。数据层不改变推理框架的模型计算，不拥有通用计算调度，不宣称实现 CIM／PIM／PNM 或计算型存储设备协议。专用芯片和近数据计算后端可以作为可替换 Provider 或扩展后端进入系统，但不构成核心标准的采用前提。</p>
-<h3 id="spec-6">1.2 数据供给使命</h3>
-<p>数据层回答以下问题：</p>
+<h2 id="spec-4">1. 数据层的职责</h2>
+<h3 id="spec-5">1.1 规范边界</h3>
+<p>数据的位置会影响计算何时开始。系统级存算协同通过统一的数据身份、布局和完成语义，协调不同设备之间的读取、写入与传输时机。调用方可以据此减少重复搬运和计算等待。</p>
+<p>规范覆盖数据对象、操作、计划、完成、故障、观测和一致性测试。推理框架仍负责模型计算、采样与批处理。业务调度和工具调用由各自的执行系统负责。</p>
+<h3 id="spec-6">1.2 数据供给</h3>
+<p>接入方可以通过本规范回答以下问题。</p>
 <ul><li>消费者需要什么数据，其身份、版本和布局是什么；</li><li>数据当前位于何处，位置是否仍然有效；</li><li>数据应以何种内存域、同步关系和缓冲生命周期交付；</li><li>本地复用、远端读取、预取、卸载或请求重算哪条路径更合适；</li><li>数据何时可以被消费者安全使用；</li><li>操作失败、超时、取消或计划陈旧后如何回退；</li><li>实际路径产生了多少时延、复制、网络、能耗和介质成本。</li></ul>
 <p>数据层不回答“模型应生成什么 Token”“Agent 下一步应调用什么工具”或“哪个业务任务具有更高价值”。</p>
 <h3 id="spec-7">1.3 三层结构</h3>
-<div class="table-wrap"><table><thead><tr><th>层次</th><th>内容</th><th>采用关系</th></tr></thead><tbody><tr><td>数据层标准</td><td>中立对象、操作、完成、故障、版本与测试契约</td><td>主线，可被独立采用</td></tr><tr><td>参考实现</td><td>Tachy 数据服务、Connector、Exec、rt、braid 与 SDK</td><td>主线，用于证明规范可实现和可验证</td></tr><tr><td>上层参考编排</td><td>Tachy OS 的 Run、Continuation、ExecutionQuantum 与 Agent 流程</td><td>可选，不是数据层采用前提</td></tr></tbody></table></div>
-<h3 id="spec-8">1.4 标准与实现不得互相锁死</h3>
-<ul><li>标准不得要求消费者链接某个特定引擎内部实现。</li><li>后端可以替换，但必须满足同一数据与完成语义。</li><li>框架适配器可以按框架正式接口实现，不得把框架私有对象泄露进中立数据计划。</li><li>厂商扩展必须位于显式扩展域，不能改变核心身份、完成和回退语义。</li><li>参考实现暴露的内部优化不自动升格为标准要求。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>层次</th><th>内容</th><th>采用方式</th></tr></thead><tbody>
+<tr><td>开放规范</td><td>对象、操作、完成、故障、版本与测试要求</td><td>可独立采用，并与其他实现互操作</td></tr>
+<tr><td>系统实现</td><td>对外提供文件、缓存、向量或块存储等服务</td><td>选择支持所需操作的实现，或按规范接入现有系统</td></tr>
+<tr><td>应用与编排</td><td>发起需求，接收结果，决定何时推进计算</td><td>可使用现有框架和编排器，也可选用 TachyOS</td></tr>
+</tbody></table></div>
+<h3 id="spec-8">1.4 实现的可替换性</h3>
+<ul><li>采用规范无需链接特定引擎。</li><li>后端可以替换，但必须满足同一数据与完成语义。</li><li>框架适配器可以按框架正式接口实现，不得把框架私有对象泄露进中立数据计划。</li><li>厂商扩展必须位于显式扩展域，不能改变核心身份、完成和回退语义。</li><li>单一实现的可选优化不构成其他实现的接入条件。</li></ul>
 <hr>
 <h2 id="spec-9">2. 范围与非目标</h2>
 <h3 id="spec-10">2.1 标准范围</h3>
 <ol><li>数据对象身份、版本、持久性和位置提示。</li><li>缓冲、内存域、注册身份、同步、可见性和释放规则。</li><li>数据布局与跨版本兼容判据。</li><li>数据需求、数据预算、数据租约和背压。</li><li>Lookup、Load、Prefetch、Save、Offload 等数据操作。</li><li>主计划、回退计划、有效性与环境纪元。</li><li>完成分类、部分命中、取消、完整性和错误语义。</li><li>能力发现、拓扑、健康和实际路径观测。</li><li>跨框架、跨后端和跨硬件的一致性验证。</li><li>与上层运行系统的中立关联标识。</li></ol>
 <h3 id="spec-11">2.2 非目标</h3>
-<ul><li>不实现模型算子、采样、连续批处理或完整推理框架。</li><li>不宣称在存储阵列内执行计算，不把系统级存算协同等同于 CIM／PIM／PNM，也不要求采用专用存算一体芯片。</li><li>不决定 Agent 业务分支、工具权限和外部副作用政策。</li><li>不规定通用容器格式或通用计算执行片。</li><li>不要求采用者使用 Tachy OS。</li><li>不要求采用者拆除 Kubernetes、Docker 或其他编排系统。</li><li>不以近期跨框架 KV 字节复用为目标；相同前缀哈希不是充分兼容条件。</li><li>不在数据层内重新实现 Agent 事件史或业务运行目录。</li><li>不以性能为理由削弱数据完整性、租户隔离或持久性承诺。</li></ul>
+<ul><li>模型算子、采样和连续批处理由推理框架负责。</li><li>Agent 的业务分支、工具权限、外部副作用和事件历史由上层平台负责。</li><li>规范不限定容器格式、编排系统或特定硬件，也不要求部署 TachyOS。</li><li>不同框架可以共享容量。直接复用 KV 仍须证明状态身份与布局兼容，前缀哈希相同只是其中一个条件。</li></ul>
 <hr>
-<h2 id="spec-12">3. 总体架构</h2>
-<figure class="spec-figure"><img src="assets/img/tachy-data-layer-spec.svg" alt="Tachy AI 数据层标准与参考实现"><figcaption>Tachy AI 数据层标准与参考实现</figcaption></figure>
-<div class="code-block"><span class="code-lang">text</span><pre><code>推理框架／Agent 平台／训练系统／其他消费者
-                  │
-        外部编排器直接接入 或 Tachy OS 可选接入
-                  │
-                  ▼
-Tachy 数据层标准
-DataObjectRef／BufferDesc／LayoutFingerprint
-DataDemand／DataBudget／DataLease
-LogicalPlan／PlanBundle／TransferRequest／Completion
-                  │
-                  ▼
-参考实现功能组件［按契约协同，不与数据后端一一绑定］
-Connector ─LogicalPlan→ Exec ─PlanBundle／Task→ tachy-rt／后端 SDK／公共 ABI
-                  │
-                  │ 按数据类型、能力、布局与计划组合使用
-                  ▼
-数据服务与软件底座
-TachyKV［裸盘直连］   TachyFS → braid［软件块底座］   TachyVec／其他合规后端
-                  │
-                  ▼
-硬件与传输机制
-GPU／HBM／DRAM／NIC／NVMe［硬件］   RDMA／GDR［传输机制］
-
-tachy-control：能力、拓扑、位置、健康与环境纪元事实
-tachy-ledger：旁路研发与版本证据</code></pre></div>
-<p>Tachy OS 可以提交包含 <code>run_id</code> 的关联信息，但数据层只把它当作外部关联标识或不透明（opaque）令牌，不解释 Continuation、Agent 图或业务质量。</p>
+<h2 id="spec-12">3. 从请求到交付</h2>
+<figure class="spec-figure">
+<a href="assets/img/tachy-data-layer-spec.svg?v=0.8"><img src="assets/img/tachy-data-layer-spec.svg?v=0.8" alt="数据需求经过身份核验和计划选择，只有传输与可见性检查通过后才能交付。四类标准系统按需接入。"></a>
+<figcaption>从数据需求到可用结果 · 点击查看大图</figcaption>
+</figure>
+<p>消费者通过 <code>DataDemand</code> 指定数据、目标缓冲、时限和允许的回退。实现方将逻辑需求转换为有版本的计划，并按租约执行。<code>Completion</code> 记录每次尝试的实际结果，消费者依照同步与释放规则使用缓冲。</p>
+<p>TachyOS 可以提交包含 <code>run_id</code> 的关联信息，但数据层只把它当作外部关联标识或不透明（opaque）令牌，不解释 Continuation、Agent 图或业务质量。</p>
 <hr>
 <h2 id="spec-13">4. 核心对象（Core Objects）</h2>
-<p>本节是第三方实现的最小交付面。第三方实现可以使用 Rust、C、C++、Go、Java 或其他语言，也可以使用 JSON、CBOR 或等价的二进制编码。实现必须保持这里规定的字段语义、权威边界、状态转换和拒绝条件。字段名称是规范名称，具体 ABI 可以采用语言惯用的命名方式，但必须提供无歧义的映射。</p>
+<p>本节规定第三方实现必须保留的对象语义。第三方实现可以使用 Rust、C、C++、Go、Java 或其他语言，也可以使用 JSON、CBOR 或等价的二进制编码。实现必须保持这里规定的字段语义、权威边界、状态转换和拒绝条件。字段名称是规范名称，具体 ABI 可以采用语言惯用的命名方式，但必须提供无歧义的映射。</p>
 <h3 id="spec-14">4.0 共同编码约定</h3>
 <h4 id="spec-15">4.0.1 数据类型</h4>
 <div class="table-wrap"><table><thead><tr><th>类型</th><th>编码要求</th><th>约束</th></tr></thead><tbody><tr><td><code>Id</code></td><td>UTF-8 字符串</td><td>不得为空。应当使用稳定、不可复用的值。不得把裸指针、文件描述符或节点私有句柄当作 ID。</td></tr><tr><td><code>Opaque</code></td><td>UTF-8 字符串或字节串</td><td>接收者只能保存和比较，不能解析为另一套身份。</td></tr><tr><td><code>Bytes</code></td><td>无符号 64 位整数</td><td>表示字节数。不得用带符号整数表示长度。</td></tr><tr><td><code>Epoch</code></td><td>无符号 64 位整数或版本字符串</td><td>只能单调前进或由权威明确替换。比较前必须知道其所属的纪元空间。</td></tr><tr><td><code>Digest</code></td><td>小写十六进制或带算法前缀的字符串</td><td>必须连同算法和规范版本解释。空摘要不是“未知”摘要。</td></tr><tr><td><code>Time</code></td><td>UTC RFC 3339 字符串</td><td>过期判断需要时钟来源或单调计时器。实现不得把本地时区解释成权威时间。</td></tr><tr><td><code>Duration</code></td><td>无符号整数加显式单位</td><td>本规范的字段名带 <code>_ms</code>、<code>_us</code> 或 <code>_bytes</code> 时，单位已经固定。</td></tr><tr><td><code>Enum</code></td><td>规范定义的字符串值</td><td>当前版本遇到未知枚举必须拒绝并返回版本或语义不兼容错误。</td></tr><tr><td><code>Nullable</code></td><td>缺失或 <code>null</code></td><td><code>null</code> 表示“此对象不提供该事实”，不得解释为无限、零或成功。</td></tr></tbody></table></div>
@@ -370,16 +377,18 @@ tachy-ledger：旁路研发与版本证据</code></pre></div>
 <p>实现至少必须拒绝空身份、租户不匹配、未知 <code>kind</code>、版本缺失、布局与需求不匹配、摘要格式不合法、持久对象缺少提交证据以及环境纪元已经失效的直接执行请求。</p>
 <h3 id="spec-23">4.2 <code>CacheObjectKey</code> 缓存对象键</h3>
 <p><code>CacheObjectKey</code> 是 <code>kv_block</code> 的可索引身份。它是 <code>DataObjectRef</code> 的一个窄投影，用于高频查找。它不能取代完整的对象引用，也不能携带授权或租约。</p>
-<div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>定义和约束</th></tr></thead><tbody><tr><td><code>tenant</code></td><td><code>Id</code></td><td>是</td><td>租户命名空间。</td></tr><tr><td><code>isolation_domain</code></td><td><code>Id</code></td><td>是</td><td>显式隔离域。跨域禁止命中。</td></tr><tr><td><code>model_revision</code></td><td><code>Id</code></td><td>是</td><td>模型、权重和必要适配器的修订身份。</td></tr><tr><td><code>prefix_chain</code></td><td><code>Digest[]</code></td><td>是</td><td>按块排列的前缀哈希链。链的算法和版本必须由 <code>kv_schema</code> 或扩展字段确定。</td></tr><tr><td><code>block_no</code></td><td>无符号 32 位整数</td><td>是</td><td>当前块在前缀序列中的位置。</td></tr><tr><td><code>engine_family</code></td><td><code>Id</code></td><td>是</td><td>生成和消费该字节布局的框架族。近期跨框架复用默认关闭。</td></tr><tr><td><code>layout_fingerprint</code></td><td><code>Digest</code></td><td>是</td><td>直接兼容的布局摘要。</td></tr><tr><td><code>kv_schema</code></td><td>无符号 32 位整数</td><td>是</td><td>KV 字节格式版本。</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>定义和约束</th></tr></thead><tbody><tr><td><code>tenant</code></td><td><code>Id</code></td><td>是</td><td>租户命名空间。</td></tr><tr><td><code>isolation_domain</code></td><td><code>Id</code></td><td>是</td><td>显式隔离域。跨域禁止命中。</td></tr><tr><td><code>model_revision</code></td><td><code>Id</code></td><td>是</td><td>模型、权重和必要适配器的修订身份。</td></tr><tr><td><code>prefix_chain</code></td><td><code>Digest[]</code></td><td>是</td><td>按块排列的前缀哈希链。链的算法和版本必须由 <code>kv_schema</code> 或扩展字段确定。</td></tr><tr><td><code>block_no</code></td><td>无符号 32 位整数</td><td>是</td><td>当前块在前缀序列中的位置。</td></tr><tr><td><code>engine_family</code></td><td><code>Id</code></td><td>是</td><td>生成和消费该字节布局的框架族。跨框架复用默认关闭。</td></tr><tr><td><code>layout_fingerprint</code></td><td><code>Digest</code></td><td>是</td><td>直接兼容的布局摘要。</td></tr><tr><td><code>kv_schema</code></td><td>无符号 32 位整数</td><td>是</td><td>KV 字节格式版本。</td></tr></tbody></table></div>
 <p>两个键只有在租户、隔离域、模型修订、引擎族、布局摘要、KV schema 和对应块的前缀摘要全部一致时，才可以进入直接命中候选。实现应当把键的规范化序列化作为哈希输入，禁止依赖语言运行时的随机哈希。</p>
-<p><code>tachy-connector</code> 的 <code>CacheObjectKey</code> 已包含上述隔离字段。<code>tachy-exec</code> 阶段 0 的 <code>CacheObjectKey</code> 是受限计划投影，当前没有单独的 <code>isolation_domain</code> 字段。第三方实现应当优先通过 <code>DataObjectRef</code> 传递完整隔离事实，不能把阶段 0 的窄投影误当成完整数据身份。</p>
+<p>跨系统传递时必须保留完整的 <code>tenant_id</code> 与 <code>isolation_domain</code>。如果用于查找的字段不足以证明隔离关系，必须从受保护的 <code>DataObjectRef</code> 和授权中补齐证据，否则拒绝相应路径。</p>
+<p><strong>身份验证。</strong>对应块必须同时位于双方声明的前缀链内，块序相同。即使双方都缺少同一个值，也不能据此判定相等。生成键时应绑定影响状态的有效输入、适配器、位置、掩码、模态和状态生成规则的修订。编码须保留字段边界与算法版本。</p>
+<p>生成条件缺失时必须明确报告不兼容。不得凭文本归一化、相似度、短哈希或向量检索认定状态等价。旧版本无法表达所需条件时，应使用能证明隔离的独立命名空间或升级契约，禁止改变旧字段的算法而沿用原版本。</p>
 <h3 id="spec-24">4.3 <code>LayoutFingerprint</code> 布局指纹</h3>
 <p>布局指纹决定一段数据能否被目标消费者直接解释。它不是展示字符串，也不是仅用于统计的标签。指纹不一致时，数据层必须选择转换、兼容路径、重算或明确失败。</p>
 <h4 id="spec-25">4.3.1 最小语义集合</h4>
 <div class="table-wrap"><table><thead><tr><th>语义</th><th>规范要求</th></tr></thead><tbody><tr><td>注意力或数据格式类型</td><td>必须能区分不同的块解释方式。</td></tr><tr><td>块和页几何</td><td>必须记录块大小与页大小，单位固定为 KiB 或由字段名明确指定。</td></tr><tr><td>数据类型</td><td>必须区分 FP32、FP16、BF16、INT8、FP8 等实际编码。</td></tr><tr><td>层与头排列</td><td>必须描述层、头、维度和序列轴的排列。</td></tr><tr><td>stride 和分片</td><td>必须覆盖 stride、TP、PP、EP 或等价并行切分语义。</td></tr><tr><td>量化语义</td><td>采用量化时必须包括量化组大小、缩放位置和零点解释。</td></tr><tr><td>格式版本</td><td>必须有单调可比较的格式版本。</td></tr></tbody></table></div>
 <h4 id="spec-26">4.3.2 规范字段与摘要</h4>
 <p>第三方实现可以以结构体或规范化键值集合保存这些语义。建议的字段是 <code>attention_kind</code>、<code>block_size_kib</code>、<code>page_size_kib</code>、<code>dtype</code>、<code>layer_layout</code>、<code>head_layout</code>、<code>stride_signature</code>、<code>parallel_shard</code>、<code>quantization</code> 和 <code>format_version</code>。<code>layout_fingerprint</code> 应由字段名排序、长度明确、无歧义的规范序列化计算得到。不得使用语言默认的对象打印格式。</p>
-<p>当前 <code>tachy-connector</code> 参考类型直接提供 <code>attention_kind</code>、<code>block_size_kib</code>、<code>page_size_kib</code>、<code>dtype</code>、<code>layer_layout</code>、<code>head_layout</code>、<code>parallel_shard</code> 和 <code>format_version</code>。stride 与量化语义可以编码在这些字段引用的版本化描述中。若要把它们作为独立跨实现字段，必须更新 schema 版本和兼容矩阵。</p>
+<p>步幅与量化语义可由字段引用的版本化描述提供。将其改为独立的跨实现字段时，必须同时更新 Schema 版本和兼容矩阵。</p>
 <h4 id="spec-27">4.3.3 兼容判定</h4>
 <ul><li>相同摘要表示已经通过同一版本的布局规范化过程，可以进入直接命中候选。</li><li>不同摘要不得仅凭字节长度、模型名称或前缀哈希相同而命中。</li><li>转换后的数据必须生成新的布局摘要或新的对象版本，不得覆盖原对象的摘要。</li><li>只有经过测试证明布局转换保持语义等价，才可以把转换路径标为 <code>compatible_path</code>。</li></ul>
 <h3 id="spec-28">4.4 <code>BufferDesc</code> 缓冲描述</h3>
@@ -392,6 +401,7 @@ tachy-ledger：旁路研发与版本证据</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>定义和约束</th></tr></thead><tbody><tr><td><code>demand_id</code></td><td><code>Id</code></td><td>是</td><td>一次逻辑数据需求的稳定 ID。重试应复用它或携带明确的父需求 ID。</td></tr><tr><td><code>consumer_id</code></td><td><code>Id</code></td><td>是</td><td>请求数据的框架、Agent 运行或服务实例。它是关联身份，不是授权。</td></tr><tr><td><code>correlation_id</code></td><td><code>Opaque</code></td><td>是</td><td>与上层 Run 或请求关联的 opaque 值。数据层不解析其业务内容。</td></tr><tr><td><code>operations</code></td><td>操作数组</td><td>是</td><td>按依赖顺序或 DAG 表达 <code>lookup</code>、<code>load</code>、<code>prefetch</code>、<code>save</code>、<code>offload</code>、<code>recompute</code>。至少一个操作。</td></tr><tr><td><code>data_refs</code></td><td><code>DataObjectRef[]</code></td><td>是</td><td>操作涉及的对象引用。数组不应包含重复的逻辑版本。</td></tr><tr><td><code>destination_buffers</code></td><td><code>BufferDesc[]</code></td><td>按操作</td><td>Load 必须提供。Lookup 可以为空。数量和区间必须覆盖操作所需数据。</td></tr><tr><td><code>data_slo</code></td><td>SLO 对象或 <code>null</code></td><td>否</td><td>消费者目标，包括最大数据就绪时延、可接受回退和完整性要求。它不自动构成数据层承诺。</td></tr><tr><td><code>budget</code></td><td><code>DataBudget</code></td><td>是</td><td>数据层可以直接执行的硬约束。</td></tr><tr><td><code>allowed_fallbacks</code></td><td>回退枚举数组</td><td>是</td><td>明确允许的数据路径。空数组表示只接受主路径或显式失败。</td></tr><tr><td><code>hints</code></td><td>有效期提示映射</td><td>否</td><td>复用概率、热集和预取提示只能用于优化，过期或错误时不得改变正确性。</td></tr><tr><td><code>run_epoch</code></td><td><code>Epoch</code> 或 <code>null</code></td><td>按上层</td><td>由上层提供时，必须绑定到 TransferBinding 和 CompletionEvidence。</td></tr></tbody></table></div>
 <h4 id="spec-31">4.5.2 接收和执行规则</h4>
 <p>接收需求时，服务端先验证对象身份、租户、布局、权限、预算和可用回退，再生成查找或数据计划。提示和性能估计只能在硬门通过后参与排序。需求被接受不表示数据已经就绪。需求被拒绝时不得创建一个看似成功的空 <code>Completion</code>。</p>
+<p><strong>提示可选。</strong>向量检索和预测只能给出授权域内的短期候选，调用方可以忽略。预取仍须明确对象、核验权限与预算，并完成正常的传输验证。错误提示不能把 <code>miss</code> 改为 <code>hit</code>。规范不定义语义命中成功状态，也不要求接入向量服务或推理评价器。</p>
 <h3 id="spec-32">4.6 <code>DataBudget</code> 数据预算</h3>
 <p><code>DataBudget</code> 是一次需求或计划可以消耗的数据资源上限。它不包含 GPU 计算、工具调用费用或业务价值。</p>
 <div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>单位</th><th>语义</th></tr></thead><tbody><tr><td><code>deadline_ms</code></td><td>无符号整数或 <code>null</code></td><td>相对毫秒</td><td>从需求提交或计划开始计算的最长数据等待时间。过期后必须进入允许的回退或超时。</td></tr><tr><td><code>max_bytes</code></td><td>无符号整数或 <code>null</code></td><td>字节</td><td>本次操作可以读取或复制的最大字节数。</td></tr><tr><td><code>max_inflight</code></td><td>无符号整数或 <code>null</code></td><td>操作数</td><td>最大在飞数据操作数。达到上限时必须背压、拒绝或采用明确回退。</td></tr><tr><td><code>max_net_bandwidth</code></td><td>无符号整数或 <code>null</code></td><td>由协议声明，建议 B/s</td><td>网络路径的上限。单位必须在协议元数据中明确。</td></tr><tr><td><code>max_device_write_bytes</code></td><td>无符号整数或 <code>null</code></td><td>字节</td><td>可消耗的设备写入预算，用于控制磨损和干扰。</td></tr><tr><td><code>max_queue_wait</code></td><td>无符号整数或 <code>null</code></td><td>毫秒</td><td>允许在数据队列中等待的时间。它不同于完整数据就绪时延。</td></tr><tr><td><code>tenant_quota_ref</code></td><td><code>Id</code> 或 <code>null</code></td><td>无</td><td>指向租户份额或配额事实。计划不能绕过它。</td></tr></tbody></table></div>
@@ -410,15 +420,17 @@ tachy-ledger：旁路研发与版本证据</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>定义和约束</th></tr></thead><tbody><tr><td><code>completion_ref</code></td><td><code>Id</code></td><td>是</td><td>完成记录身份。相同逻辑完成的重放可以复用该引用，但必须保持其他关联一致。</td></tr><tr><td><code>transfer_id</code></td><td><code>Id</code></td><td>是</td><td>对应的传输请求。</td></tr><tr><td><code>status</code></td><td>枚举</td><td>是</td><td>见下表。未知状态必须拒绝。</td></tr><tr><td><code>bytes_completed</code></td><td><code>Bytes</code></td><td>是</td><td>已完成且经过适用校验的字节数。失败路径不得把已发起字节数写进此字段。</td></tr><tr><td><code>hit_prefix_blocks</code></td><td>无符号 32 位整数或 <code>null</code></td><td>按命中</td><td><code>PartialHit</code> 或命中统计使用。非命中可以为 <code>null</code>。</td></tr><tr><td><code>actual_path</code></td><td>枚举或 <code>Id</code></td><td>是</td><td>实际采用的后端和路径，例如 local、remote、host_path、recompute。</td></tr><tr><td><code>backend_id</code></td><td><code>Id</code></td><td>是</td><td>产生该事实的后端。</td></tr><tr><td><code>fallback_reason</code></td><td>字符串或错误对象</td><td>按回退</td><td>发生回退时必须提供可诊断但不含敏感正文的原因。</td></tr><tr><td><code>data_ready_sync</code></td><td>同步证明或 <code>null</code></td><td>成功时</td><td>只有发布谓词通过时才可以非空。</td></tr><tr><td><code>release_permitted</code></td><td>布尔值</td><td>是</td><td>表示完成处理是否已经允许按规则释放。它不等于消费者立即释放。</td></tr><tr><td><code>integrity_verified</code></td><td>布尔值</td><td>是</td><td>本次完成是否通过适用完整性检查。</td></tr><tr><td><code>consumer_visible</code></td><td>布尔值</td><td>是</td><td>目标消费者是否按内存域同步规则可见。</td></tr><tr><td><code>lease_epoch</code></td><td><code>Epoch</code> 或 <code>null</code></td><td>按租约</td><td>用于核对当前租约。</td></tr><tr><td><code>fencing_token_digest</code></td><td><code>Digest</code> 或 <code>null</code></td><td>按租约</td><td>用于拒绝旧操作。</td></tr><tr><td><code>labels</code></td><td>标签对象</td><td>是</td><td>与请求标签一致或由显式映射规则转换。</td></tr></tbody></table></div>
 <h4 id="spec-37">4.9.2 状态</h4>
 <div class="table-wrap"><table><thead><tr><th>状态</th><th>意义</th><th>是否表示完整数据就绪</th></tr></thead><tbody><tr><td><code>hit</code></td><td>所需数据完整命中并通过验证</td><td>只有发布谓词也通过时才是</td></tr><tr><td><code>partial_hit</code></td><td>只有连续前缀或部分区间命中</td><td>否</td></tr><tr><td><code>miss</code></td><td>未找到可用对象</td><td>否</td></tr><tr><td><code>timeout</code></td><td>在预算或截止时间内没有完成</td><td>否</td></tr><tr><td><code>cancelled</code></td><td>操作被取消并已记录取消结果</td><td>否</td></tr><tr><td><code>integrity_fail</code></td><td>完整性校验失败或证据不可信</td><td>否</td></tr><tr><td><code>capability_mismatch</code></td><td>后端或缓冲能力不满足</td><td>否</td></tr><tr><td><code>backend_unavailable</code></td><td>后端不可用</td><td>否</td></tr><tr><td><code>plan_stale</code></td><td>计划、环境纪元或布局已经失效</td><td>否</td></tr><tr><td><code>permission_denied</code></td><td>权限或租户校验失败</td><td>否</td></tr><tr><td><code>recompute_required</code></td><td>数据层要求消费者重算</td><td>否</td></tr><tr><td><code>fallback_used</code></td><td>已按允许政策采用回退路径</td><td>只有回退本身完成且证据完整时才是</td></tr></tbody></table></div>
-<p>当前 Connector 参考实现使用 <code>hit</code>、<code>partial_hit</code>、<code>miss</code>、<code>timeout</code>、<code>cancelled</code>、<code>integrity_fail</code>、<code>backend_down</code> 和 <code>fallback_used</code>。<code>backend_down</code> 可以映射到规范的 <code>backend_unavailable</code>。新增状态必须通过契约版本声明，不能让旧实现把它默认为成功。</p>
+<p>旧接口中的 <code>backend_down</code> 可以映射到 <code>backend_unavailable</code>。新增状态必须通过契约版本声明。旧实现遇到未知状态时必须拒绝，不能按成功处理。</p>
 <h3 id="spec-38">4.10 <code>TransferBinding</code> 与 <code>CompletionEvidence</code></h3>
 <p>这两个对象是跨组件的只读事实投影。它们用于在传输、计划、运行纪元和完成之间建立不可变关联，不拥有驻留索引、租约签发器或完成发布器。</p>
 <h4 id="spec-39">4.10.1 <code>TransferBinding</code></h4>
 <div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>约束</th></tr></thead><tbody><tr><td><code>transfer</code></td><td><code>TransferRequest</code></td><td>是</td><td>不能为空，至少包含一个对象和一个缓冲。</td></tr><tr><td><code>tenant_id</code></td><td><code>Id</code></td><td>是</td><td>必须等于传输标签和所有对象键的租户。</td></tr><tr><td><code>model_revision</code></td><td><code>Id</code></td><td>是</td><td>必须等于对象键和完成证据的模型修订。</td></tr><tr><td><code>layout_fingerprint</code></td><td><code>Digest</code></td><td>是</td><td>必须等于对象键和完成证据的布局摘要。</td></tr><tr><td><code>run_epoch</code></td><td><code>Epoch</code></td><td>按上层</td><td>必须与完成证据一致。</td></tr><tr><td><code>environment_epoch</code></td><td><code>Epoch</code> 或版本字符串</td><td>是</td><td>必须与完成证据和计划一致。</td></tr><tr><td><code>fencing_token_digest</code></td><td><code>Digest</code></td><td>是</td><td>不得为空，必须与租约和完成证据一致。</td></tr></tbody></table></div>
-<p>验证顺序应当先拒绝空传输，再核对租户、模型修订、布局、运行纪元、环境纪元和 fencing，最后检查完成引用、完整性和消费者可见性。任何一步失败都不能发布完整命中。</p>
+<p>验证顺序应当先拒绝空传输，再核对租户、隔离域、模型修订、布局、运行纪元、环境纪元和 fencing，最后检查完成引用、完整性和消费者可见性。任何一步失败都不能发布完整命中。</p>
 <h4 id="spec-40">4.10.2 <code>CompletionEvidence</code></h4>
 <div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>约束</th></tr></thead><tbody><tr><td><code>tenant_id</code></td><td><code>Id</code></td><td>是</td><td>与绑定一致。</td></tr><tr><td><code>model_revision</code></td><td><code>Id</code></td><td>是</td><td>与绑定一致。</td></tr><tr><td><code>layout_fingerprint</code></td><td><code>Digest</code></td><td>是</td><td>与绑定一致。</td></tr><tr><td><code>run_epoch</code></td><td><code>Epoch</code></td><td>是</td><td>与绑定一致。</td></tr><tr><td><code>environment_epoch</code></td><td><code>Epoch</code> 或版本字符串</td><td>是</td><td>与绑定一致。</td></tr><tr><td><code>fencing_token_digest</code></td><td><code>Digest</code></td><td>是</td><td>与绑定一致。</td></tr><tr><td><code>completion_ref</code></td><td><code>Id</code></td><td>是</td><td>指向数据层完成记录。</td></tr><tr><td><code>status</code></td><td><code>Completion.status</code></td><td>是</td><td><code>partial_hit</code>、<code>miss</code>、错误和回退必须原样传播。</td></tr><tr><td><code>integrity_verified</code></td><td>布尔值</td><td>是</td><td>为假时不得发布就绪。</td></tr><tr><td><code>consumer_visible</code></td><td>布尔值</td><td>是</td><td>为假时不得发布就绪。</td></tr></tbody></table></div>
 <p><code>publishable_hit()</code> 的规范谓词是 <code>status == hit</code>、<code>completion_ref</code> 非空、<code>integrity_verified == true</code>、<code>consumer_visible == true</code>，并且绑定中的纪元、租约和 fencing 全部匹配。这个谓词只消费已产生的证据，不应在热路径重新查询全局控制面或同步写入观测后端。</p>
+<p><strong>逐项核对隔离域。</strong>表中仅列出最小字段集。验证者必须从受保护的对象、传输绑定和本次授权中核实相同的 <code>tenant_id</code> 与 <code>isolation_domain</code>。每个源对象、目标缓冲和完成尝试均须满足。批内多个独立绑定必须逐项验证，不能沿用首项授权。旧版本无法证明时拒绝该路径。跨域导出需另行授权并建立新的目标对象版本，不得报告为直接命中。</p>
+<p><strong>完成记录的幂等性。</strong>重放同一 <code>completion_ref</code> 时，原始字段和绑定必须完全一致，包括实际路径、字节数、后端、状态、同步及代次。数值容差、近似质量与相似度均不适用。数据就绪只证明指定对象在本次操作中可用，不能证明模型输出合格、外部副作用成功或下一轮租约有效。</p>
 <h3 id="spec-41">4.11 <code>EnvironmentSnapshot</code> 环境快照</h3>
 <p>环境快照为计划编译和准入提供有版本的能力事实。它不承载业务 I/O，也不等同于硬件厂商的未经验证声明。</p>
 <div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>定义</th></tr></thead><tbody><tr><td><code>environment_epoch</code></td><td><code>Epoch</code></td><td>是</td><td>当前拓扑、能力、后端健康和位置事实的纪元。发生影响计划有效性的变化时必须前进。</td></tr><tr><td><code>topology_version</code></td><td><code>Id</code></td><td>是</td><td>拓扑快照版本。</td></tr><tr><td><code>capabilities</code></td><td>能力集合</td><td>是</td><td>内存域、注册、P2P、直接传输、批量、取消和可见性能力。能力声明不能替代验证测试。</td></tr><tr><td><code>backends</code></td><td><code>BackendHealth[]</code></td><td>是</td><td>后端 ID 与健康状态。</td></tr><tr><td><code>locations</code></td><td>位置事实数组</td><td>否</td><td>对象或设备位置摘要。它们可以陈旧，必须带纪元。</td></tr><tr><td><code>generated_at</code></td><td><code>Time</code></td><td>是</td><td>快照生成时间，用于诊断和过期判断。</td></tr></tbody></table></div>
@@ -430,13 +442,13 @@ tachy-ledger：旁路研发与版本证据</code></pre></div>
 <h3 id="spec-43">4.13 <code>PlanBundle</code> 计划包</h3>
 <p><code>PlanBundle</code> 是在一个环境纪元内可准入执行的主计划与回退计划集合。它是不可变对象。重新选择后必须产生新的 <code>plan_id</code> 或新的版本，而不能原地改变已经下发的计划。</p>
 <h4 id="spec-44">4.13.1 顶层字段</h4>
-<div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>定义和约束</th></tr></thead><tbody><tr><td><code>plan_id</code></td><td><code>Id</code></td><td>是</td><td>计划包身份。</td></tr><tr><td><code>contract_version</code></td><td>无符号整数</td><td>是</td><td>当前 Exec v1 要求值为 <code>1</code>。</td></tr><tr><td><code>compiler_version</code></td><td><code>Id</code></td><td>是</td><td>编译器版本，用于重放和兼容诊断。</td></tr><tr><td><code>environment_epoch</code></td><td><code>Epoch</code></td><td>是</td><td>计划所依据的环境纪元。</td></tr><tr><td><code>layout_fingerprint</code></td><td><code>Digest</code></td><td>是</td><td>计划针对的布局。</td></tr><tr><td><code>primary_plan</code></td><td><code>PhysicalPlan</code></td><td>是</td><td>正常路径。</td></tr><tr><td><code>fallback_plan</code></td><td><code>PhysicalPlan</code></td><td>是</td><td>主路径不可用时的有界回退路径。</td></tr><tr><td><code>observability_points</code></td><td><code>ObservationPoint[]</code></td><td>是</td><td>至少一个观测点。</td></tr><tr><td><code>validity</code></td><td><code>Validity</code></td><td>是</td><td>计划的最小纪元、后端和健康失效条件。</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>定义和约束</th></tr></thead><tbody><tr><td><code>plan_id</code></td><td><code>Id</code></td><td>是</td><td>计划包身份。</td></tr><tr><td><code>contract_version</code></td><td>无符号整数</td><td>是</td><td>PlanBundle v1 要求值为 <code>1</code>。</td></tr><tr><td><code>compiler_version</code></td><td><code>Id</code></td><td>是</td><td>编译器版本，用于重放和兼容诊断。</td></tr><tr><td><code>environment_epoch</code></td><td><code>Epoch</code></td><td>是</td><td>计划所依据的环境纪元。</td></tr><tr><td><code>layout_fingerprint</code></td><td><code>Digest</code></td><td>是</td><td>计划针对的布局。</td></tr><tr><td><code>primary_plan</code></td><td><code>PhysicalPlan</code></td><td>是</td><td>正常路径。</td></tr><tr><td><code>fallback_plan</code></td><td><code>PhysicalPlan</code></td><td>是</td><td>主路径不可用时的有界回退路径。</td></tr><tr><td><code>observability_points</code></td><td><code>ObservationPoint[]</code></td><td>是</td><td>至少一个观测点。</td></tr><tr><td><code>validity</code></td><td><code>Validity</code></td><td>是</td><td>计划的最小纪元、后端和健康失效条件。</td></tr></tbody></table></div>
 <h4 id="spec-45">4.13.2 <code>PhysicalPlan</code></h4>
 <p><code>PhysicalPlan</code> 包含 <code>placement</code>、<code>tasks</code>、<code>budget</code> 和 <code>policy</code>。<code>Placement</code> 至少包含 <code>backend_id</code>、<code>memory_domain</code> 和正数 <code>parallelism</code>。<code>Task</code> 至少包含 <code>task_id</code>、<code>op</code>、<code>block_range</code> 和 <code>depends_on</code>。任务依赖必须指向同一计划中的任务，且不能形成环。</p>
 <p><code>FailurePolicy</code> 包含 <code>fallback</code>、<code>retry</code> 和 <code>visibility</code>。回退可以是 <code>recompute</code>、<code>host_path</code>、<code>backend_swap</code>、<code>compatible_path</code> 或 <code>generic_nvme</code>。只有幂等或具有 fencing 保护的操作可以使用有限重试。<code>visibility</code> 为 <code>all_or_nothing</code> 时，任意必要块失败都不能发布完整数据。<code>incremental</code> 只在消费者明确支持部分可见性时允许，并且每个可见区段必须拥有独立完成证据。</p>
 <p><code>Validity</code> 至少包含 <code>min_environment_epoch</code>、<code>backend_id</code> 和 <code>invalidate_on_backend_unhealthy</code>。执行前和完成发布前都应检查计划是否仍有效。控制面短暂不可用时，已下发且未过期的计划可以继续完成，不能借此跳过租约、布局和 fencing 检查。</p>
 <h4 id="spec-46">4.13.3 <code>ObservationPoint</code></h4>
-<p><code>ObservationPoint</code> 包含 <code>stage</code> 和 <code>labels</code>。<code>stage</code> 可以是 <code>queue</code>、<code>scan</code>、<code>exec</code>、<code>copy</code>、<code>net</code>、<code>merge</code>、<code>interf</code> 或 <code>fallback</code>。<code>labels</code> 至少包含 <code>app</code>、<code>tenant</code> 和 <code>io_class</code>。观测应当异步写入，不得把在线 ledger 或日志后端变成数据热路径的同步依赖。</p>
+<p><code>ObservationPoint</code> 包含 <code>stage</code> 和 <code>labels</code>。<code>stage</code> 可以是 <code>queue</code>、<code>scan</code>、<code>exec</code>、<code>copy</code>、<code>net</code>、<code>merge</code>、<code>interf</code> 或 <code>fallback</code>。<code>labels</code> 至少包含 <code>app</code>、<code>tenant</code> 和 <code>io_class</code>。观测应当异步写入，不得把外部记录服务变成数据热路径的同步依赖。</p>
 <h3 id="spec-47">4.14 <code>DataPerformanceCommitment</code> 性能承诺</h3>
 <p>这是数据层向外部编排器提供的条件性能事实，不是数据身份，也不改变完成语义。</p>
 <div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>定义和约束</th></tr></thead><tbody><tr><td><code>commitment_id</code></td><td><code>Id</code></td><td>是</td><td>承诺身份。更新承诺必须生成新的身份或版本。</td></tr><tr><td><code>demand_id</code></td><td><code>Id</code></td><td>是</td><td>关联的数据需求。</td></tr><tr><td><code>plan_id</code></td><td><code>Id</code></td><td>是</td><td>承诺所针对的不可变计划。</td></tr><tr><td><code>class</code></td><td>枚举</td><td>是</td><td><code>estimate</code> 或 <code>reservation</code>。</td></tr><tr><td><code>environment_epoch</code></td><td><code>Epoch</code></td><td>是</td><td>估计所依据的环境纪元。</td></tr><tr><td><code>layout_fingerprint</code></td><td><code>Digest</code></td><td>是</td><td>承诺所针对的布局。</td></tr><tr><td><code>expected_data_ready_ms</code></td><td>无符号整数</td><td>是</td><td>预计数据就绪时延，单位为毫秒。</td></tr><tr><td><code>max_queue_wait_ms</code></td><td>无符号整数或 <code>null</code></td><td>否</td><td>条件承诺允许的最长排队时间。</td></tr><tr><td><code>expected_copy_bytes</code></td><td><code>Bytes</code></td><td>是</td><td>预计复制字节数，不能代替实际完成记录。</td></tr><tr><td><code>calibrated_penalty</code></td><td>数值或 <code>null</code></td><td>否</td><td>经过版本化校准的软评分项，单位必须随校准引用解释。</td></tr><tr><td><code>calibration_ref</code></td><td><code>Id</code> 或 <code>null</code></td><td>按估计</td><td>指向校准样本或模型。</td></tr><tr><td><code>evidence_ref</code></td><td><code>Id</code> 或 <code>null</code></td><td>按承诺</td><td>指向支持该承诺的观测或验证证据。</td></tr><tr><td><code>signature_ref</code></td><td><code>Id</code> 或 <code>null</code></td><td>按部署</td><td>指向签名或验证密钥版本。</td></tr><tr><td><code>verification_ref</code></td><td><code>Id</code> 或 <code>null</code></td><td>按承诺</td><td>指向前置条件验证结果。</td></tr><tr><td><code>preconditions_digest</code></td><td><code>Digest</code></td><td>是</td><td>所有前置条件的规范摘要。</td></tr><tr><td><code>valid_until</code></td><td><code>Time</code></td><td>是</td><td>承诺过期时间。</td></tr><tr><td><code>preconditions</code></td><td>条件映射</td><td>是</td><td>配额、租约、布局、后端和环境条件。</td></tr></tbody></table></div>
@@ -453,7 +465,7 @@ tachy-ledger：旁路研发与版本证据</code></pre></div>
 <h3 id="spec-49">4.16 最小可实现流程</h3>
 <p>第三方实现至少应能按以下顺序完成一次 Load。下面的伪代码表达语义，不规定线程模型或 RPC 形式。</p>
 <div class="code-block"><span class="code-lang">text</span><pre><code>submit(DataDemand)
-  1. 验证 schema、租户、对象版本、布局、权限、预算和回退集合
+  1. 验证 schema、租户、隔离域、对象版本、布局、权限、预算和回退集合
   2. 读取带 environment_epoch 的 EnvironmentSnapshot
   3. 解析 DataObjectRef，筛选可行位置和后端
   4. 生成 LogicalPlan，再编译不可变 PlanBundle
@@ -464,7 +476,7 @@ tachy-ledger：旁路研发与版本证据</code></pre></div>
   9. 只有发布谓词通过时才设置 data_ready_sync
  10. 结算在飞引用，再按 release_rule 允许释放或复用</code></pre></div>
 <p>最小实现必须覆盖以下负向路径并给出明确错误或回退</p>
-<ul><li>租户、模型修订或布局不一致</li><li>计划环境纪元过期</li><li>租约过期或 fencing 不匹配</li><li>部分命中被错误当成完整命中</li><li>完整性未验证或消费者不可见</li><li>取消请求已经接受但资源尚未安全释放</li><li>后端不可用且回退集合不允许重算</li><li>同一幂等键收到内容不一致的完成记录</li></ul>
+<ul><li>租户、隔离域、模型修订或布局不一致</li><li>计划环境纪元过期</li><li>租约过期或 fencing 不匹配</li><li>部分命中被错误当成完整命中</li><li>完整性未验证或消费者不可见</li><li>取消请求已经接受但资源尚未安全释放</li><li>后端不可用且回退集合不允许重算</li><li>同一幂等键收到内容不一致的完成记录</li></ul>
 <p>只要其中任一硬门失败，第三方实现就不能发布完整数据就绪事实。通过这些最小行为测试后，才可以进一步实现设备直接路径、批量、预取、后端切换和性能承诺。</p>
 <h3 id="spec-50">4.17 辅助对象与字段映射</h3>
 <p>以下辅助对象没有独立的权威系统，但它们的字段语义必须固定。第三方实现可以将它们内嵌在父对象中，也可以定义独立类型。</p>
@@ -512,9 +524,11 @@ tachy-ledger：旁路研发与版本证据</code></pre></div>
 <p>不得为提高命中率省略身份字段。跨框架共享容量、配额和治理不等于共享 KV 字节。</p>
 <h3 id="spec-63">5.2 不同持久性契约</h3>
 <div class="table-wrap"><table><thead><tr><th>类型</th><th>数据层语义</th><th>故障后允许行为</th></tr></thead><tbody><tr><td>可弃重算数据</td><td>可以丢失，但必须可检测</td><td>请求消费者重算</td></tr><tr><td>持久数据</td><td>必须遵守明确提交与持久性契约</td><td>恢复已提交版本或明确失败</td></tr><tr><td>外部权威数据</td><td>外部系统持有最终事实</td><td>查询、协调或报告不确定状态</td></tr></tbody></table></div>
-<p>TachyKV、TachyFS 与 TachyVec 各自保有数据与一致性权威，数据层标准不建立第二套存储仲裁协议。</p>
+<p>每类对象依照对应的数据服务确定提交与一致性状态。块写完成不能单独证明文件或检查点已经提交。可重建缓存缺失后，只有输入仍获授权、计划允许且预算足够时，消费者才可重算。</p>
 <h3 id="spec-64">5.3 部分命中与连续性</h3>
 <p>前缀命中必须报告连续命中长度和首个缺失位置。非连续块集合只有在消费者明确支持时才可作为独立区段交付，不能伪装成连续前缀。</p>
+<p><code>hit_prefix_blocks</code> 从本次请求区间的起点开始，以连续验证通过的<strong>块数</strong>计量。首个缺失位置必须能从请求区间与连续块范围唯一推导，全部命中时无首缺。换算为 Token 时，适配器须核验块大小、有效尾长和偏移，并检查算术溢出。单位不明的旧字段 <code>hit_prefix_length</code> 不得用于判定命中。部分交付不能发布为完整就绪。</p>
+<blockquote><p>例如，请求 45 个 Token，每块容纳 16 个。第 0、2 块可用，第 1 块缺失。连续前缀只有第 0 块，<code>hit_prefix_blocks = 1</code>，首缺位置为 Token 偏移 16。最后 13 个 Token 不得跨过缺口计入前缀。</p></blockquote>
 <hr>
 <h2 id="spec-65">6. 标准数据操作</h2>
 <h3 id="spec-66">6.1 Lookup</h3>
@@ -542,9 +556,9 @@ ExplicitFailure</code></pre></div>
 <h3 id="spec-73">7.2 硬约束过滤</h3>
 <p>候选路径必须先通过租户权限、对象版本、布局、缓冲能力、持久性、资源配额、环境纪元和回退政策检查。成本较低不能抵消硬约束不满足。</p>
 <h3 id="spec-74">7.3 时延模型</h3>
-<div class="math-block"><code>T_a=T_{queue}+T_{lookup}+T_{transfer}+T_{conversion} +T_{visibility}+T_{merge}+T_{interference}+\mathbb E[T_{fallback}]</code></div>
-<p>独立记录货币成本、能耗和介质磨损。不同单位必须显式归一化或分别作为约束，不得直接混加。</p>
-<h3 id="spec-75">7.4 参考控制律</h3>
+<div class="math-block" aria-label="候选路径的预计时延"><i>T</i><sub>a</sub> = <i>T</i><sub>queue</sub> + <i>T</i><sub>lookup</sub> + <i>T</i><sub>transfer</sub> + <i>T</i><sub>conversion</sub> + <i>T</i><sub>visibility</sub> + <i>T</i><sub>merge</sub> + <i>T</i><sub>interference</sub> + E[<i>T</i><sub>fallback</sub>]</div>
+<p>上式按顺序执行估算排队、查找、传输、转换、可见性、归并、干扰和预期回退时延。发生重叠时按关键路径核算，不能重复计时。独立记录货币成本、能耗和介质磨损。不同单位必须显式归一化或分别作为约束，不得直接混加。</p>
+<h3 id="spec-75">7.4 路径选择示例</h3>
 <div class="code-block"><span class="code-lang">text</span><pre><code>on_data_demand(demand):
   validate_identity_layout_and_permission(demand)
   facts = control.snapshot()
@@ -565,16 +579,16 @@ on_completion(completion):
   verify_epoch_integrity_and_visibility(completion)
   publish_data_ready_or_fallback(completion)
   settle_inflight_before_release(completion)</code></pre></div>
-<p>控制律在部署期、准入期或阶段边界生成计划；已建立传输的完成处理不依赖全局控制面同步在线。</p>
-<h3 id="spec-76">7.5 防抖与负面对照</h3>
+<p>实现方在部署、准入或阶段切换时生成计划。处理已发起传输的完成记录时，无需同步调用全局控制面。</p>
+<h3 id="spec-76">7.5 路径切换与对照测试</h3>
 <p>路径切换需要最小驻留、收益滞回、失败冷却和迁移流量预算。短请求、低复用、本地 HBM 已命中、远程读取成本高于重算以及错误预取均须作为负面对照。</p>
 <hr>
-<h2 id="spec-77">8. 参考数据面要求</h2>
+<h2 id="spec-77">8. 数据传输要求</h2>
 <h3 id="spec-78">8.1 异步与批量</h3>
 <ul><li>数据请求应具备有界队列、批量、在飞深度和背压。</li><li>计算与传输重叠由消费者和 Connector 协调，数据层不接管模型批处理。</li><li>背压快速拒绝或有界等待必须进入完成证据。</li><li>不得为追求异步接口而隐藏同步阻塞或无限线程增长。</li><li>数据就绪发布谓词必须按 <code>Completion</code> 粒度检查，不得扩张为逐 KV 块或逐 Token 的完整证据审计。</li><li>发布谓词只消费已经产生的证据，不得因此重算完整性校验、增加设备同步、查询在线控制面、同步写入观测后端、引入全局锁或遍历完整证据链；成功路径不应为断言新增堆分配、字符串格式化或序列化。</li><li>完整性校验、消费者可见性处理和 fencing 是正确性的必要成本，不得将其重复计算包装为断言开销，也不得以性能为由省略。完整同步审计只用于诊断或对照实验，不作为生产默认路径。</li></ul>
 <h3 id="spec-79">8.2 直接路径分级</h3>
 <div class="table-wrap"><table><thead><tr><th>路径</th><th>要求</th></tr></thead><tbody><tr><td>兼容主机路径</td><td>作为功能与回退基线，记录所有复制</td></tr><tr><td>原生主机路径</td><td>减少中间对象、固定缓冲、异步批量</td></tr><tr><td>设备直接路径</td><td>按厂商验证注册、双向传输、事件、可见性、取消与释放</td></tr><tr><td>互操作路径</td><td>明确外部边界，不隐式改写 Tachy 计划</td></tr><tr><td>回退路径</td><td>有界、可观测，不静默改变语义</td></tr></tbody></table></div>
-<p>GDR 探针不等于框架生产路径完成。设备能力缺失时进入 Tachy 自主管理的主机回退，而不是削弱核心契约。</p>
+<p>设备能力验证应覆盖实际调用方可观察的传输结果。若设备不支持所需能力，应采用满足同一契约的主机回退路径或明确报错。</p>
 <h3 id="spec-80">8.3 内存注册与释放</h3>
 <p>注册身份必须包含设备、分配句柄、区间、分配世代和保护域。生产者事件、RDMA 完成、消费者可见与缓冲释放分别验收。</p>
 <hr>
@@ -588,59 +602,84 @@ on_completion(completion):
 <h3 id="spec-85">10.1 框架接入</h3>
 <ul><li>优先使用框架正式扩展接口和薄适配器。</li><li>不重写模型实现、算子、采样和连续批处理。</li><li>对声明支持的使用模式保持功能等价；未覆盖模式进入已验证兼容路径。</li><li>框架私有对象不得进入 LogicalPlan 或后端 SDK。</li></ul>
 <h3 id="spec-86">10.2 硬件接入</h3>
-<p>核心契约不得绑定单一 GPU 厂商。不同厂商分别声明并验证注册、传输、同步、可见性、取消与释放能力。高性能主路径不以当前测试硬件为上限，通用回退也不得成为主路径能力上限。</p>
+<p>核心契约不限定 GPU 厂商。接入方应逐设备声明并验证注册、传输、同步、可见性、取消与释放能力，并列明可用的回退路径。</p>
 <h3 id="spec-87">10.3 编排器接入</h3>
-<p>数据层只提供版本化 API、SDK、事实与计划，不要求特定容器或集群控制面。Kubernetes、裸机系统和 Tachy OS 都是可能的宿主，不改变数据对象和完成语义。</p>
+<p>数据层只提供版本化 API、SDK、事实与计划，不要求特定容器或集群控制面。Kubernetes、裸机系统和 TachyOS 都是可能的宿主，不改变数据对象和完成语义。</p>
 <hr>
 <h2 id="spec-88">11. 指标与端到端归因</h2>
 <h3 id="spec-89">11.1 数据层核心指标</h3>
 <ul><li>Data-Ready Latency 及其分布；</li><li>因数据未就绪导致的消费者空闲时间；</li><li>有效带宽、排队、在飞深度和背压；</li><li>GPU—主机实际载荷复制字节；</li><li>命中率、连续前缀长度、恢复流量与请求重算量；</li><li>计划失效、回退、错误分类和取消结算；</li><li>网络流量、能耗、SSD 写入与磨损；</li><li>实际路径与声明路径的一致性。</li></ul>
 <h3 id="spec-90">11.2 端到端验证</h3>
 <p>首 Token 时间（Time to First Token，TTFT）、每输出 Token 时延（Time Per Output Token，TPOT）、端到端时延（End-to-End Latency，E2E）与 Goodput 用于衡量数据层对消费者的外部价值。</p>
-<p>这些指标由模型、框架、负载和上层调度共同决定，不能全部归因于数据层。实验必须保留无外部缓存、既有最强缓存路径、Tachy 兼容路径和 Tachy 直接路径等对照。</p>
+<p>数据安全和计算正确性是计算成立的前提。比较同类系统时，只能以同等约束下可复现的端到端性能与计算效率净收益判断优势。以目标负载下经调优的最强等价方案为参照，固定模型、输入轨迹、硬件预算、冷热状态、干扰、质量和服务等级目标。保留原有本地优化，分别测量无外部缓存、接入后关闭可选优化、单项启用和联合启用的结果。</p>
+<p>按租户比较尾时延和单位时间内的合格输出或成功任务。同等产出下比较计算时间、内存占用、传输字节与能耗。失败、拒绝、取消和恢复的消耗全部计入。多层共同消除的同一段等待只计一次。命中率和设备带宽只能辅助解释结果。</p>
 <hr>
 <h2 id="spec-91">12. 版本、兼容与一致性测试</h2>
 <h3 id="spec-92">12.1 版本规则</h3>
-<ul><li>Schema、ABI、框架适配器、计划契约和后端 SDK 分别版本化。</li><li>未知枚举和未知语义必须明确拒绝。</li><li>字段扩展是否允许由具体契约版本规定；当前 Exec v1 的 <code>deny_unknown_fields</code> 行为不得被误写为所有未来版本的唯一扩展策略。</li><li>环境纪元过期、布局不符或能力消失必须使计划失效或进入已验证回退。</li><li>厂商扩展使用显式命名空间，不改变核心完成语义。</li></ul>
+<ul><li>Schema、ABI、框架适配器、计划契约和后端 SDK 分别版本化。</li><li>未知枚举和未知语义必须明确拒绝。</li><li>字段扩展是否允许由具体契约版本规定；<code>PlanBundle</code> v1 拒绝未知字段，后续版本须各自声明扩展策略。</li><li>环境纪元过期、布局不符或能力消失必须使计划失效或进入已验证回退。</li><li>厂商扩展使用显式命名空间，不改变核心完成语义。</li></ul>
 <h3 id="spec-93">12.2 一致性测试层次</h3>
-<ol><li>Schema 与序列化往返。</li><li>黄金 LogicalPlan／PlanBundle 与确定性重放。</li><li>缓冲生命周期、注册世代、取消与释放。</li><li>前缀、部分命中、完整性和跨租户隔离。</li><li>数据就绪发布负向测试：分别制造完成语义不完整、布局不匹配、完整性未验证、消费者不可见和租约／fencing 失效，均不得发布 <code>data_ready_sync</code>。</li><li>固定框架版本的功能等价与故障回退。</li><li>后端公开 SDK 与协议符合性。</li><li>多厂商设备直接路径与强制主机回退。</li><li>同轨迹、同功能集、同时间窗的端到端性能对照。</li><li>不使用 Tachy OS 的外部编排器接入验证。</li></ol>
-<p>数据就绪断言的性能对照至少区分关闭断言的实验基线、生产轻量发布谓词与完整同步审计三组，测量 Data-Ready Latency 分布及完成处理成本；关闭断言只用于归因，不构成生产配置。小块、高并发场景必须纳入对照，性能门限在基线形成后另行冻结。</p>
-<h3 id="spec-94">12.3 事实标准的采用证据</h3>
-<p>每一版规范应形成兼容矩阵、实现清单、测试结果和未覆盖边界。外部采用、独立实现和一致性测试比单纯接口数量更能支持“事实标准”判断。</p>
+<ol><li>Schema 与序列化往返。</li><li>黄金 LogicalPlan／PlanBundle 与确定性重放。</li><li>缓冲生命周期、注册世代、取消与释放。</li><li>前缀、部分命中、完整性和跨租户隔离。</li><li>数据就绪发布负向测试：分别制造完成语义不完整、布局不匹配、完整性未验证、消费者不可见和租约／fencing 失效，均不得发布 <code>data_ready_sync</code>。</li><li>固定框架版本的功能等价与故障回退。</li><li>后端公开 SDK 与协议符合性。</li><li>多厂商设备直接路径与强制主机回退。</li><li>同轨迹、同功能集、同时间窗的端到端性能对照。</li><li>不使用 TachyOS 的外部编排器接入验证。</li></ol>
+<p>测量数据就绪断言的开销时，分别比较实验环境下关闭附加断言、轻量发布检查和完整同步审计，覆盖小块和高并发场景。三组均须保持实际权限、完整性与可见性要求。关闭附加断言仅用于隔离测量成本。记录数据就绪时延分布和完成处理开销。</p>
+<p>v0.8 的一致性测试还必须覆盖同租户不同域、不同租户相同字节、同后缀不同前缀、键字段分隔歧义、块序越界、首缺后的稀疏命中、错误提示、同一引用对应不同内容、授权撤销、旧缓冲代次及取消后迟到的完成。移除可选提示后，访问权限与正确性结论必须不变。</p>
+<h3 id="spec-94">12.3 互操作证据</h3>
+<p>每个版本应列明兼容矩阵、实现清单、测试结果和未覆盖的范围。跨实现互操作性需要独立实现和可重复的测试来证明。</p>
 <hr>
-<h2 id="spec-95">13. 参考实现现状</h2>
-<h3 id="spec-96">13.1 Connector：已部分实现</h3>
-<p>以 <code>tachy-connector</code> <code>9511fb7</code> 为事实基线，已实核：</p>
-<ul><li>Rust 共享核心、内存替身、传输请求与完成状态；</li><li>缓存身份、布局指纹、缓冲描述、异步批量、背压、取消和回退骨架；</li><li><code>facts</code> 模块对 <code>TransferBinding</code> 与 <code>CompletionEvidence</code> 做只读事实校验；</li><li>可选 M1 合成 SDK 适配器与旁路观测。</li></ul>
-<p><code>facts</code> 模块明确不拥有驻留索引、租约签发器或 <code>Completion</code> 发布器。当前 Connector 的完成状态包括 <code>Hit</code>、<code>PartialHit</code>、<code>Miss</code>、<code>Timeout</code>、<code>Cancelled</code>、<code>IntegrityFail</code>、<code>BackendDown</code> 和 <code>FallbackUsed</code>。真实框架 BufferDesc 载荷、稳定对外 C ABI、完整设备直接路径、生产密码学绑定和跨框架一致性仍待联合验收，不能写成已经完成。</p>
-<h3 id="spec-97">13.2 Exec：阶段 0 参考实现</h3>
-<p>以 <code>tachy-exec</code> <code>d246536</code> 为事实基线，已实核：版本化 <code>PlanBundle</code> v1、受限计划编译、单机 DAG 协调、运行时准入、只读传输绑定和确定性重放。<code>PlanBundle</code> 使用未知字段拒绝策略，包含主计划、回退计划、预算、观测点和有效性条件。当前实现仍不等于完整分布式执行、真实设备传输或通用后端运行。</p>
-<h3 id="spec-98">13.3 TachyAware：受限路由事实投影</h3>
-<p>以 <code>tachy-aware</code> <code>74f90ef</code> 为事实基线，TachyAware 是消费 Loom <code>RouteScope</code> 和数据层事实的确定性路由核心。硬门顺序必须先检查身份与租户、范围签名与有效期、<code>RunEpoch</code>、模型与布局、<code>DataLease</code> 与 fencing、<code>Completion</code>、Provider 能力、环境纪元和数据预算，再进行成本排序。<code>DataPerformanceCommitment::Estimate</code> 只能作为校准输入，<code>Reservation</code> 只能作为条件可行性门，二者都不能替代 <code>Completion</code>。TachyAware 不发行租约、不修改运行纪元、不维护第二套 KV 索引、不发布 <code>Completion</code>，也不承担模型计算。</p>
-<h3 id="spec-99">13.4 其他组件</h3>
-<div class="table-wrap"><table><thead><tr><th>组件</th><th>参考实现职责</th><th>明确边界</th></tr></thead><tbody><tr><td>TachyKV</td><td>可弃重算 KV、前缀／会话块与 NVMe 数据面</td><td>不拥有 Agent 事件史</td></tr><tr><td>TachyFS</td><td>工作区、快照、持久对象与提交</td><td>不进入逐 Token KV 热路径</td></tr><tr><td>TachyVec</td><td>向量对象与语义记忆索引</td><td>不拥有业务运行全序</td></tr><tr><td>Connector</td><td>框架适配、缓存身份、缓冲生命周期与观测</td><td>不拥有通用计算调度</td></tr><tr><td>Exec</td><td>有界数据计划、主／回退计划与节点数据任务</td><td>不拥有 Agent 动态业务图</td></tr><tr><td>tachy-control</td><td>能力、拓扑、位置、健康与环境纪元</td><td>不承载业务事件数据库</td></tr><tr><td>tachy-common／rt</td><td>中立 ABI、内存域与实际传输</td><td>不拥有业务权限与公平性</td></tr><tr><td>braid</td><td>TachyFS 块底座与介质能力</td><td>不是 TachyKV 的堆叠块设备层</td></tr><tr><td>tachy-ledger</td><td>旁路设计、实验与版本证据</td><td>不在线承载业务 I/O</td></tr></tbody></table></div>
-<p>TachyKV 的生产 GET 路由与混合负载尾延迟欠账不因本规范而关闭。</p>
+<h2 id="spec-95">13. 接入方式与标准系统实现</h2>
+<h3 id="spec-96">13.1 Connector 与框架接入</h3>
+<p>框架连接器负责把请求映射到规范中的对象引用、布局和缓冲，传递调用方可观察的命中、未命中、回退及取消状态。校验 <code>TransferBinding</code> 与 <code>CompletionEvidence</code> 不会授予新的租约，也不能自行发布数据层完成记录。</p>
+<h3 id="spec-97">13.2 Exec 与计划执行</h3>
+<p>数据执行组件依据逻辑需求、设备能力与预算形成 <code>PlanBundle</code>，协调主计划与回退计划。编排器可以限制候选范围，不能绕过版本与授权检查。</p>
+<h3 id="spec-98">13.3 TachyAware 与端点选择</h3>
+<p>TachyAware 可以在获准的 <code>RouteScope</code> 中使用位置、队列和性能承诺选择候选端点。<code>Estimate</code> 只能用于排序，<code>Reservation</code> 仅在前置条件满足时用于判断时限是否可行。二者都不能代替 <code>Completion</code>。</p>
+<h3 id="spec-99">13.4 标准系统实现</h3>
+<p>以下是 Tachy Data Layer 的软硬件一体化<a href="ecosystem.html#standard-systems">标准系统实现</a>。表中四款软件均为闭源私有软件。具体接口以产品版本为准。采用开放规范或自行实现接口，无需购买这些系统。</p>
+<div class="table-wrap"><table><thead><tr><th>标准系统实现</th><th>闭源软件</th><th>功能</th><th>公开接口</th></tr></thead><tbody>
+<tr><td>TachyKVBox</td><td>TachyKV</td><td>保存和复用推理 KV 状态</td><td>框架连接器的查找、加载、保存与完成通知</td></tr>
+<tr><td>TachyFlash / TachyNode</td><td>TachyFS</td><td>训练数据、检查点和工作区的共享文件访问</td><td>产品支持的 POSIX 文件操作子集</td></tr>
+<tr><td>TachyMemBox</td><td>TachyVec</td><td>向量与 Agent 记忆检索</td><td>向量写入、查询与条件过滤</td></tr>
+<tr><td>TachyArray</td><td>Braid</td><td>持久块存储</td><td>NVMe-oF 块设备接口</td></tr>
+</tbody></table></div>
 <hr>
-<h2 id="spec-100">14. 分阶段验证建议（不构成排期）</h2>
-<div class="table-wrap"><table><thead><tr><th>阶段</th><th>范围</th><th>退出条件</th></tr></thead><tbody><tr><td>D0</td><td>冻结核心对象、操作、完成、错误、版本与一致性测试</td><td>Schema、黄金计划、未知语义、生命周期、数据就绪负向测试和故障模型通过</td></tr><tr><td>D1</td><td>固定框架真实载荷与原生主机路径</td><td>功能等价、部分命中、取消、故障回退和同窗对照通过</td></tr><tr><td>D2</td><td>设备直接路径与多后端</td><td>注册、双向正确性、可见性、释放和强制回退通过</td></tr><tr><td>D3</td><td>多框架、多硬件与外部编排器接入</td><td>兼容矩阵与跨实现一致性测试通过，不依赖 Tachy OS</td></tr><tr><td>D4</td><td>采用与独立实现验证</td><td>形成真实接入、独立实现或可重复外部验证证据</td></tr></tbody></table></div>
-<p>性能门限在基线形成后另行冻结，不预设未经验证的提升比例。</p>
+<h2 id="spec-100">14. 验证范围</h2>
+<div class="table-wrap"><table><thead><tr><th>验证范围</th><th>检查内容</th></tr></thead><tbody>
+<tr><td>基础契约</td><td>编码往返、未知语义、幂等记录、缓冲生命周期及故障分类</td></tr>
+<tr><td>框架接入</td><td>实际请求、部分交付、取消与回退下的功能等价性</td></tr>
+<tr><td>设备能力</td><td>双向传输、可见性、释放顺序及强制主机回退</td></tr>
+<tr><td>跨系统互操作</td><td>不同实现和外部编排器对同一组请求与故障给出一致结果</td></tr>
+</tbody></table></div>
+<p>报告应列明版本、工作负载、配置、对照条件、统计方法与未覆盖范围。性能结论只适用于实际比较的条件。</p>
 <hr>
-<h2 id="spec-101">15. 与 Tachy OS 的接口关系</h2>
-<p>Tachy OS 可以提供：</p>
+<h2 id="spec-101">15. 与 TachyOS 的接口关系</h2>
+<p>TachyOS 可以向数据层提供以下信息。</p>
 <ul><li><code>correlation_id = run_id</code>；</li><li>数据需求和目标缓冲；</li><li>与数据有关的截止时间、预算和保留提示；</li><li>预计复用区间与工作区热集；</li><li>可移植 DataObjectRef／StateRef；</li><li>opaque 运行关联令牌。</li></ul>
-<p>Tachy OS 继续自行拥有 Continuation、ExecutionQuantum、RunEvent、Run Epoch、Agent 图和工具副作用协议。数据层不得要求其他消费者实现这些对象。</p>
-<p>数据层向 Tachy OS 返回数据就绪、部分命中、Miss、实际路径、完成同步、回退与释放事实，供其推进运行续体；数据层不直接推进 Agent 业务图。</p>
+<p>TachyOS 继续自行拥有 Continuation、ExecutionQuantum、RunEvent、Run Epoch、Agent 图和工具副作用协议。数据层不得要求其他消费者实现这些对象。</p>
+<p>数据层向 TachyOS 返回数据就绪、部分命中、Miss、实际路径、完成同步、回退与释放事实，供其推进运行续体；数据层不直接推进 Agent 业务图。</p>
 <hr>
-<h2 id="spec-102">16. 主要开放问题</h2>
-<div class="table-wrap"><table><thead><tr><th>问题</th><th>需要裁定或验证的内容</th></tr></thead><tbody><tr><td>DataObjectRef 与现有 DataRef／StateRef</td><td>建立单源映射，避免第三套身份</td></tr><tr><td>核心 Schema 的扩展策略</td><td>固定版本拒绝与向后兼容扩展的边界</td></tr><tr><td>DataBudget 与 Exec Budget</td><td>哪些字段属于数据硬约束，哪些留给上层</td></tr><tr><td>对外稳定 ABI</td><td>Rust 参考实现、C ABI 与语言绑定的版本规则</td></tr><tr><td>跨后端完成语义</td><td>不同持久性与一致性后端如何满足同一分类</td></tr><tr><td>多厂商能力矩阵</td><td>注册、事件、可见性、取消和异步释放</td></tr><tr><td>标准治理与扩展命名空间</td><td>核心稳定、厂商扩展和实验字段如何分域</td></tr><tr><td>采用证据</td><td>如何记录外部接入、独立实现和一致性测试</td></tr><tr><td>性能归因</td><td>如何分离数据层贡献与模型／上层调度变化</td></tr></tbody></table></div>
+<h2 id="spec-102">16. 兼容性声明</h2>
+<div class="table-wrap"><table><thead><tr><th>接入前需要确认的事项</th><th>实现方应提供的说明</th></tr></thead><tbody>
+<tr><td>身份映射</td><td>本地对象标识与 DataObjectRef 的映射，无法表示某一字段时如何拒绝请求</td></tr>
+<tr><td>版本和扩展</td><td>支持的契约版本、可选能力、厂商扩展域和未知字段的处理规则</td></tr>
+<tr><td>预算和时限</td><td>数据传输限额、调用方目标和回退策略的适用范围</td></tr>
+<tr><td>持久性与同步</td><td>提交点、消费者可见性、取消后的资源结算和恢复边界</td></tr>
+<tr><td>兼容范围</td><td>支持的框架、设备、接口版本及对应的测试结果</td></tr>
+</tbody></table></div>
 <hr>
-<h2 id="spec-103">17. 下一版冻结顺序</h2>
-<ol><li>冻结 <code>DataObjectRef</code> 与现有 Connector／Exec 数据引用的单源关系。</li><li>冻结 DataDemand、DataBudget、DataLease、Completion 与数据就绪发布谓词。</li><li>冻结主／回退计划、环境纪元、取消和释放顺序。</li><li>形成黄金计划、故障语料和外部编排器接入样例。</li><li>用真实框架载荷验证规范，而不是只验证接口替身。</li><li>再扩展设备直接路径、多框架和独立实现一致性测试。</li></ol>
+<h2 id="spec-103">17. 跨实现验证步骤</h2>
+<ol><li>同一请求在两个实现上执行，核对对象版本、授权范围、布局和有效区间。</li><li>分别触发未命中、部分命中、撤权与取消，比较完成分类、缓冲释放和允许的回退。</li><li>重放完成记录并核对每一项绑定，验证冲突内容不会覆盖原始事实。</li><li>保持等价语义，按<a href="#spec-90">端到端验证</a>比较时延、合格产出与资源消耗。</li></ol>
 <hr>
-<h2 id="spec-104">18. 内部依据与代码锚点</h2>
-<ol><li><code>tachy-ecosystem/docs/book/ch02-原则与总体架构.md</code>：编排器无关、语义控制面自有、Cell 分形与契约安全。</li><li><code>tachy-ecosystem/docs/NATIVE_DATA_PATH_STRATEGY_MEMO.md</code>：自主原生路径、Connector／Exec 分工与外部互操作边界。</li><li><code>tachy-kv/docs/book/ch01-哲学与原则.md</code>：KV 可弃重算、裸盘直连与磨损治理。</li><li><code>tachy-fs/docs/dev/book/ch01-系统概览与设计原则.md</code>：持久化边界与负载原语。</li><li><code>tachy-control/docs/ARCHITECTURE.md</code>：版本化事实与无业务 I/O 边界。</li><li><code>tachy-connector/docs/ARCHITECTURE.md</code>：缓存身份、缓冲、布局、计划、功能等价与回退。</li><li><code>tachy-connector/src/lib.rs</code> 与 <code>tachy-connector/src/facts.rs</code>：共享核心、传输请求和只读事实绑定。</li><li><code>tachy-connector/src/request.rs</code>：完成状态分类与显式部分命中。</li><li><code>tachy-exec/schema/plan-bundle.v1.json</code>：<code>PlanBundle</code> v1 的字段、预算、任务、回退和有效性约束。</li><li><code>tachy-exec/src/lib.rs</code>、<code>src/coordinator.rs</code> 与 <code>src/replay.rs</code>：阶段 0 计划、单机 DAG、准入和不触真实 I/O 的重放。</li><li><code>tachy-aware/docs/ARCHITECTURE.md</code>：RouteScope、硬门顺序、确定性评分和边界。</li><li><code>tachy-ecosystem/docs/ARCHITECTURE.md</code>：原生参考栈、裸金属 NodeAgent 与外部 OCI 适配边界。</li></ol>
+<h2 id="spec-104">18. 接入资料</h2>
+<p>从<a href="docs.html">文档中心</a>了解可配合使用的组件，或查看<a href="ecosystem.html#standard-systems">标准系统实现</a>。接入现有系统时，先核对<a href="#spec-60">字段映射</a>与<a href="#spec-82">故障语义</a>。</p>
 <hr>
 <h2 id="spec-105">更改记录</h2>
-<div class="table-wrap"><table><thead><tr><th>版本</th><th>日期</th><th>内容</th></tr></thead><tbody><tr><td>v0.7</td><td>2026-12-19</td><td>将 Core Objects 扩展为第三方可实现的对象契约，补充字段类型、必填性、生命周期、权威边界、序列化、拒绝条件、状态语义和最小实现流程；增加辅助对象、错误封装和本地映射要求；同步当前 Connector 与 Exec 的阶段性投影差异。</td></tr><tr><td>v0.6</td><td>2026-12-19</td><td>建立 <code>docs/spec/</code> 下的规范源文件；同步 Connector 事实绑定与 <code>CompletionEvidence</code>、Exec <code>PlanBundle</code> v1、TachyAware <code>RouteScope</code> 硬门以及 TachyOS 原生参考栈的当前边界；明确规范状态、独立采用方式和设计／实现／证据的阅读纪律。</td></tr><tr><td>v0.5</td><td>2026-12-19</td><td>增加可选 <code>DataPerformanceCommitment</code>，区分 <code>Estimate</code> 与 <code>Reservation</code>，定义承诺的证据、签名、环境纪元、布局、校准和有效期边界；明确外部编排器可使用承诺做性能排序或条件可行性门，但不得改写 <code>Completion</code>、<code>data_ready_sync</code>、租约、完整性和消费者可见性语义。</td></tr><tr><td>v0.4</td><td>2026-12-13</td><td>增加系统级存算协同上位愿景与规范边界：Tachy 生态在通用与异构硬件上协同数据身份、位置、传输、计算激活和状态生命周期；本文仍是开放数据契约层，不将存算协同等同于 CIM／PIM／PNM，不接管模型算子或通用计算调度。新增配套战略备忘录链接，专用芯片与近数据计算后端仅作为可替换 Provider／扩展后端。</td></tr><tr><td>v0.3</td><td>2026-12-12</td><td>增加 <code>Data-ready means evidenced</code>：发布前必须具备完成、布局、完整性、消费者可见性与有效租约证据；限定按 Completion 执行常数时间轻量检查，完整审计异步进行；补充故障语义、负向一致性测试与性能对照。修正总体架构图及正文示意图：Connector／Exec／tachy-rt 与数据后端按契约组合而非一对一绑定；braid 归为 TachyFS 的软件块底座，不再与硬件并列。</td></tr><tr><td>v0.2</td><td>2026-12-11</td><td>目录重组：正文移入 <code>docs/memo/TACHY_DATA_LAYER_STANDARD/</code>，总体图随行同一子目录；只改指向上层规范的相对链接与来源路径，结论、数字与 D0—D4 契约零改动</td></tr><tr><td>v0.1</td><td>2026-12-11</td><td>初版。按用户确认的战略定位，将数据层标准从 Tachy OS 可选编排中独立：明确不改推理框架和算子、不拥有通用计算或 Agent 调度、不要求采用者替换编排系统；定义 DataObjectRef、BufferDesc、LayoutFingerprint、DataDemand、DataBudget、DataLease、TransferRequest／Completion、LogicalPlan／PlanBundle、环境纪元和观测契约；给出数据路径成本模型、故障语义、中立性、指标、D0—D4 验证和组件现状。RecomputeRequired 只请求消费者重算，数据层不执行模型算子。</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>版本</th><th>日期</th><th>公开接口变更</th></tr></thead><tbody>
+<tr><td>v0.8</td><td>2026-12-20</td><td>澄清缓存身份、域绑定、可选提示、连续前缀单位和完成记录的幂等性，传输格式保持不变。</td></tr>
+<tr><td>v0.7</td><td>2026-12-19</td><td>补充核心对象字段、必填条件、生命周期、拒绝条件及错误封装。</td></tr>
+<tr><td>v0.6</td><td>2026-12-19</td><td>明确传输绑定与完成证据、计划版本和路由范围。</td></tr>
+<tr><td>v0.5</td><td>2026-12-19</td><td>区分性能估计与条件预留，增加校准、有效期和前置条件。</td></tr>
+<tr><td>v0.4</td><td>2026-12-13</td><td>界定数据层与计算、编排和硬件之间的职责。</td></tr>
+<tr><td>v0.3</td><td>2026-12-12</td><td>明确数据就绪所需的完成、布局、完整性、可见性与租约证据。</td></tr>
+<tr><td>v0.2</td><td>2026-12-11</td><td>整理规范结构，接口语义不变。</td></tr>
+<tr><td>v0.1</td><td>2026-12-11</td><td>定义可独立采用的数据对象、操作、计划、完成与故障语义。</td></tr>
+</tbody></table></div>
 </article></main></div>
 </body></html>
