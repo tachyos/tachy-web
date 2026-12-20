@@ -1,0 +1,74 @@
+/* The diagram and its reading guide share one spread on wide screens. */
+.vision-hero h1 { margin-top: 5px; max-width: none; font-size: clamp(28px, 4.15vw, 52px); line-height: 1.3; text-wrap: balance; }
+.vision-hero h1 span { display: block; color: var(--cyan); }
+.vision-hero .lede { max-width: 50em; color: #bfd2d8; text-wrap: pretty; }
+.vision-examples { display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 24px; font-size: 15px; font-weight: 550; }
+.philosophy .section-head { max-width: 53em; margin-bottom: 32px; }
+.philosophy h2, .philosophy h3 { text-wrap: balance; }
+.philosophy h3 { line-height: 1.45; font-size: 20px; }
+.philosophy a { color: #076e69; text-decoration: underline; text-decoration-color: #8ebfbd; }
+.philosophy a:hover { text-decoration-color: currentColor; }
+.philosophy .section { padding: clamp(50px, 6vw, 80px) 0; }
+.stack-spread, .story-split, .essay-columns {
+  display: grid;
+  gap: clamp(28px, 4vw, 58px);
+}
+.stack-spread { grid-template-columns: minmax(0, 1.8fr) minmax(19em, 1fr); }
+.stack-spread img { border-radius: var(--radius); width: 100%; height: auto; }
+.stack-spread figure { align-self: start; }
+.stack-spread figcaption { color: var(--ink-soft); font-size: 14px; margin-top: 11px; }
+.stack-spread figcaption a { white-space: nowrap; }
+.essay h3:not(:first-child) { margin-top: 1.35em; }
+.essay p, .decisions dd, .scope-note { color: var(--ink-soft); text-wrap: pretty; }
+.essay p { margin-top: 10px; }
+.essay strong { color: var(--ink); }
+.essay .formula { white-space: nowrap; }
+.essay-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.essay-columns article { border-top: 2px solid #73b6b2; padding-top: 19px; }
+.scope-note { padding: 17px 22px; margin-top: 30px; font-size: 15px; background: var(--paper-blue); border-left: 3px solid var(--teal); }
+.story-split { grid-template-columns: 1.15fr 1fr; align-items: center; }
+.story-split .section-head, .philosophy section:last-child .section-head { margin-bottom: 0; }
+.decisions { display: grid; grid-template-columns: 30% 1fr; }
+.decisions dt, .decisions dd { border-top: 1px solid var(--line); padding: 21px 0; }
+.decisions dt { padding-right: 18px; font-weight: 600; }
+.decisions dt a { display: block; font-size: 18px; }
+.philosophy td, .philosophy th { font-size: 15px; }
+.philosophy td:first-child { width: 22%; font-weight: 600; }
+.capacity-demo {
+  padding: clamp(22px, 3vw, 38px);
+  background: #0b2230;
+  color: var(--paper);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+.capacity-demo .model-note { color: var(--amber); font-weight: 600; font-size: 14px; }
+.allocation { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 22px; }
+.allocation output { font-weight: 650; color: var(--cyan); }
+.capacity-demo input { display: block; width: 100%; accent-color: var(--teal-bright); height: 34px; margin: 4px 0 16px; cursor: pointer; }
+.capacity-demo input:disabled { cursor: default; }
+#units, .capacity-demo p:last-child { color: #bfd6df; font-size: 14px; }
+.stage { display: grid; grid-template-columns: 5em 1fr 3ch; align-items: center; gap: 12px; margin: 9px 0; }
+.stage strong { text-align: right; }
+.stage[data-limiting="true"] { color: var(--cyan); --fill: var(--teal-bright); }
+.stage meter { display: block; appearance: none; border: 0; height: 11px; width: 100%; min-width: 0; background: #243e4c; border-radius: 4px; }
+.stage meter::-webkit-meter-bar { background: #243e4c; border: 0; height: 11px; }
+.stage meter::-webkit-meter-optimum-value { background: var(--fill, #83a9cc); border-radius: 4px; }
+.stage meter::-moz-meter-bar { background: var(--fill, #83a9cc); border-radius: 4px; }
+.capacity-demo [role="status"] { border-top: 1px solid #3a5361; padding-top: 18px; margin: 20px 0 7px; font-weight: 600; color: var(--cyan); }
+@media (max-width: 1090px) {
+  .stack-spread, .story-split, .essay-columns { grid-template-columns: minmax(0, 1fr); }
+  .stack-spread figure, .capacity-demo { width: 100%; max-width: 780px; margin: auto; }
+  .philosophy .container { max-width: 830px; }
+}
+@media (max-width: 680px) {
+  .stack-spread figure { max-width: 450px; }
+  .decisions { display: block; }
+  .decisions dt { padding: 17px 0 0; }
+  .decisions dd { border: 0; padding: 6px 0 18px; }
+  .philosophy th, .philosophy td { padding: 12px 9px; font-size: 14px; }
+  .philosophy td:first-child { width: 30%; }
+  .scope-note { padding: 14px 16px; }
+  .vision-examples { column-gap: 18px; }
+  .allocation { font-size: 14px; }
+  .stage { font-size: 15px; gap: 6px; }
+}

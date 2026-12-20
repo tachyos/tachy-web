@@ -1,64 +1,147 @@
 <!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Design Philosophy — TachyOS</title>
-  <meta name="description" content="Every computation must preserve data security, tenant isolation and correctness. Even when reuse is safe, is it faster and cheaper to find, transfer and restore the state than to compute it again?">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Design Philosophy — TachyOS"><meta property="og:description" content="Every computation must preserve data security, tenant isolation and correctness. Even when reuse is safe, is it faster and cheaper to find, transfer and restore the state than to compute it again?"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/vision.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/vision.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/vision.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220b">
+  <meta name="description" content="Why start with bare metal? Explore the planned Linux node system, allocate eight servers and follow a handoff to see how computation, data delivery and scheduling affect goodput.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Design Philosophy — TachyOS"><meta property="og:description" content="Why start with bare metal? Explore the planned Linux node system, allocate eight servers and follow a handoff to see how computation, data delivery and scheduling affect goodput."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/vision.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/vision.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/vision.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261221a">
+  <link rel="stylesheet" href="../assets/css/vision.css?v=20261221a">
 </head><body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html" aria-current="page">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../vision.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
   <header class="page-hero vision-hero"><div class="container">
-    <span class="kicker">Design Philosophy</span>
-    <p class="vision-intro">A follow-up question and a restart after failure raise the same question.</p>
-    <h1>We have already paid for these results in compute, storage, network bandwidth, energy and time. <span>How much can we safely reuse next time?</span></h1>
-    <p class="lede">Every computation must preserve data security, tenant isolation and correctness. Even when reuse is safe, is it faster and cheaper to find, transfer and restore the state than to compute it again?</p>
-    <div class="vision-examples">
-      <a href="ecosystem.html#token-data">When can we reuse a KV cache? <span aria-hidden="true">→</span></a>
-      <a href="ecosystem.html#agent-data">How does an agent resume safely? <span aria-hidden="true">→</span></a>
-    </div>
+    <span class="kicker">Design philosophy</span>
+    <h1>With the same servers, <span>how can more tasks finish on time?</span></h1>
+    <p class="lede">TachyOS is a design for large AI clusters. It starts with a dedicated Linux distribution for bare-metal nodes and coordinates model execution, data delivery and scheduling across the cluster. <b>Every result must meet security, tenant isolation and correctness requirements. We measure progress in time saved for users and resources spent per qualified result.</b></p>
+    <nav class="vision-examples" aria-label="On this page">
+      <a href="#native-stack">Architecture ↓</a><a href="#capacity">Allocate eight servers ↓</a><a href="#handoff">Five decisions ↓</a><a href="#deployment">Bare metal and containers ↓</a>
+    </nav>
   </div></header>
-  <main>
-    <section class="section">
-      <div class="container">
-        <div class="section-head"><span class="kicker">First principles</span><h2>When is reuse safe, and when does it pay?</h2></div><div class="grid cols-2">
-          <article class="card"><span class="card-index">01 / ELIGIBILITY</span><h3>Access to a report can change</h3><p>A reader may have lost access since the first question. Check the current tenant, permissions and data version before considering any stored state.</p></article>
-          <article class="card"><span class="card-index">02 / CORRECTNESS</span><h3>The same text can produce different inputs</h3><p>Tokenization, positions and model versions affect state. Verify compatibility and integrity. If evidence is missing, recompute from authorized inputs.</p></article>
-          <article class="card"><span class="card-index">03 / COST</span><h3>Reuse takes time</h3><p>Compare the total wait for queues, transfers, restoration and remaining computation. Count overlapping work once. A short prompt or a congested network can favor recomputation.</p></article>
-          <article class="card"><span class="card-index">04 / OUTCOME</span><h3>Measure the whole workload</h3><p>Did freeing memory let another task start sooner? Did prefetching delay a different tenant? Replay the same traffic under both choices and include retries and failures.</p></article>
+  <main class="philosophy">
+    <section class="section" id="native-stack"><div class="container">
+      <div class="section-head">
+        <span class="kicker">Reference architecture</span>
+        <h2>The model stays in memory. The bottleneck moves.</h2>
+        <p>A token factory may run the same model on a pool of servers for months. In the morning, readers submit long reports and the pool spends much of its time processing prompts. By afternoon, questions about those reports can reuse prior work. Fetching state, waiting for memory or generating answers may now dominate latency. The software on the nodes has stayed the same.</p>
+      </div>
+      <div class="stack-spread">
+        <figure>
+          <a href="../assets/diagrams/native-stack-en.svg" aria-label="Open the full reference architecture SVG">
+            <picture>
+              <source media="(max-width: 680px)" srcset="../assets/diagrams/native-stack-en-compact.svg" width="360" height="921">
+              <img src="../assets/diagrams/native-stack-en.svg" width="920" height="886" alt="Bare metal, TachyOS Linux, the Data Layer, engines, Infer alongside Warp, Loom with TachyAware, Console and applications.">
+            </picture>
+          </a>
+          <figcaption>Design target. Layers show responsibilities. Requests can skip layers. <a href="../assets/diagrams/native-stack-en.svg">Open SVG ↗</a></figcaption>
+        </figure>
+        <div class="essay">
+          <h3>Validate stable combinations at deployment</h3>
+          <p>Operators can group nodes by model or run compatible services on one server. We plan to manage bare metal directly and qualify the kernel, drivers, libraries, models and engines together. We plan to base the first node distribution on Ubuntu LTS.</p>
+          <h3>Allocate resources by stage</h3>
+          <p>An agent may spend seconds on inference and much longer waiting for a tool. Keep the weights resident, retain the state worth restoring and let queued work use the memory that is safe to reassign.</p>
+          <h3>Measure the whole pool</h3>
+          <p>Reusing a prefix saves computation. The transfer may delay other requests. Account for both effects, including idle capacity, reservations, retries and recovery.</p>
+          <p><a href="ecosystem.html#architecture">Follow a task through the system →</a></p>
         </div>
       </div>
-    </section>
-    <section class="section soft">
-      <div class="container">
-        <div class="section-head"><span class="kicker">Workloads</span><h2>Useful work depends on the workload</h2></div><div class="grid cols-3">
-          <article class="card"><span class="card-index">01 / TOKEN</span><h3>A follow-up question</h3><p>Identify reusable context. Compare staying on the node, fetching state and recomputing. Measure time to first token and requests completed on time.</p></article>
-          <article class="card"><span class="card-index">02 / AGENT</span><h3>A coding agent waiting for tests</h3><p>Save progress and return resources once outstanding work finishes. Measure the delay after the test result arrives and the other work completed during the wait.</p></article>
-          <article class="card"><span class="card-index">03 / TRAINING</span><h3>A training job after failure</h3><p>Frequent checkpoints reduce lost work but can slow normal steps. Compare time to the same model quality, including recovery and repeated steps.</p></article>
-        </div>
+    </div></section>
+
+    <section class="section soft" id="capacity"><div class="container story-split">
+      <div class="section-head essay">
+        <span class="kicker">Capacity</span>
+        <h2>How can adding a decode node lower the throughput ceiling?</h2>
+        <p>Eight identical servers run one model. A prefill node processes the prompt, a shared link carries the state and a decode node generates the full answer. Each request needs all three stages. The slowest stage sets an upper bound on the entire pool.</p>
+        <p>Suppose each prefill node handles 60 requests per second and each decode node finishes 20. The link can carry state for 105 requests per second. Moving from four prefill nodes to two leaves six for decode.</p>
+        <p><strong>At that point both sides can process 120 requests per second. The link can serve only 105.</strong> Move one more node to decode and prefill can supply only 60. Speeding up decode cannot raise that limit.</p>
+        <p>With two prefill and six decode nodes, reaching 120 requires more effective bandwidth or less data per request. If bandwidth is fixed and bytes alone limit the link, the minimum reduction is <strong class="formula">1 − 105/120 = 12.5%</strong>. <a href="tachy-infer.html#comparison">Which state can the model safely omit?</a></p>
       </div>
+      <div class="capacity-demo" data-capacity>
+        <div class="model-note">Hypothetical example · No measurements</div>
+        <div class="allocation"><label for="nodes">Prefill nodes</label><output for="nodes">2 prefill · 6 decode</output></div>
+        <input disabled type="range" id="nodes" min="1" max="7" step="1" value="2" aria-describedby="units">
+        <div id="units">Stage capacity (requests per second)</div>
+        <div class="stage" data-limiting="false"><span>Prefill</span><meter min="0" max="420" value="120" aria-hidden="true"></meter><strong>120</strong></div>
+        <div class="stage" data-limiting="true"><span>Transfer</span><meter min="0" max="420" value="105" aria-hidden="true"></meter><strong>105</strong></div>
+        <div class="stage" data-limiting="false"><span>Decode</span><meter min="0" max="420" value="120" aria-hidden="true"></meter><strong>120</strong></div>
+        <p role="status">Pool limit of 105 requests/s, constrained by transfer.</p>
+        <p>Take the minimum of the three capacities. Change the split to see which stage limits throughput.</p>
+      </div>
+    </div>
+    <div class="container"><p class="scope-note">With four nodes on each side, the limit is 80 requests per second. This steady-state bound assumes identical requests, ample demand, overlapping stages across requests and no switching cost. Real tests must include batching, queues and migration, then count requests meeting both first-token and generation-speed targets. <a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe</a> studies goodput under disaggregation. <a href="https://docs.nvidia.com/dynamo/knowledge-base/modular-components/planner/overview">NVIDIA Dynamo</a> already scales the two worker groups independently. A fair test keeps those capabilities enabled.</p></div>
     </section>
-    <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">Integration</span><h2>Start with the data interfaces</h2><p>An existing stack can use the <a href="data-layer-spec.html">Data Layer specification</a> independently. Add <a href="ecosystem.html#components">execution and orchestration components</a> where a decision needs both model semantics and cluster-wide load and locality.</p></div><div class="arch">
-      <div class="arch-layer"><div class="tag"><span class="num">3</span>Reference implementations and delivery</div><div class="desc"><b>Validation in real environments</b> · Nodes, integrated systems, and concrete workloads provide evidence for contracts rather than defining them retroactively</div></div><div class="arch-arrow">↓ adoption and validation</div>
-      <div class="arch-layer"><div class="tag"><span class="num">2</span>TachyOS execution and scheduling</div><div class="desc"><b>Optional product layer</b> · Console, Loom, Warp, and TachyInfer maintain Run identity, resource commitments, execution facts, and supervisory accountability</div></div><div class="arch-arrow">↓ DataObjectRef · DataDemand · DataLease · Completion</div>
-      <div class="arch-layer"><div class="tag"><span class="num">1</span>Open data-layer standards</div><div class="desc"><b>Shared data semantics</b> · Parallel files, KV cache, vector and agent memory, and checkpoints connect through common data identity</div></div>
-    </div><p class="lead-copy">This layering permits incremental adoption: the data layer can serve existing execution systems, while TachyOS can connect to different data and execution backends that satisfy its contracts. See the <a href="docs.html#ecosystem-relationships">ecosystem relationship note</a> for boundaries with existing infrastructure.</p></div></section>
-    <section class="section">
+
+    <section class="section" id="handoff"><div class="container">
+      <div class="section-head">
+        <span class="kicker">One task</span>
+        <h2>One wait, five decisions</h2>
+        <p>An agent has read a report and is waiting for a database query. A second user needs just one more block of GPU memory to start. The model process is still running. How much longer will the agent take to resume if it yields that space? If it keeps everything, will the second request miss its deadline?</p>
+      </div>
+      <dl class="decisions">
+        <dt><a href="tachy-infer.html#comparison">TachyInfer</a>Which work can we skip?</dt>
+        <dd>Two requests may match equally long prefixes, yet another branch of the model may lack an earlier state. Analyze which states each branch reads and verify where the backend can resume. Otherwise the scheduler can underestimate the work left to do.</dd>
+        <dt><a href="loom-orchestrator.html#comparison">Loom Orchestrator</a>Who should use this time?</dt>
+        <dd>The engine sees its queue. Loom also needs the expected tool return time, the entire task’s deadline and other tenants’ budgets. Keep the allocation if a short window of reuse would cost more in reload time than it saves.</dd>
+        <dt><a href="warp-runtime.html#comparison">Warp Runtime</a>When can new work start?</dt>
+        <dd>An asynchronous transfer may still be reading memory after a response. Warp asks the backend when access ends and who can reuse that space. A block free inside an engine may still be unavailable to other processes. The cluster has gained no spare GPU.</dd>
+        <dt><a href="faq.html#faq-locality">TachyAware</a>Where should the agent resume?</dt>
+        <dd>A node with the entire prefix may have a long queue. Within the set Loom permits, TachyAware weighs ready state, queueing and remaining computation. Warp rechecks resources and data before activation.</dd>
+        <dt><a href="tachy-console.html#comparison">Tachy Console</a>Was the handoff worthwhile?</dt>
+        <dd>Connect each user’s final result to all attempts, waits and resource use. If the second request finishes early but the first times out during recovery, operators need to see both outcomes.</dd>
+      </dl>
+      <p class="scope-note">These decisions span deployment, scheduling, execution and review. The engine retains continuous batching and token generation. Existing platforms can use their own extensions when they can act on the same information. <a href="docs.html#comparison-method">When does a separate component earn its cost? →</a></p>
+    </div></section>
+
+    <section class="section soft" id="deployment"><div class="container">
+      <div class="section-head">
+        <span class="kicker">Deployment</span>
+        <h2>Why start with bare metal?</h2>
+        <p>High-performance computing systems such as <a href="https://slurm.schedmd.com/quickstart.html">Slurm</a> distinguish an allocation from the job steps inside it. Applying that idea to resident models also means knowing which memory and network adapters are close to each accelerator, which jobs share a link and when another job can take over. Direct node management lets operators verify these relationships at deployment and use them in scheduling.</p>
+        <p>Compute, GPU memory, host memory, NVMe and bandwidth all have an opportunity cost. A busy GPU may be recomputing state that was cheaper to fetch. To identify the scarce resource, ask what adding one more unit would do for on-time completions, with everything else held constant.</p>
+      </div>
+      <div class="essay-columns essay">
+        <article><h3>When does a stable environment pay?</h3>
+          <p><a href="https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md">DeepSeek’s production account</a> describes different group sizes for prefill and decode, with capacity shifting to other work off peak. A stable model pool can spread the cost of qualifying model and hardware combinations over many requests.</p>
+          <p><a href="https://github.com/alibaba/clusterdata/blob/master/cluster-trace-v2026-maas/README.md">Alibaba’s xMaaS trace</a> shows a different workload with many model variants. Dependency management, version changes and on-demand loading still matter. Dedicated and shared pools can coexist.</p>
+        </article>
+        <article><h3>Can containers run on bare metal?</h3>
+          <p><a href="https://github.com/moby/moby/wiki/Docker-0.4.0-release-note%2C-june-3-2013">Early Docker</a> emphasized portability. Efficient use of shared machines also mattered in earlier clusters, as <a href="https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/">Google’s Borg</a> illustrates.</p>
+          <p>On bare metal the node OS runs directly on physical hardware. Application packaging and resource allocation remain separate choices. <a href="https://docs.nvidia.com/dgx-superpod/user-guide-dgx-superpod/latest/containers.html">DGX SuperPOD</a> runs containers in Slurm jobs. A properly configured container can use <a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-rdma.html">GPUDirect RDMA</a>. Measure the actual paths to compare performance.</p>
+          <p>The native design starts with resident processes and requires no external container engine, Kubernetes or Slurm. An existing platform can continue to allocate resources. Loom must stay within that grant. <a href="faq.html#faq-containers">Why use Warp with containers?</a></p>
+        </article>
+        <article><h3>How can tenants share one model?</h3>
+          <p>Linux <a href="https://docs.kernel.org/admin-guide/cgroup-v2.html">cgroups</a> can control CPU, host memory and I/O for process groups. GPU partitioning needs separate verification. <a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html">Time slicing</a> alone provides no GPU memory or fault isolation.</p>
+          <p>Within a process, each request still needs tenant, data access and <a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">cache isolation</a> checks. Untrusted tools need appropriate confinement. Use dedicated resources or deny admission if isolation is inadequate.</p>
+        </article>
+      </div>
+    </div></section>
+
+    <section class="section" id="reuse"><div class="container">
+      <div class="section-head">
+        <span class="kicker">Reuse</span>
+        <h2>How much can we safely reuse next time?</h2>
+        <p>We have already spent compute, storage, network bandwidth, energy and time on a result. First exclude revoked access, changed inputs or incompatible state. Then compare waiting locally, fetching remotely and recomputing from authorized inputs. Count overlapping waits once. Recomputing can win even with a full cache hit.</p>
+        <p><a href="ecosystem.html#token-data">When can we reuse a report’s KV cache?</a> · <a href="ecosystem.html#agent-data">How does an agent resume safely?</a></p>
+      </div>
+      <p class="scope-note">An existing stack can adopt the <a href="data-layer-spec.html">open data interfaces</a> independently, keeping its engine and scheduler. A team can also test one plan or handoff first. Let the bottleneck guide adoption. <a href="ecosystem.html#standard-systems">Explore Data Layer systems →</a></p>
+    </div></section>
+    <section class="section soft" id="evaluation">
       <div class="container">
-        <div class="section-head"><span class="kicker">Evaluation</span><h2>How can you tell if a component helps?</h2><p>Hold the model, output quality, hardware budget, traffic and isolation requirements fixed. Start with a tuned resident engine using native caching, batching and routing. Enable one change at a time, then disable it to see which gains disappear.</p><p>A decision may require extra information. That alone cannot justify adding a service. First give the existing platform the same information and use its extensions to try the same policy. Then measure what a separate component adds. <a href="docs.html#ecosystem-relationships">Four worked counterexamples →</a></p></div><div class="table-wrap"><table>
+        <div class="section-head"><span class="kicker">Evaluation</span><h2>How can you tell if a component helps?</h2><p>Only reproducible gains in end-to-end performance and efficiency under equivalent conditions establish an advantage for Tachy. Hold the model, output quality, hardware budget, traffic and isolation requirements fixed. Start with a tuned resident engine using native caching, batching and routing. Enable one change at a time, then disable it to see which gains disappear.</p><p>A decision may require extra information. That alone cannot justify adding a service. First give the existing platform the same information and use its extensions to try the same policy. Then measure what a separate component adds. <a href="docs.html#ecosystem-relationships">Four worked counterexamples →</a></p></div><div class="table-wrap"><table>
           <thead><tr><th scope="col">Measure</th><th scope="col">How to compare</th></tr></thead>
           <tbody>
             <tr><td>Latency</td><td>Measure from arrival to first token or task completion. Report both the median and tail.</td></tr>
             <tr><td>Goodput</td><td>Count unique requests meeting quality and time targets per hour. Count a successful retry once.</td></tr>
-            <tr><td>Efficiency</td><td>Report GPU time, bytes transferred and energy per qualified result. Include planning, control, observation and recovery costs.</td></tr>
+            <tr><td>Efficiency</td><td>Divide all allocated GPU-hours, including idle reservations, by unique qualified tasks. Report bytes transferred and energy per result. Include planning, control, observation and recovery costs.</td></tr>
             <tr><td>Trade-offs</td><td>Check tail latency, timeouts and resource use per tenant. Look for gains that come at the expense of another workload’s budget.</td></tr>
+            <tr><td>Training and offline work</td><td>Measure time to the same quality, including checkpointing, recovery and reruns. For offline tasks, compare qualified batches delivered by the deadline and resources consumed.</td></tr>
           </tbody>
         </table></div>
       </div>
     </section>
-    <section class="section soft">
+    <section class="section">
       <div class="container">
-        <div class="section-head"><span class="kicker">Next steps</span><h2>Try one decision</h2><p>Change the inputs in the <a href="index.html#compare">three-path example</a>, then see the <a href="roadmap.html">validation roadmap</a>. Real cluster gains require reproducible tests on the relevant workload.</p></div>
+        <div class="section-head"><span class="kicker">Next steps</span><h2>Try one decision</h2><p>Change the inputs in the <a href="index.html#compare">three-path example</a>, then see the <a href="roadmap.html">validation roadmap</a>. The public local implementations test interfaces and behavior. The planned distribution, production isolation and pool-wide performance still require validation on real hardware and workloads.</p></div>
       </div>
     </section>
   </main>
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
+  <script src="../assets/js/capacity.js?v=20261221a"></script>
 </body></html>

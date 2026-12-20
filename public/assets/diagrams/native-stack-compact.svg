@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="zh-CN" width="360" height="756" viewBox="0 0 360 756" role="img" aria-labelledby="title desc">
+<title id="title">TachyOS 智算集群参考架构</title>
+<desc id="desc">应用与模型服务 · Token 工厂 · Agent 工厂 · 训练与离线计算。Tachy Console · 集群运营 · 租户治理 · 部署验证 · 有效产出。Loom Orchestrator · 资源池 · 阶段编排 · 准入 · 公平性 · 资源预算。TachyAware · 数据与计算状态感知的端点选择。TachyInfer · 模型计算语义 · 增量执行与状态计划 · 后端兼容与计划验证。Warp Runtime · 原生节点管理 · 资源隔离与执行交接 · Provider 生命周期。vLLM · SGLang · TensorRT-LLM · 其他引擎 · 原生进程 / 兼容容器 / 受限执行环境。Tachy Data Layer · 开放数据接口 · 数据状态 · 数据供给与完成。TachyOS Linux 节点基础系统 · Ubuntu LTS（计划）· Linux Kernel · 驱动 · 设备资源管理 · NUMA · cgroup · RDMA · NVMe · 高速互连支持。裸金属服务器 · CPU · GPU · HBM · DRAM · NIC · NVMe</desc>
+<rect width="100%" height="100%" fill="#081b29"/>
+<g text-anchor="middle" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<g data-layer="apps">
+<rect x="8" y="8" width="344" height="68" rx="10" fill="#b5e5f5" fill-opacity=".072" stroke="#b5e5f5" stroke-opacity=".42"/>
+<g data-role="apps">
+<text x="180" y="36" font-size="17" font-weight="650" fill="#b5e5f5">应用与模型服务</text>
+<text x="180" y="59" font-size="14" font-weight="450" fill="#deebf3">Token 工厂 · Agent 工厂 · 训练与离线计算</text>
+</g>
+</g>
+<g data-layer="console">
+<rect x="8" y="82" width="344" height="68" rx="10" fill="#82eee0" fill-opacity=".072" stroke="#82eee0" stroke-opacity=".42"/>
+<g data-role="console">
+<text x="180" y="110" font-size="17" font-weight="650" fill="#82eee0">Tachy Console</text>
+<text x="180" y="133" font-size="14" font-weight="450" fill="#deebf3">集群运营 · 租户治理 · 部署验证 · 有效产出</text>
+</g>
+</g>
+<g data-layer="routing">
+<rect x="8" y="156" width="344" height="136" rx="10" fill="#82eee0" fill-opacity=".072" stroke="#82eee0" stroke-opacity=".42"/>
+<g data-role="loom">
+<text x="180" y="184" font-size="17" font-weight="650" fill="#82eee0">Loom Orchestrator</text>
+<text x="180" y="207" font-size="14" font-weight="450" fill="#deebf3">资源池 · 阶段编排 · 准入 · 公平性 · 资源预算</text>
+</g>
+<path d="M26 224h308" stroke="#82eee0" stroke-opacity=".4" stroke-dasharray="4 4"/>
+<g data-role="aware">
+<text x="180" y="252" font-size="17" font-weight="650" fill="#82eee0">TachyAware</text>
+<text x="180" y="275" font-size="14" font-weight="450" fill="#deebf3">数据与计算状态感知的端点选择</text>
+</g>
+</g>
+<g data-layer="infer">
+<rect x="8" y="298" width="169" height="114" rx="10" fill="#82eee0" fill-opacity=".072" stroke="#82eee0" stroke-opacity=".42"/>
+<g data-role="infer">
+<text x="92.5" y="329" font-size="17" font-weight="650" fill="#82eee0">TachyInfer</text>
+<text x="92.5" y="352" font-size="14" font-weight="450" fill="#deebf3">模型计算语义</text>
+<text x="92.5" y="372" font-size="14" font-weight="450" fill="#deebf3">增量执行与状态计划</text>
+<text x="92.5" y="392" font-size="14" font-weight="450" fill="#deebf3">后端兼容与计划验证</text>
+</g>
+<rect x="183" y="298" width="169" height="114" rx="10" fill="#82eee0" fill-opacity=".072" stroke="#82eee0" stroke-opacity=".42"/>
+<g data-role="warp">
+<text x="267.5" y="329" font-size="17" font-weight="650" fill="#82eee0">Warp Runtime</text>
+<text x="267.5" y="352" font-size="14" font-weight="450" fill="#deebf3">原生节点管理</text>
+<text x="267.5" y="372" font-size="14" font-weight="450" fill="#deebf3">资源隔离与执行交接</text>
+<text x="267.5" y="392" font-size="14" font-weight="450" fill="#deebf3">Provider 生命周期</text>
+</g>
+</g>
+<g data-layer="engine">
+<rect x="8" y="418" width="344" height="68" rx="10" fill="#b5e5f5" fill-opacity=".072" stroke="#b5e5f5" stroke-opacity=".42"/>
+<g data-role="engine">
+<text x="180" y="446" font-size="14" font-weight="650" fill="#b5e5f5">vLLM · SGLang · TensorRT-LLM · 其他引擎</text>
+<text x="180" y="469" font-size="14" font-weight="450" fill="#deebf3">原生进程 / 兼容容器 / 受限执行环境</text>
+</g>
+</g>
+<g data-layer="data">
+<rect x="8" y="492" width="344" height="68" rx="10" fill="#a4ceff" fill-opacity=".072" stroke="#a4ceff" stroke-opacity=".42"/>
+<g data-role="data">
+<text x="180" y="520" font-size="17" font-weight="650" fill="#a4ceff">Tachy Data Layer</text>
+<text x="180" y="543" font-size="14" font-weight="450" fill="#deebf3">开放数据接口 · 数据状态 · 数据供给与完成</text>
+</g>
+</g>
+<g data-layer="linux">
+<rect x="8" y="566" width="344" height="108" rx="10" fill="#a4ceff" fill-opacity=".072" stroke="#a4ceff" stroke-opacity=".42"/>
+<g data-role="linux">
+<text x="180" y="594" font-size="17" font-weight="650" fill="#a4ceff">TachyOS Linux 节点基础系统</text>
+<text x="180" y="617" font-size="14" font-weight="450" fill="#deebf3">Ubuntu LTS（计划）· Linux Kernel</text>
+<text x="180" y="637" font-size="14" font-weight="450" fill="#deebf3">驱动 · 设备资源管理</text>
+<text x="180" y="657" font-size="14" font-weight="450" fill="#deebf3">NUMA · cgroup · RDMA · NVMe · 高速互连支持</text>
+</g>
+</g>
+<g data-layer="metal">
+<rect x="8" y="680" width="344" height="68" rx="10" fill="#b5e5f5" fill-opacity=".072" stroke="#b5e5f5" stroke-opacity=".42"/>
+<g data-role="metal">
+<text x="180" y="708" font-size="17" font-weight="650" fill="#b5e5f5">裸金属服务器</text>
+<text x="180" y="731" font-size="14" font-weight="450" fill="#deebf3">CPU · GPU · HBM · DRAM · NIC · NVMe</text>
+</g>
+</g>
+</g>
+</svg>

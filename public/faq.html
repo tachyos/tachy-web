@@ -122,6 +122,7 @@
               <article class="faq-item" id="faq-containers">
                 <h4>已经有 Docker 和 Podman，为什么还需要 Warp Runtime？</h4>
                 <div class="faq-answer">
+                  <p>裸金属服务器也可以运行容器。对长期服务少数模型的节点，TachyOS 计划优先直接管理机器，让经过验证的引擎作为原生进程常驻。Docker 和 Podman 仍可用于交付依赖或运行兼容环境。<a href="vision.html#deployment">这项选择如何影响性能和隔离？</a></p>
                   <p>Docker 和 Podman 能让模型服务常驻。容器在运行，引擎仍可以释放显存。比如 vLLM 支持<a href="https://docs.vllm.ai/en/stable/features/sleep_mode/">引擎休眠</a>。服务正常接收请求时，它也能<a href="https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/">复用前缀</a>，并将<a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">无人引用的缓存块</a>交给其他请求。单个 Agent 等待工具，并不意味着它一直独占显存。</p>
                   <p>真正困难的是跨执行后端安排下一项工作。前一请求已返回，某个块可能立刻可写，也可能仍被异步传输读取。仅凭容器状态和请求结束时间，上层调度器分不清这两种情形。如果统一等待一段时间，设短了会误判，设长了会空等。</p>
                   <p>按设计，<a href="warp-runtime.html#comparison">Warp Runtime</a> 将后端实际确认的容量变化与相应的任务租约关联，供 Loom 重新分配资源。恢复时还可在条件允许的范围内并行准备环境和数据。若引擎与现有调度系统已能共同完成这些工作，额外部署 Warp 的价值就取决于<a href="#implementation">实机对照</a>中能否进一步缩短等待或节省资源。</p>
@@ -182,6 +183,7 @@
               <article class="faq-item" id="faq-bare-metal">
                 <h4>不用 Kubernetes 或 Slurm，128 台八卡服务器怎样组成 Token 工厂？</h4>
                 <div class="faq-answer">
+                  <p>按<a href="vision.html#native-stack">集群参考架构</a>，TachyOS 计划以 Ubuntu LTS 为基础开发专用 Linux 发行版。节点系统需要验证驱动、设备分区、内存亲和性和高速互连。租户共享一个模型时，进程内的请求和缓存还要分别隔离。</p>
                   <p>128 台机器共有 1,024 张 GPU 卡。要知道它们能服务多少请求，得先确定每个模型副本怎样分布在这些卡上，模型权重和推理状态各占多少显存，以及节点之间要传输多少数据。</p>
                   <p>在裸机上，节点代理要登记设备能力、报告健康状态并启动推理后端。维护前，还要让节点停止接收新任务，等现有工作安全结束。Loom 需要持久保存资源分配和任务进度，Warp 负责核对授权并在节点上执行。服务入口还要处理身份、限流与计量。</p>
                   <p>这里的千卡集群是一个设计示例。要确定这套系统在该规模下能否稳定服务，还需在有代表性的负载下测试节点故障和滚动升级的影响。</p>
@@ -376,7 +378,7 @@
       <div class="container">
         <div class="section-head center"><h2>继续阅读</h2></div>
         <div class="grid cols-3">
-          <a class="card" href="vision.html"><h3>设计哲学</h3><p>什么时候值得取回上次的计算结果？什么时候重算反而更快？</p><span class="more">阅读愿景 →</span></a>
+          <a class="card" href="vision.html"><h3>设计哲学</h3><p>为什么从裸金属节点出发？模型常驻时，怎样分配计算、内存和带宽？</p><span class="more">阅读愿景 →</span></a>
           <a class="card" href="ecosystem.html"><h3>生态图解</h3><p>沿着报告问答和工单创建两条路径，看任务怎样执行、数据怎样流动。</p><span class="more">查看生态 →</span></a>
           <a class="card" href="docs.html"><h3>技术文档</h3><p>查看数据层的接口规范，以及已有框架和服务的接入方式。</p><span class="more">打开文档 →</span></a>
         </div>

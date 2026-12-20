@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>设计哲学 — TachyOS</title>
-  <meta name="description" content="数据安全、租户隔离和计算正确性是每次计算都必须满足的条件。满足这些条件之后，复用还要回答第二个问题。把状态找回来、传过去、重新装好，比再算一次更快、更省吗？">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="设计哲学 — TachyOS"><meta property="og:description" content="数据安全、租户隔离和计算正确性是每次计算都必须满足的条件。满足这些条件之后，复用还要回答第二个问题。把状态找回来、传过去、重新装好，比再算一次更快、更省吗？"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="description" content="TachyOS 为什么优先直接管理裸金属？从专用 Linux 节点、八台服务器的分配算例和一次任务交接，理解模型计算、数据供给与调度怎样共同影响集群有效产出。">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="设计哲学 — TachyOS"><meta property="og:description" content="TachyOS 为什么优先直接管理裸金属？从专用 Linux 节点、八台服务器的分配算例和一次任务交接，理解模型计算、数据供给与调度怎样共同影响集群有效产出。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"><link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/vision.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/vision.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/vision.html">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261220b">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/vision.css?v=20261221a">
 </head>
 <body>
   <nav class="site-nav" aria-label="主导航"><div class="container inner">
@@ -17,71 +18,143 @@
   </div></nav>
 
   <header class="page-hero vision-hero"><div class="container">
-    <span class="kicker">Design Philosophy</span>
-    <p class="vision-intro">从一次追问到一次故障恢复，我们关心同一个问题。</p>
-    <h1>已经付出计算、存储、网络、能源和时间成本得到的结果，<span>下一次还有多少<wbr>可以安全地继续使用？</span></h1>
-    <p class="lede">数据安全、租户隔离和计算正确性是每次计算都必须满足的条件。满足这些条件之后，复用还要回答第二个问题。把状态找回来、传过去、重新装好，比再算一次更快、更省吗？</p>
-    <div class="vision-examples">
-      <a href="ecosystem.html#token-data">什么时候可以复用 KV 缓存？<span aria-hidden="true">→</span></a>
-      <a href="ecosystem.html#agent-data">Agent 如何安全地恢复任务？<span aria-hidden="true">→</span></a>
-    </div>
+    <span class="kicker">Design philosophy</span>
+    <h1>同样一组服务器，<span>怎样让更多任务按时完成？</span></h1>
+    <p class="lede">TachyOS 面向大规模智算集群。我们计划以运行在裸金属服务器上的专用 Linux 发行版为基础，统一设计模型计算、数据供给和集群调度。<b>数据安全、租户隔离和计算正确性是前提。衡量进步的尺度，是用户等了多久，集群为每个合格结果付出了多少资源。</b></p>
+    <nav class="vision-examples" aria-label="本页导航">
+      <a href="#native-stack">智算集群架构图 ↓</a><a href="#capacity">试分配八台服务器 ↓</a><a href="#handoff">一次交接中的五个决定 ↓</a><a href="#deployment">裸金属与容器 ↓</a>
+    </nav>
   </div></header>
-
-  <main>
-    <section class="section">
-      <div class="container">
-        <div class="section-head"><span class="kicker">First principles</span><h2>先判断能不能用，再判断值不值得用</h2></div><div class="grid cols-2">
-          <article class="card"><span class="card-index">01 / ELIGIBILITY</span><h3>同一份报告，权限可能已变</h3><p>用户第一次阅读时获准使用的材料，第二次提问时可能已撤回。先检查当前租户、权限和数据版本，排除不合格的状态。</p></article>
-          <article class="card"><span class="card-index">02 / CORRECTNESS</span><h3>相同的文字，模型看到的输入可能不同</h3><p>分词、位置和模型版本都会影响中间状态。仅在语义兼容且能确认完整性时复用。缺少证据就从获准的输入重算。</p></article>
-          <article class="card"><span class="card-index">03 / COST</span><h3>复用也花时间</h3><p>比较排队、搬运、恢复和剩余计算所需的总时间。能并行的部分只计算一次。带宽紧张或上下文很短时，重算可能更快。</p></article>
-          <article class="card"><span class="card-index">04 / OUTCOME</span><h3>看同一批任务最后完成了多少</h3><p>节省的显存能否让下一个任务提早开始？一次预取是否挤占了别的租户的带宽？用相同请求回放这两种选择，计入失败与重试。</p></article>
+  <main class="philosophy">
+    <section class="section" id="native-stack"><div class="container">
+      <div class="section-head">
+        <span class="kicker">Reference architecture</span>
+        <h2>模型可以常驻，瓶颈却会转移</h2>
+        <p>一个 Token 工厂可以让一组机器长期服务同一个模型。上午，用户提交长报告，集群忙于处理输入。下午，用户围绕原文追问，如果先前的计算可以复用，取回已有状态、等待显存和逐词生成可能耗去更多时间。软件环境没有变化，决定用户要等多久的环节已经换了。</p>
+      </div>
+      <div class="stack-spread">
+        <figure>
+          <a href="assets/diagrams/native-stack.svg" aria-label="查看集群参考架构 SVG 原图">
+            <picture>
+              <source media="(max-width: 680px)" srcset="assets/diagrams/native-stack-compact.svg" width="360" height="756">
+              <img src="assets/diagrams/native-stack.svg" width="920" height="886" alt="从裸金属和 TachyOS Linux 到数据层、推理引擎、并列的 TachyInfer 与 Warp、Loom 与 TachyAware、Console 和应用服务。">
+            </picture>
+          </a>
+          <figcaption>图示为目标架构。分层表示职责，执行时无需逐层调用。 <a href="assets/diagrams/native-stack.svg">查看 SVG 原图 ↗</a></figcaption>
+        </figure>
+        <div class="essay">
+          <h3>部署时，先验证稳定的部分</h3>
+          <p>少数模型长期运行时，运营者可以按模型划分节点池，也可以让依赖兼容的服务共享一台机器。我们计划基于 Ubuntu LTS 开发节点系统，在部署和变更时一并验证内核、驱动、运行库、模型与引擎。</p>
+          <h3>运行时，按任务阶段分配资源</h3>
+          <p>一次推理可能只用几秒，整个任务却要等很久才能收到工具回执。让权重留在显存里，保留值得恢复的状态，把已经可以复用的空间交给排队请求。服务的寿命与一次请求占用资源的时间由此分开。</p>
+          <h3>交付后，核对整组机器的产出</h3>
+          <p>如果少算一次前缀，多出的传输却拖慢了其他请求，就要把这笔损失计入总成本。比较时，空闲、预留、重试和故障恢复都占用集群预算。</p>
+          <p><a href="ecosystem.html#architecture">沿一项任务看各层怎样协作 →</a></p>
         </div>
       </div>
-    </section>
-
-    <section class="section soft">
-      <div class="container">
-        <div class="section-head"><span class="kicker">Workloads</span><h2>不同的工作，要看不同的结果</h2></div><div class="grid cols-3">
-          <article class="card"><span class="card-index">01 / TOKEN</span><h3>长报告的追问</h3><p>先算出能沿用哪段上下文，再比较留在原节点、远程取回和重算。观察首个词元等待时间与按时完成的请求数。</p></article>
-          <article class="card"><span class="card-index">02 / AGENT</span><h3>等待测试的编程助手</h3><p>保留进度，等在途计算结束后把资源交给别的请求。看从收到回执到恢复工作的时间，也看等待期间多完成了多少工作。</p></article>
-          <article class="card"><span class="card-index">03 / TRAINING</span><h3>需要恢复的训练作业</h3><p>检查点写得越频繁，故障后需要重做的工作通常越少，但正常训练可能等得更久。比较达到同等质量所用的总时间，计入恢复和重跑。</p></article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section soft"><div class="container">
-      <div class="section-head"><span class="kicker">Integration</span><h2>可以先接入数据接口</h2><p>现有执行系统可独立使用<a href="data-layer-spec.html">数据层规范</a>。当一次决策既需要模型的计算信息，又需要多个节点的负载和数据位置时，再引入相应的<a href="ecosystem.html#components">执行与编排组件</a>。</p></div>
-      <div class="arch">
-        <div class="arch-layer"><div class="tag"><span class="num">3</span>参考实现与交付</div><div class="desc"><b>面向真实环境的验证</b> · 节点、整机与具体工作负载为契约提供证据，而不是反向定义契约</div></div>
-        <div class="arch-arrow">↓ 采用与验证</div>
-        <div class="arch-layer"><div class="tag"><span class="num">2</span>TachyOS 执行与调度</div><div class="desc"><b>可选产品层</b> · Console / Loom / Warp / TachyInfer，维护运行身份、资源承诺、执行事实与监督责任</div></div>
-        <div class="arch-arrow">↓ DataObjectRef · DataDemand · DataLease · Completion</div>
-        <div class="arch-layer"><div class="tag"><span class="num">1</span>开放数据层标准</div><div class="desc"><b>共享数据语义</b> · 并行文件、KV 缓存、向量与 Agent 记忆、Checkpoint 等能力以统一数据身份衔接</div></div>
-      </div>
-      <p class="lead-copy">这种分层允许渐进采用：数据层可以服务既有执行系统，TachyOS 也可以连接符合契约的不同数据与执行后端。与既有基础设施的具体边界，集中在<a href="docs.html#ecosystem-relationships">文档中心的生态关系说明</a>。</p>
     </div></section>
 
-    <section class="section">
+    <section class="section soft" id="capacity"><div class="container story-split">
+      <div class="section-head essay">
+        <span class="kicker">Capacity</span>
+        <h2>解码节点更多，吞吐上限为什么反而更低？</h2>
+        <p>设八台相同的服务器共同运行一个模型。每个请求先做预填充，读完输入，随后把计算状态传给解码节点，生成完整答案。整组机器每秒能完成的请求数，受能力最低的环节限制。</p>
+        <p>假设每台预填充节点每秒能处理 60 个请求，每台解码节点能完成 20 个。节点间的共享链路每秒能传完 105 份状态。把预填充节点从四台减到两台，解码节点就从四台增至六台。</p>
+        <p><strong>此时两端每秒都能处理 120 个请求，链路却只能交接 105 份状态。</strong>再挪一台去解码，预填充只能供给 60 个请求。此时加速解码，对提高整池上限没有帮助。</p>
+        <p>回到两台预填充、六台解码的配置。要让两端都达到每秒 120 个请求，可以增加链路的有效带宽。若带宽固定且传输量是唯一瓶颈，每个请求至少要少传 <strong class="formula">1 − 105/120 = 12.5%</strong>。<a href="tachy-infer.html#comparison">模型允许省去哪部分状态？</a></p>
+      </div>
+      <div class="capacity-demo" data-capacity>
+        <div class="model-note">假设算例 · 非实测</div>
+        <div class="allocation"><label for="nodes">预填充节点</label><output for="nodes">2 台预填充 · 6 台解码</output></div>
+        <input disabled type="range" id="nodes" min="1" max="7" step="1" value="2" aria-describedby="units">
+        <div id="units">各环节容量上限（请求/秒）</div>
+        <div class="stage" data-limiting="false"><span>预填充</span><meter min="0" max="420" value="120" aria-hidden="true"></meter><strong>120</strong></div>
+        <div class="stage" data-limiting="true"><span>状态交接</span><meter min="0" max="420" value="105" aria-hidden="true"></meter><strong>105</strong></div>
+        <div class="stage" data-limiting="false"><span>解码</span><meter min="0" max="420" value="120" aria-hidden="true"></meter><strong>120</strong></div>
+        <p role="status">整池上界为 105 请求/秒，受限于状态交接。</p>
+        <p>计算方法取三项中的最小值。试着改变分组，观察上限是否跟着变化。</p>
+      </div>
+    </div>
+    <div class="container"><p class="scope-note">这个算例假设请求相同、供给充足、各阶段可并行处理不同请求，忽略切换成本。在四台预填充、四台解码时，上限是每秒 80 个请求。真实系统还要计入批处理、排队和迁移开销，核对有多少请求同时满足首词元时延与后续生成速度要求。<a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe</a> 研究了分离两阶段后的有效吞吐，<a href="https://docs.nvidia.com/dynamo/knowledge-base/modular-components/planner/overview">NVIDIA Dynamo</a> 已能分别调整两类副本。Tachy 的额外价值要在这些能力已经启用的条件下验证。</p></div>
+    </section>
+
+    <section class="section" id="handoff"><div class="container">
+      <div class="section-head">
+        <span class="kicker">One task</span>
+        <h2>一次等待，五个不同的决定</h2>
+        <p>一个 Agent 读完报告，正等数据库返回新数字。另一位用户的请求只差一块显存就能开始。模型进程一直在运行。若此刻让出空间，前一个任务稍后要多等多久？若保留全部状态，排队的用户会不会超时？</p>
+      </div>
+      <dl class="decisions">
+        <dt><a href="tachy-infer.html#comparison">TachyInfer</a>哪些计算可以省下？</dt>
+        <dd>两次请求命中等长的前缀，其中一次却可能缺少模型另一条分支需要的中间状态。部署时分析各分支要读什么，验证后端能从哪里接续。否则，调度器会低估恢复的工作量。</dd>
+        <dt><a href="loom-orchestrator.html#comparison">Loom Orchestrator</a>这段时间该让给谁？</dt>
+        <dd>引擎能看到当前队列。Loom 还要考虑工具何时返回、整项任务的截止时间和其他租户的预算。若重新装载的代价超过了让出空间带来的收益，就保留原分配。</dd>
+        <dt><a href="warp-runtime.html#comparison">Warp Runtime</a>下一项工作何时能开始？</dt>
+        <dd>请求已经返回，后台传输仍可能在读这块显存。Warp 要从执行后端确认访问何时结束、谁能复用这块空间。一个引擎能重用空闲块，其他进程未必能用，集群也没有因此多出一张空闲卡。</dd>
+        <dt><a href="faq.html#faq-locality">TachyAware</a>回执到达后，在哪里继续？</dt>
+        <dd>有完整缓存的节点可能还在排队。TachyAware 在 Loom 允许的范围内，按已就绪的状态、排队时间和剩余计算选择端点。Warp 在开始前再次确认资源与数据可用。</dd>
+        <dt><a href="tachy-console.html#comparison">Tachy Console</a>这次交接值得吗？</dt>
+        <dd>把两位用户的最终结果与每次尝试、等待和资源占用对应起来。若第二位用户提前拿到答案，第一项任务却因恢复过慢而超时，运营者需要看见这项代价。</dd>
+      </dl>
+      <p class="scope-note">这些决定发生在部署、调度、执行和复盘等不同时间。引擎继续负责连续批处理和逐词计算。已有平台能以相同的信息做出相同的决定时，可以直接利用它的扩展能力。<a href="docs.html#comparison-method">怎样判断独立组件是否值得引入 →</a></p>
+    </div></section>
+
+    <section class="section soft" id="deployment"><div class="container">
+      <div class="section-head">
+        <span class="kicker">Deployment</span>
+        <h2>为什么优先直接管理裸金属？</h2>
+        <p>高性能计算集群会区分<a href="https://slurm.schedmd.com/quickstart.html">作业获配的资源与其中的执行步骤</a>。将这个思路用于常驻模型，还要知道加速卡离哪块网卡、哪组内存最近，哪些任务共享一条链路，何时才能把资源交给下一组工作。直接管理节点，让这些关系成为部署时能验证、调度时能利用的条件。</p>
+        <p>算力、显存、主存、NVMe 和网络都有机会成本。把一张卡用满，可能只是让它重复计算本来可以取回的状态。确定瓶颈时，可以逐项增加一种资源的供给，观察在其他条件不变时，哪些增量能让更多任务达标。</p>
+      </div>
+      <div class="essay-columns essay">
+        <article><h3>什么时候值得固定环境？</h3>
+          <p><a href="https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md">DeepSeek 的生产记录</a>展示了预填充和解码分别使用不同规模的节点组，低峰时还会把机器让给其他工作。对这样负载集中的服务池，提前验证模型和硬件的组合，可以把准备成本分摊到许多请求上。</p>
+          <p><a href="https://github.com/alibaba/clusterdata/blob/master/cluster-trace-v2026-maas/README.md">阿里 xMaaS 的生产轨迹</a>也展示了大量模型变体并存的场景。长尾模型更新频繁，隔离依赖、快速切换版本和按需加载仍然重要。一个集群可以同时保留专用池与共享池。</p>
+        </article>
+        <article><h3>裸金属上为什么还可以用容器？</h3>
+          <p><a href="https://github.com/moby/moby/wiki/Docker-0.4.0-release-note%2C-june-3-2013">Docker 的早期设计</a>重视程序跨环境交付。早期集群同样重视资源效率，<a href="https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/">Google Borg</a> 就通过共享和任务放置提高利用率。</p>
+          <p>裸金属指节点操作系统直接运行在物理机上。如何封装程序、由谁分配资源，可以分别选择。<a href="https://docs.nvidia.com/dgx-superpod/user-guide-dgx-superpod/latest/containers.html">DGX SuperPOD</a> 可以在 Slurm 作业内启动容器，配置合适的容器也能使用 <a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-rdma.html">GPUDirect RDMA</a>。仅凭运行方式，无法判断两条路径谁更快。</p>
+          <p>TachyOS 的原生设计以常驻进程为起点，不强制安装容器引擎、Kubernetes 或 Slurm。已有平台可以继续分配资源，Loom 在获配范围内编排工作。<a href="faq.html#faq-containers">已有容器，为什么还需要 Warp？</a></p>
+        </article>
+        <article><h3>同一个模型怎样服务不同租户？</h3>
+          <p>Linux 的 <a href="https://docs.kernel.org/admin-guide/cgroup-v2.html">cgroup</a> 可以约束进程组使用的 CPU、主存和 I/O。GPU 还要验证设备分区和隔离能力。<a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html">多个任务轮流使用一张卡</a>，并不保证显存和故障相互隔离。</p>
+          <p>同一进程内，每个请求仍要核对租户、数据权限和<a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">缓存复用范围</a>。不可信工具需要相应的受限环境。达不到隔离要求时，改用专用资源或拒绝执行。</p>
+        </article>
+      </div>
+    </div></section>
+
+    <section class="section" id="reuse"><div class="container">
+      <div class="section-head">
+        <span class="kicker">Reuse</span>
+        <h2>已经付出计算、存储、网络、能源和时间成本得到的结果，下一次还有多少可以安全地继续使用？</h2>
+        <p>先排除权限已撤回、输入版本已变或模型无法接续的状态。对仍然有效的部分，再比较原地等待、跨机取回和从获准输入重算的完成时间。能重叠的等待只算一次。即使可以完全复用，重算也有可能更快。</p>
+        <p><a href="ecosystem.html#token-data">长报告的追问怎样复用 KV 缓存？</a>　<a href="ecosystem.html#agent-data">Agent 如何安全恢复任务？</a></p>
+      </div>
+      <p class="scope-note">现有系统可独立接入<a href="data-layer-spec.html">开放数据接口</a>，保留原有引擎和调度器。也可以先验证一项计划或一次交接。选择哪些组件，取决于瓶颈在哪里。<a href="ecosystem.html#standard-systems">查看数据层标准系统 →</a></p>
+    </div></section>
+    <section class="section soft" id="evaluation">
       <div class="container">
-        <div class="section-head"><span class="kicker">Evaluation</span><h2>怎样证明新组件值得引入？</h2><p>固定模型、输出质量、设备预算、流量和隔离条件。以调优过的常驻引擎为起点，开启原生缓存、批处理和已有路由。逐项加入新能力，再分别关掉，观察哪些收益会随之消失。</p><p>一项计算需要某种信息，不等于必须新建一个服务。先为现有平台补齐同样的信息，利用它的扩展机制实现同样的策略，再比较独立组件是否有额外收益。 <a href="docs.html#ecosystem-relationships">四个可复核的反例 →</a></p></div><div class="table-wrap"><table>
+        <div class="section-head"><span class="kicker">Evaluation</span><h2>怎样证明新组件值得引入？</h2><p>只有在同等条件下能够复现的端到端性能和计算效率净收益，才能证明 Tachy 相对已有系统的优势。固定模型、输出质量、设备预算、流量和隔离条件。以调优过的常驻引擎为起点，开启原生缓存、批处理和已有路由。逐项加入新能力，再分别关掉，观察哪些收益会随之消失。</p><p>一项计算需要某种信息，不等于必须新建一个服务。先为现有平台补齐同样的信息，利用它的扩展机制实现同样的策略，再比较独立组件是否有额外收益。 <a href="docs.html#ecosystem-relationships">四个可复核的反例 →</a></p></div><div class="table-wrap"><table>
           <thead><tr><th scope="col">观察项</th><th scope="col">比较方式</th></tr></thead>
           <tbody>
             <tr><td>等待时间</td><td>从请求到达算到首个词元或任务完成，报告中位数和最慢一批请求的表现。</td></tr>
             <tr><td>有效吞吐</td><td>统计每小时满足质量和时间目标的请求。重试和重复结果只计一次。</td></tr>
-            <tr><td>计算效率</td><td>计算每个合格结果用了多少 GPU 时间、传输字节与能量。计划、控制、观测和失败恢复的开销也要计入。</td></tr>
+            <tr><td>计算效率</td><td>用全池获配的 GPU 总时长除以去重后的合格任务数，计入预留和空闲。另报每项的传输字节与能耗。计划、控制、观测和失败恢复的开销也要计入。</td></tr>
             <tr><td>代价转移</td><td>分租户核对尾延迟、超时率和资源用量。检查总体增益是否来自挤占另一类任务的预算。</td></tr>
+            <tr><td>训练与离线任务</td><td>训练比较达到相同质量所需的总时间，含检查点、恢复与重跑。离线任务比较按期交付的有效批次和资源消耗。</td></tr>
           </tbody>
         </table></div>
       </div>
     </section>
 
-    <section class="section soft">
+    <section class="section">
       <div class="container">
-        <div class="section-head"><span class="kicker">Next steps</span><h2>从一个可复核的选择开始</h2><p>用<a href="index.html#compare">三条路径的算例</a>观察选择何时改变，再查看<a href="roadmap.html">验证路线图</a>。真实集群的收益需要在对应负载上独立复现。</p></div>
+        <div class="section-head"><span class="kicker">Next steps</span><h2>从一个可复核的选择开始</h2><p>用<a href="index.html#compare">三条路径的算例</a>观察选择何时改变，再查看<a href="roadmap.html">验证路线图</a>。目前公开的本机参考实现用于检查接口和行为。专用发行版、生产隔离与整池性能仍需在真实硬件和工作负载上验证。</p></div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p></div><div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>资源</h4><ul><li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li><li><a href="docs.html">文档中心</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div><div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div></div><div class="footer-motto"><span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/capacity.js?v=20261221a"></script>
 </body></html>

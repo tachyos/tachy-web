@@ -37,6 +37,7 @@
         <div class="argument-test" id="evaluation">
           <h3>How to evaluate</h3>
           <p>Keep native caching and asynchronous offload enabled. Supply the same signals to the existing scheduler. Where reproducible, compare <a href="https://arxiv.org/html/2602.13692v1">ThunderAgent’s pause and restore</a> and <a href="https://arxiv.org/abs/2611.25112">TripleKV’s tool-aware prefetch</a>. Toggle reclamation and prefetch separately. Measure the next request’s actual start, p99 time from tool return to the first deliverable token and qualified tasks per GPU-hour. Include unused prefetches and recomputation. With no waiting demand, proactive transfers may slow the system down.</p>
+          <p>In the <a href="vision.html#native-stack">bare-metal design</a>, Warp’s node agent checks which GPUs, memory and network adapters can work together. It manages resident backends and enforces resource leases. Running the same engine as a native process still leaves the question of when a transfer ends and a buffer becomes writable.</p>
           <p class="argument-scope"><strong>Evidence today</strong> Mock backends cover lifecycle transitions and logical settlement. Measure when a real GPU allocation becomes reusable and when another task actually uses it as two distinct events.</p>
           <div class="argument-links">
             <a href="docs.html#ecosystem-relationships">How to compare all four components →</a>
@@ -55,7 +56,7 @@
     </tbody></table></div></div></section>
     <section class="section soft">
       <div class="container">
-        <div class="section-head"><span class="kicker">Node lifecycle</span><h2>How does a request yield resources while the container stays up?</h2><p>This design relies on capabilities and completion signals from the execution backend, or Provider.</p></div><div class="grid cols-3">
+        <div class="section-head"><span class="kicker">Node lifecycle</span><h2>How does a request yield resources while the model stays resident?</h2><p>This design relies on capabilities and completion signals from the execution backend, or Provider.</p></div><div class="grid cols-3">
           <article class="card"><span class="card-index">01 / PAUSE</span><h3>Save a restart point</h3><p>Track the state needed next and the progress of any tool call. Keep resources in place if the expected wait is shorter than releasing and restoring them.</p></article>
           <article class="card"><span class="card-index">02 / RELEASE</span><h3>Confirm actual capacity</h3><p>Stop issuing work and drain outstanding computation and transfers. Count capacity only when another request can safely use it.</p></article>
           <article class="card"><span class="card-index">03 / RESUME</span><h3>Overlap preparation</h3><p>When authorized and budgeted, prepare the execution environment while fetching state. Start once both are ready. Recompute missing state as allowed by the plan and stop if authorization lapses.</p></article>

@@ -105,7 +105,8 @@ test("首页突出数据与计算的位置，愿景页将安全复用问题链�
     if (prefix === "/") {
       const hero = home.match(/<header[^>]*>([\s\S]*?)<\/header>/)[1].replace(/<[^>]*>|\s/g, "");
       assert.ok(hero.includes("让计算靠近数据，让数据快速到达计算，让计算结果能够被验证，让已有计算尽可能被安全复用。"));
-      const question = vision.match(/<h1>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]*>/g, "");
+      assert.match(vision, /<h1>同样一组服务器，<span>怎样让更多任务按时完成？<\/span><\/h1>/);
+      const question = vision.match(/id="reuse"[\s\S]*?<h2>(.*?)<\/h2>/)[1];
       assert.equal(question, "已经付出计算、存储、网络、能源和时间成本得到的结果，下一次还有多少可以安全地继续使用？");
       assert.match(vision, /数据安全、租户隔离和计算正确性/);
     } else {
@@ -489,6 +490,87 @@ test("中英文算例一致，核算任务时限、共同恢复点和独立交�
     const deliveries = await values("tachy-console");
     for (const [row, duplicates] of [[0, 0], [1, 20]]) {
       assert.deepEqual(deliveries[row], [[100, 120], [100 - duplicates, 100]]);
+    }
+  }
+});
+
+test("原生集群参考架构在中英文愿景中均有完整、可独立阅读的宽屏与窄屏 SVG", async () => {
+  const layers = ["apps", "console", "routing", "infer", "engine", "data", "linux", "metal"];
+  const roles = ["apps", "console", "loom", "aware", "infer", "warp", "engine", "data", "linux", "metal"];
+  let sources;
+  for (const en of [false, true]) {
+    const prefix = en ? "/en/" : "/";
+    const page = (await app.inject(prefix + "vision.html")).body;
+    const base = (en ? "../" : "") + "assets/diagrams/native-stack" + (en ? "-en" : "");
+    assert.ok(page.includes(`srcset="${base}-compact.svg"`));
+    assert.ok(page.includes(`src="${base}.svg"`) && page.includes(`href="${base}.svg"`));
+    assert.match(page, /目标架构|Design target/);
+    assert.match(page, /Ubuntu LTS/);
+    for (const id of ["native-stack", "capacity", "handoff", "deployment", "reuse", "evaluation"]) {
+      assert.ok(page.includes(`id="${id}"`));
+    }
+    const links = [...page.split("<main")[1].split("</main>")[0].matchAll(/href="(https:\/\/[^"]+)"/g)].map(m => m[1]).sort();
+    if (sources) assert.deepEqual(links, sources);
+    sources = links;
+    for (const domain of ["github.com/deepseek-ai", "docs.nvidia.com", "usenix.org", "docs.kernel.org", "docs.vllm.ai"]) {
+      assert.ok(links.some(link => link.includes(domain)), domain);
+    }
+    for (const suffix of ["", "-compact"]) {
+      const response = await app.inject("/" + base.replace("../", "") + suffix + ".svg");
+      assert.equal(response.statusCode, 200);
+      assert.match(response.headers["content-type"], /image\/svg\+xml/);
+      const svg = response.body;
+      assert.match(svg, /<title id="title">.+<\/title>\s*<desc id="desc">.+<\/desc>/);
+      assert.doesNotMatch(svg, /<script|<foreignObject|href=/i);
+      assert.deepEqual([...svg.matchAll(/data-layer="(\w+)"/g)].map(m => m[1]), layers);
+      assert.deepEqual([...svg.matchAll(/data-role="(\w+)"/g)].map(m => m[1]), roles);
+      const visible = svg.split("</desc>")[1];
+      for (const term of ["Tachy Console", "Loom Orchestrator", "TachyAware", "TachyInfer", "Warp Runtime",
+        "vLLM", "SGLang", "TensorRT-LLM", "Tachy Data Layer", "TachyOS Linux", "Ubuntu LTS", "NUMA", "cgroup",
+        "RDMA", "CPU", "GPU", "HBM", "DRAM", "NIC", "NVMe"]) assert.ok(visible.includes(term), term);
+      assert.match(visible, en ? /Ubuntu LTS \(planned\)/ : /Ubuntu LTS（计划）/);
+    }
+    for (const name of ["index", "ecosystem", "docs", "faq", "roadmap", "tachy-infer", "tachy-console", "warp-runtime", "loom-orchestrator"]) {
+      const other = (await app.inject(prefix + name + ".html")).body;
+      assert.match(other, /href="vision\.html#(?:native-stack|handoff|capacity)"/, name);
+    }
+  }
+});
+
+test("愿景页八节点假设算例的静态值与七种分组的容量、受限阶段均正确", async () => {
+  const script = readFileSync(join(__dirname, "../public/assets/js/capacity.js"), "utf8");
+  for (const lang of ["zh-CN", "en"]) {
+    const html = (await app.inject(lang === "en" ? "/en/vision.html" : "/vision.html")).body;
+    assert.match(html, /假设算例 · 非实测|Hypothetical example · No measurements/);
+    assert.match(html, /assets\/js\/capacity\.js/);
+    assert.ok(html.includes(`1 − 105/120 = ${100 * (1 - 105 / 120)}%`));
+    assert.match(html, /<input disabled type="range" id="nodes" min="1" max="7" step="1" value="2"/);
+    const bars = [...html.matchAll(/<meter .*?value="(\d+)".*?<strong>(\d+)<\/strong>/g)];
+    assert.deepEqual(bars.map(m => m.slice(1).map(Number)), [[120, 120], [105, 105], [120, 120]]);
+    let update;
+    const input = {
+      valueAsNumber: 2, disabled: true, setAttribute(key, value) { this[key] = value; },
+      addEventListener(event, fn) { assert.equal(event, "input"); update = fn; }
+    };
+    const nodes = { input, output: {}, '[role="status"]': {} };
+    const stages = bars.map(() => ({
+      dataset: {}, meter: {}, strong: {}, querySelector(name) { return this[name]; }
+    }));
+    const demo = { querySelector: key => nodes[key], querySelectorAll: () => stages };
+    runInNewContext(script, { document: { documentElement: { lang }, querySelector: () => demo } });
+    assert.equal(input.disabled, false);
+    assert.ok(html.includes(nodes.output.value));
+    assert.ok(html.includes(nodes['[role="status"]'].textContent));
+    for (let i = 1; i <= 7; i++) {
+      input.valueAsNumber = i;
+      update();
+      const rates = [60 * i, 105, 20 * (8 - i)];
+      const limit = Math.min(...rates);
+      assert.deepEqual(stages.map(s => s.meter.value), rates);
+      assert.deepEqual(stages.map(s => Number(s.strong.textContent)), rates);
+      assert.deepEqual(stages.map(s => s.dataset.limiting), rates.map(x => String(x === limit)));
+      assert.deepEqual(input["aria-valuetext"].match(/\d+/g).map(Number), [i, 8 - i]);
+      assert.ok(nodes['[role="status"]'].textContent.includes(String(limit)));
     }
   }
 });

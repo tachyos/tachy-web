@@ -112,6 +112,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .hero h1 { font-size: clamp(40px, 4.7vw, 64px); line-height: 1.19; font-weight: 650; letter-spacing: -.035em; }
 .hero h1 .accent { color: var(--cyan); }
 .hero .lede { margin-top: 25px; font-size: 18px; line-height: 1.9; color: #adc1c8; max-width: 35em; }
+.hero .lede a { color: var(--cyan); text-decoration: underline; }
 .hero .lede b { color: #e2eff1; font-weight: 550; }
 /* Size the paired clauses to the copy column, including beside the mascot. */
 .hero-copy { min-width: 0; container-type: inline-size; }
@@ -283,15 +284,6 @@ td code, p code, li code { font-family: var(--font-mono); font-size: .88em; back
 .page-hero .lede { margin-top: 19px; font-size: 17px; line-height: 1.9; color: #a9c0c8; max-width: 52em; }
 .page-hero .lede b { color: #dcecee; font-weight: 550; }
 .page-hero a:not(.badge) { color: var(--cyan); }
-
-/* The question on the vision page connects the two data-flow examples. */
-.vision-intro { text-wrap: balance; font-size: clamp(16px, 1.45vw, 19px); color: #c0d5da; }
-.vision-hero h1 { max-width: none; margin-top: 21px; font-size: clamp(26px, 3.35vw, 40px); line-height: 1.43; text-wrap: balance; }
-.vision-hero h1 span { display: block; color: var(--cyan); }
-html[lang="zh-CN"] .vision-hero :is(h1 span, .vision-intro:first-of-type) { word-break: keep-all; }
-.vision-hero .lede { max-width: 55em; color: #bfd2d8; text-wrap: pretty; }
-.vision-examples { display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 24px; font-size: 15px; font-weight: 550; }
-.vision-examples span { display: inline-block; margin-left: 5px; }
 
 /* Quotes, notes, references */
 blockquote.principle { border-left: 2px solid var(--teal); background: #edf6f5; padding: 20px 24px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 17px; line-height: 1.8; font-weight: 550; color: #176e6b; }

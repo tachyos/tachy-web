@@ -80,6 +80,7 @@
         <div class="argument-test" id="evaluation">
           <h3>如何验证收益</h3>
           <p>保留原生缓存和异步卸载，让现有调度器也接收同样的完成信号。在能复现相应负载时，还应对照 <a href="https://arxiv.org/html/2602.13692v1">ThunderAgent 按程序暂停与恢复</a>、<a href="https://arxiv.org/abs/2611.25112">TripleKV 根据工具返回时间预取状态</a>的方案。分别开关等待期回收和恢复预取，测量排队请求何时真正开始、工具返回至首个可交付词元的 P99，以及每 GPU 小时的合格产出。计入错误预取和重算。没有排队需求时，主动转存反而可能更慢。</p>
+          <p>在<a href="vision.html#native-stack">裸金属参考架构</a>中，Warp 的节点代理要核对哪些 GPU、内存和网卡能配合工作，管理常驻后端，按租约隔离和交接资源。把同一引擎改为原生进程后，传输何时结束、资源何时可写的问题依然存在。</p>
           <p class="argument-scope"><strong>当前证据</strong> 模拟后端能验证生命周期和逻辑结算。真实 GPU 上何时可重新分配、其他任务何时实际用上这份容量，需要分别测量。</p>
           <div class="argument-links">
             <a href="docs.html#ecosystem-relationships">四个组件的对照方法 →</a>
@@ -123,7 +124,7 @@
     <!-- 架构 -->
     <section class="section soft">
       <div class="container">
-        <div class="section-head"><span class="kicker">Node lifecycle</span><h2>容器常驻时，一次请求怎样让出资源？</h2><p>以下是 Warp 与执行后端（Provider）的协作设计。资源能否交还、何时可以复用，取决于后端提供的能力和完成信号。</p></div><div class="grid cols-3">
+        <div class="section-head"><span class="kicker">Node lifecycle</span><h2>模型常驻时，一次请求怎样让出资源？</h2><p>以下是 Warp 与执行后端（Provider）的协作设计。资源能否交还、何时可以复用，取决于后端提供的能力和完成信号。</p></div><div class="grid cols-3">
           <article class="card"><span class="card-index">01 / PAUSE</span><h3>停在可恢复的位置</h3><p>任务即将等待工具时，记录下一步所需的状态和工具调用进度。如果等待时间短于交还和恢复的代价，就保留当前资源。</p></article>
           <article class="card"><span class="card-index">02 / RELEASE</span><h3>确认下一项任务能用</h3><p>停止提交新工作，确认在途计算与传输结束，再让后端交还资源。只有其他请求能安全占用这些资源，才算真正腾出了容量。</p></article>
           <article class="card"><span class="card-index">03 / RESUME</span><h3>把准备工作并行做</h3><p>有明确授权及足够预算时，可以一边准备执行环境，一边取回可用状态。节点确认两者就绪后才启动计算。缺失时按计划重算，失去授权时停止。</p></article>

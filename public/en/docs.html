@@ -72,6 +72,7 @@
             <tr><th scope="row"><a href="tachy-console.html#comparison">Console · Rollout →</a></th><td data-label="Existing capability"><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry</a> correlates calls. <a href="https://argo-rollouts.readthedocs.io/en/latest/features/analysis/">Argo Rollouts</a> compares versions using custom metrics.</td><td data-label="What is missing">Equally many successful calls can yield fewer distinct results.</td><td data-label="Fair comparison">Task-to-attempt mapping, delivery state and effective version. Count lost useful work during the incident.</td></tr>
           </tbody>
         </table></div>
+        <p class="lead-copy">The <a href="vision.html#native-stack">TachyOS cluster design</a> separates node management, packaging and capacity allocation. Compare native processes and containers with the same resident engine, drivers, device visibility, CPU affinity, network and storage paths. Report startup, steady state and upgrade recovery separately. Then hold deployment fixed while varying scheduling, plans or handoffs. Attribute any topology change or extra copy to its actual cause.</p>
         <div class="section-head" id="comparison-method" style="margin-top:40px">
           <span class="kicker">Evaluation</span>
           <h2>Which change produced the gain?</h2>

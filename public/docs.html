@@ -108,6 +108,7 @@
             <tr><th scope="row"><a href="tachy-console.html#comparison">Console · 发布 →</a></th><td data-label="已有能力"><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry</a> 关联调用。<a href="https://argo-rollouts.readthedocs.io/en/latest/features/analysis/">Argo Rollouts</a> 按自定义指标比较版本。</td><td data-label="缺失的信息">同样多的成功调用可能只完成了较少的独立任务。</td><td data-label="公平对照">任务与尝试的对应关系、交付状态和生效版本。核对故障窗口内损失的有效产出。</td></tr>
           </tbody>
         </table></div>
+        <p class="lead-copy"><a href="vision.html#native-stack">TachyOS 原生集群参考架构</a>把节点管理、应用封装与集群分配分开。比较原生进程和容器时，固定常驻引擎、驱动、设备映射、CPU 亲和性和网络、存储路径。分别测安装预热、持续服务与升级恢复。再固定部署方式，只改变阶段调度、计划或资源交接，避免把拓扑或额外复制的代价记给容器。</p>
         <div class="section-head" id="comparison-method" style="margin-top:40px">
           <span class="kicker">Evaluation</span>
           <h2>信息、策略和实现，收益来自哪一步？</h2>

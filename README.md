@@ -62,6 +62,12 @@ npm test
 - 每页包含 `hreflang="zh-CN"`、`hreflang="en"` 与 `x-default` 链接；`sitemap.xml` 同时收录中英文 URL。
 - 修改页面内容时应同步更新对应语言版本，英文资源通过 `../assets/` 复用同一设计系统。
 
+## 维护愿景页
+
+中英文 [愿景](public/vision.html) 的 `#native-stack` 展示目标架构。节点发行版计划基于 Ubuntu LTS，实际可用性以公开发布和硬件验证为准。用 `tools/diagrams/native-stack.mjs` 维护桌面与窄屏两种布局，使用下节同一条绘图命令生成四个静态 SVG。Loom 和 TachyAware 同层，TachyInfer 与 Warp 并列。图表示职责，避免画成每次请求的串行调用链。
+
+`#capacity` 是假设算例。八台服务器分配给预填充和解码，取两组容量与共享链路上限的最小值。修改时同步中英文文字、无脚本默认值、`public/assets/js/capacity.js` 与全分组测试。分开陈述理论上界和实测有效产出。
+
 ## 维护生态动态图
 
 `public/ecosystem.html` 和 `public/en/ecosystem.html` 各自保留五张图的文字说明。链接可直接定位到 `#architecture`、`#token-flow`、`#token-data`、`#agent-flow` 和 `#agent-data`。前四张图各有五步，每步 7 秒。Agent 数据流有八步，每步 16 秒。修改时请同步两种语言的说明和 SVG 动画顺序。

@@ -37,6 +37,7 @@
         <div class="argument-test" id="evaluation">
           <h3>How to evaluate</h3>
           <p>Give an existing scheduler the same dependency and duration estimates before changing the policy. Replay accurate estimates, large errors and tool timeouts. Compare on-time tasks per GPU-hour, per-tenant p99 latency and starvation. Keep the plugin if it achieves the same results.</p>
+          <p>In a dedicated pool, Loom can group nodes by model or stage. Under an external scheduler, it stays within the allocation. Even with one model, prompt length changes the balance between prefill, decode and transfer. <a href="vision.html#capacity">Try allocating eight servers →</a></p>
           <p class="argument-scope"><strong>Evidence today</strong> Local tests cover budgets, leases and ranking candidates with supplied scores. The example assumes known durations. Predicting and exploiting them in a cluster remains an open test.</p>
           <div class="argument-links">
             <a href="docs.html#ecosystem-relationships">How to compare all four components →</a>

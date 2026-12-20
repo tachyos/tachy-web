@@ -37,6 +37,7 @@
         <div class="argument-test" id="evaluation">
           <h3>How to evaluate</h3>
           <p>Keep native hybrid caching, checkpoints and transfer optimizations on for the same model, version and trace. Give the existing scheduler the same recovery information and include InferGen where applicable. Check outputs and updated state first. Then measure tokens replayed, bytes moved, time to first token and GPU time per qualified output, including compilation, invalidation and fallback. If the native path already chooses well, extra planning may only add cost.</p>
+          <p>A resident model can spread dependency analysis and backend validation across many requests. A model revision, layout change or backend update can invalidate a plan. If versions change too quickly to recover those costs, the engine’s native path may be cheaper. <a href="vision.html#handoff">How recovery points affect a handoff →</a></p>
           <p class="argument-scope"><strong>Evidence today</strong> The deterministic reference executor compares incremental computation with full replay. The current selector takes the first eligible backend variant. It has yet to demonstrate least-cost placement on real models.</p>
           <div class="argument-links">
             <a href="docs.html#ecosystem-relationships">How to compare all four components →</a>

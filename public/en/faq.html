@@ -113,6 +113,7 @@
               <article class="faq-item" id="faq-containers">
                 <h4>What does Warp Runtime add to Docker and Podman?</h4>
                 <div class="faq-answer">
+                  <p>A bare-metal server can run containers. For nodes dedicated to a few models, TachyOS favors direct node management with validated engines running as resident native processes. Docker and Podman remain options for packaging dependencies and running compatible stacks. <a href="vision.html#deployment">How does this affect performance and isolation?</a></p>
                   <p>Docker and Podman can keep a model service alive while an engine releases GPU memory. vLLM supports <a href="https://docs.vllm.ai/en/stable/features/sleep_mode/">engine sleep</a>. During normal operation it can also <a href="https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/">reuse prefixes</a> and recycle <a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">unreferenced cache blocks</a>. An agent waiting for a tool need not monopolize memory.</p>
                   <p>The challenge arises when a scheduler coordinates several backends. After a response, a block may be writable immediately or still being read by an asynchronous transfer. Container status and response time look identical. A short fixed delay risks dispatching too early. A long one can leave capacity idle.</p>
                   <p><a href="warp-runtime.html#comparison">Warp Runtime</a> is designed to tie backend-confirmed capacity changes to the lease Loom can reassign. On resume, environment setup and data retrieval may overlap. If the existing engine and scheduler already do both, <a href="#implementation">hardware tests</a> must show what further delay or resource use Warp saves.</p>
@@ -173,6 +174,7 @@
               <article class="faq-item" id="faq-bare-metal">
                 <h4>How could 128 servers with eight GPUs each run a token factory on bare metal?</h4>
                 <div class="faq-answer">
+                  <p>The <a href="vision.html#native-stack">reference architecture</a> calls for a dedicated Linux distribution based on Ubuntu LTS. Operators must validate drivers, device partitions, memory affinity and high-speed links. Requests and caches still require tenant isolation inside shared model processes.</p>
                   <p>The servers have 1,024 GPUs in total. To estimate how many requests they can serve, first establish how each model replica spans devices, how much memory its weights and inference state occupy, and how much data must cross the network.</p>
                   <p>Without Kubernetes or Slurm, node agents need to register devices, report health, start inference backends, and drain work before maintenance. Loom needs durable records of allocations and task progress. Warp checks authorization and runs work on each node. The service also needs authentication, rate limits, and metering at its entry point.</p>
                   <p>This is a deployment example. Establishing reliability at this scale requires tests with representative traffic, node failures, and rolling upgrades.</p>
@@ -367,7 +369,7 @@
       <div class="container">
         <div class="section-head center"><h2>Further reading</h2></div>
         <div class="grid cols-3">
-          <a class="card" href="vision.html"><h3>Design philosophy</h3><p>When is it worth retrieving previous results, and when is it faster to recompute them?</p><span class="more">Read the vision →</span></a>
+          <a class="card" href="vision.html"><h3>Design philosophy</h3><p>Why start with bare metal? How should resident models share compute, memory and bandwidth?</p><span class="more">Read the vision →</span></a>
           <a class="card" href="ecosystem.html"><h3>Ecosystem diagrams</h3><p>Follow execution and data movement as a model summarizes a report and an agent opens a ticket.</p><span class="more">Explore the ecosystem →</span></a>
           <a class="card" href="docs.html"><h3>Technical documentation</h3><p>Read the data layer interfaces and see how existing frameworks and services can connect.</p><span class="more">Open the docs →</span></a>
         </div>

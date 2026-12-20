@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" width="360" height="921" viewBox="0 0 360 921" role="img" aria-labelledby="title desc">
+<title id="title">TachyOS reference architecture</title>
+<desc id="desc">Applications and model services · Token factories · Agent factories · Training and offline computing. Tachy Console · Cluster operations · Tenant governance · Deployment checks · Goodput. Loom Orchestrator · Resource pools · Stage scheduling · Admission · Fairness · Budgets. TachyAware · Endpoint selection based on data and compute state. TachyInfer · Model semantics · Incremental execution and state planning · Backend and plan checks. Warp Runtime · Native node management · Resource isolation and execution handoff · Provider lifecycle. vLLM · SGLang · TensorRT-LLM · Other engines · Native processes / Compatible containers / Restricted environments. Tachy Data Layer · Open data interfaces · Data state · Delivery and completion. TachyOS Linux node OS · Ubuntu LTS (planned) · Linux kernel · Drivers · Device management · NUMA · cgroup · RDMA · NVMe · High-speed interconnects. Bare-metal servers · CPU · GPU · HBM · DRAM · NIC · NVMe</desc>
+<rect width="100%" height="100%" fill="#081b29"/>
+<g text-anchor="middle" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<g data-layer="apps">
+<rect x="8" y="8" width="344" height="86" rx="10" fill="#b5e5f5" fill-opacity=".072" stroke="#b5e5f5" stroke-opacity=".42"/>
+<g data-role="apps">
+<text x="180" y="35" font-size="17" font-weight="650" fill="#b5e5f5">Applications and model services</text>
+<text x="180" y="58" font-size="14" font-weight="450" fill="#deebf3">Token factories · Agent factories</text>
+<text x="180" y="78" font-size="14" font-weight="450" fill="#deebf3">Training and offline computing</text>
+</g>
+</g>
+<g data-layer="console">
+<rect x="8" y="100" width="344" height="86" rx="10" fill="#82eee0" fill-opacity=".072" stroke="#82eee0" stroke-opacity=".42"/>
+<g data-role="console">
+<text x="180" y="127" font-size="17" font-weight="650" fill="#82eee0">Tachy Console</text>
+<text x="180" y="150" font-size="14" font-weight="450" fill="#deebf3">Cluster operations · Tenant governance</text>
+<text x="180" y="170" font-size="14" font-weight="450" fill="#deebf3">Deployment checks · Goodput</text>
+</g>
+</g>
+<g data-layer="routing">
+<rect x="8" y="192" width="344" height="172" rx="10" fill="#82eee0" fill-opacity=".072" stroke="#82eee0" stroke-opacity=".42"/>
+<g data-role="loom">
+<text x="180" y="219" font-size="17" font-weight="650" fill="#82eee0">Loom Orchestrator</text>
+<text x="180" y="242" font-size="14" font-weight="450" fill="#deebf3">Resource pools · Stage scheduling</text>
+<text x="180" y="262" font-size="14" font-weight="450" fill="#deebf3">Admission · Fairness · Budgets</text>
+</g>
+<path d="M26 278h308" stroke="#82eee0" stroke-opacity=".4" stroke-dasharray="4 4"/>
+<g data-role="aware">
+<text x="180" y="305" font-size="17" font-weight="650" fill="#82eee0">TachyAware</text>
+<text x="180" y="328" font-size="14" font-weight="450" fill="#deebf3">Endpoint selection based on</text>
+<text x="180" y="348" font-size="14" font-weight="450" fill="#deebf3">data and compute state</text>
+</g>
+</g>
+<g data-layer="infer">
+<rect x="8" y="370" width="169" height="151" rx="10" fill="#82eee0" fill-opacity=".072" stroke="#82eee0" stroke-opacity=".42"/>
+<g data-role="infer">
+<text x="92.5" y="399.5" font-size="17" font-weight="650" fill="#82eee0">TachyInfer</text>
+<text x="92.5" y="422.5" font-size="14" font-weight="450" fill="#deebf3">Model semantics</text>
+<text x="92.5" y="442.5" font-size="14" font-weight="450" fill="#deebf3">Incremental execution</text>
+<text x="92.5" y="462.5" font-size="14" font-weight="450" fill="#deebf3">and state planning</text>
+<text x="92.5" y="482.5" font-size="14" font-weight="450" fill="#deebf3">Backend and</text>
+<text x="92.5" y="502.5" font-size="14" font-weight="450" fill="#deebf3">plan checks</text>
+</g>
+<rect x="183" y="370" width="169" height="151" rx="10" fill="#82eee0" fill-opacity=".072" stroke="#82eee0" stroke-opacity=".42"/>
+<g data-role="warp">
+<text x="267.5" y="399.5" font-size="17" font-weight="650" fill="#82eee0">Warp Runtime</text>
+<text x="267.5" y="422.5" font-size="14" font-weight="450" fill="#deebf3">Native node</text>
+<text x="267.5" y="442.5" font-size="14" font-weight="450" fill="#deebf3">management</text>
+<text x="267.5" y="462.5" font-size="14" font-weight="450" fill="#deebf3">Resource isolation and</text>
+<text x="267.5" y="482.5" font-size="14" font-weight="450" fill="#deebf3">execution handoff</text>
+<text x="267.5" y="502.5" font-size="14" font-weight="450" fill="#deebf3">Provider lifecycle</text>
+</g>
+</g>
+<g data-layer="engine">
+<rect x="8" y="527" width="344" height="86" rx="10" fill="#b5e5f5" fill-opacity=".072" stroke="#b5e5f5" stroke-opacity=".42"/>
+<g data-role="engine">
+<text x="180" y="554" font-size="14" font-weight="650" fill="#b5e5f5">vLLM · SGLang · TensorRT-LLM · Other engines</text>
+<text x="180" y="577" font-size="14" font-weight="450" fill="#deebf3">Native processes · Compatible containers</text>
+<text x="180" y="597" font-size="14" font-weight="450" fill="#deebf3">Restricted environments</text>
+</g>
+</g>
+<g data-layer="data">
+<rect x="8" y="619" width="344" height="86" rx="10" fill="#a4ceff" fill-opacity=".072" stroke="#a4ceff" stroke-opacity=".42"/>
+<g data-role="data">
+<text x="180" y="646" font-size="17" font-weight="650" fill="#a4ceff">Tachy Data Layer</text>
+<text x="180" y="669" font-size="14" font-weight="450" fill="#deebf3">Open data interfaces · Data state</text>
+<text x="180" y="689" font-size="14" font-weight="450" fill="#deebf3">Delivery and completion</text>
+</g>
+</g>
+<g data-layer="linux">
+<rect x="8" y="711" width="344" height="128" rx="10" fill="#a4ceff" fill-opacity=".072" stroke="#a4ceff" stroke-opacity=".42"/>
+<g data-role="linux">
+<text x="180" y="739" font-size="17" font-weight="650" fill="#a4ceff">TachyOS Linux node OS</text>
+<text x="180" y="762" font-size="14" font-weight="450" fill="#deebf3">Ubuntu LTS (planned) · Linux kernel</text>
+<text x="180" y="782" font-size="14" font-weight="450" fill="#deebf3">Drivers · Device management</text>
+<text x="180" y="802" font-size="14" font-weight="450" fill="#deebf3">NUMA · cgroup · RDMA · NVMe</text>
+<text x="180" y="822" font-size="14" font-weight="450" fill="#deebf3">High-speed interconnects</text>
+</g>
+</g>
+<g data-layer="metal">
+<rect x="8" y="845" width="344" height="68" rx="10" fill="#b5e5f5" fill-opacity=".072" stroke="#b5e5f5" stroke-opacity=".42"/>
+<g data-role="metal">
+<text x="180" y="873" font-size="17" font-weight="650" fill="#b5e5f5">Bare-metal servers</text>
+<text x="180" y="896" font-size="14" font-weight="450" fill="#deebf3">CPU · GPU · HBM · DRAM · NIC · NVMe</text>
+</g>
+</g>
+</g>
+</svg>
