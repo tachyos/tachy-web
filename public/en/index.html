@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TachyOS — Recoverable execution for long-running AI</title>
+  <title>TachyOS — Bring compute closer to data</title>
   <meta name="description" content="TachyOS is an AI-native execution and orchestration substrate for token factories and agent factories, connecting long-running work, state, resource leases, and data through versioned contracts.">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="TachyOS — AI-native execution and orchestration"><meta property="og:description" content="Long-running work, state migration, and resource coordination expressed as verifiable system semantics."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="TachyOS — Bring compute closer to data"><meta property="og:description" content="Bring compute closer to data. Get data to compute quickly. Make results verifiable. Reuse prior work whenever it is safe to do so."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/index.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/index.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261220">
 </head>
 <body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner">
@@ -18,11 +18,11 @@
 
   <header class="hero"><div class="container hero-grid">
     <div class="hero-copy">
-      <span class="hero-eyebrow"><span class="dot"></span>Tachy ecosystem · execution &amp; orchestration</span>
-      <h1>Recoverable execution<br>for <span class="accent">long-running AI</span></h1>
-      <p class="lede">TachyOS describes long-running work, state migration, resource leases, and data requirements in one set of versioned contracts. Every execution in a token factory or agent factory has an explicit identity, boundary, and recovery path.</p>
-      <p class="en-sub">An AI-native execution and orchestration substrate for long-running intelligence.</p>
-      <div class="hero-actions"><a class="btn btn-primary" href="vision.html">Read the design philosophy <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="ecosystem.html">Explore the components</a></div>
+      <span class="hero-eyebrow"><span class="dot"></span>TachyOS design philosophy</span>
+      <h1 class="hero-thesis"><span>Bring compute closer to data.</span><span class="accent">Get data to compute quickly.</span></h1>
+      <p class="hero-principles">Make results verifiable. Reuse prior work whenever it is safe to do so.</p>
+      <p class="lede">For token and agent factories, TachyOS weighs where the data is, how long it would take to move, and what it would cost to recompute. Only verified state is eligible for reuse.</p>
+      <div class="hero-actions"><a class="btn btn-primary" href="vision.html">Read the design philosophy <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="ecosystem.html">See how it works</a></div>
       <div class="hero-facts"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Security and performance as joint constraints</span><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg>Rust · Apache-2.0</span><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Design baseline · local reference implementations</span></div>
     </div>
     <figure class="hero-mascot"><img src="../assets/img/hero-mascot.webp?v=20261219" srcset="../assets/img/hero-mascot-800.webp 800w, ../assets/img/hero-mascot.webp?v=20261219 1600w" sizes="(max-width: 860px) calc(100vw - 40px), 45vw" alt="Tachy Ship, the teal TachyOS mascot" width="1600" height="1200"></figure>
@@ -67,7 +67,7 @@
 
     <section class="section soft"><div class="container"><div class="grid cols-2" style="align-items:start">
       <div><div class="section-head" style="margin-bottom:24px"><span class="kicker">Honest Status</span><h2>Design goals and implementation facts are stated separately</h2></div><div class="note"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>All four component repositories currently provide <strong>design baselines and single-process deterministic reference implementations</strong>. Distributed consensus, real GPU scheduling, production sandboxes, and real inference-framework integration remain on the validation roadmap. No performance multipliers are published before reproducible baselines exist.</div></div></div>
-      <div><div class="section-head" style="margin-bottom:24px"><span class="kicker">Start Reading</span><h2>Start with system problems, not terminology</h2></div><div class="card"><p>Read the <a href="vision.html">design philosophy</a> for continuity, authority, contracts, and evidence; visit the <a href="ecosystem.html">ecosystem page</a> for component boundaries; then follow the <a href="docs.html">documentation path</a> through state machines, scheduling control laws, and threat models. If Factory, Cell, Warp Runtime, or OCI terminology is the first obstacle, start with the <a href="faq.html">FAQ</a>. For the normative data contract, read the <a href="data-layer-spec.html">Data Layer SPEC</a>.</p><a class="more" href="docs.html">Open the reading path →</a><a class="more" href="faq.html">Start with the object map →</a><a class="more" href="data-layer-spec.html">Read the Data Layer SPEC →</a></div></div>
+      <div><div class="section-head" style="margin-bottom:24px"><span class="kicker">Start Reading</span><h2>Start with system problems, not terminology</h2></div><div class="card"><p>Read the <a href="vision.html">design philosophy</a> for continuity, authority, contracts, and evidence; visit the <a href="ecosystem.html">five animated diagrams</a> to follow a request and its data; then follow the <a href="docs.html">documentation path</a> through state machines, scheduling control laws, and threat models. If Factory, Cell, Warp Runtime, or OCI terminology is the first obstacle, start with the <a href="faq.html">FAQ</a>. For the normative data contract, read the <a href="data-layer-spec.html">Data Layer SPEC</a>.</p><a class="more" href="docs.html">Open the reading path →</a><a class="more" href="faq.html">Start with the object map →</a><a class="more" href="data-layer-spec.html">Read the Data Layer SPEC →</a></div></div>
     </div></div></section>
   </main>
 

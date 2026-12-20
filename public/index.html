@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TachyOS — 为持续运行的 AI 建立可恢复的执行秩序</title>
+  <title>TachyOS — 让计算靠近数据，让数据快速到达计算</title>
   <meta name="description" content="TachyOS 是面向 Token 工厂与 Agent 工厂的 AI 原生执行与编排体系，以运行身份、版本化契约、有界租约和可验证事实连接调度、执行、推理与数据。">
   <meta name="theme-color" content="#06131d">
-  <meta property="og:title" content="TachyOS — AI 原生执行与编排体系">
-  <meta property="og:description" content="让长期运行、状态迁移与资源协调成为同一套可验证的系统语义。">
+  <meta property="og:title" content="TachyOS — 让计算靠近数据，让数据快速到达计算">
+  <meta property="og:description" content="让计算靠近数据，让数据快速到达计算，让计算结果能够被验证，让已有计算尽可能被安全复用。">
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/index.html">
   <link rel="alternate" hreflang="en" href="https://tachyos.tech/en/index.html">
   <link rel="alternate" hreflang="x-default" href="https://tachyos.tech/">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261220">
 </head>
 <body>
   <nav class="site-nav" aria-label="主导航">
@@ -29,11 +29,11 @@
   <header class="hero">
     <div class="container hero-grid">
       <div class="hero-copy">
-        <span class="hero-eyebrow"><span class="dot"></span>Tachy ecosystem · execution &amp; orchestration</span>
-        <h1>为持续运行的 AI，<br>建立<span class="accent">可恢复的执行秩序</span></h1>
-        <p class="lede">TachyOS 将长期运行、状态迁移、资源租约与数据需求写进同一套版本化契约。它让 Token 工厂与 Agent 工厂中的每一次执行，都拥有明确的身份、边界与恢复路径。</p>
-        <p class="en-sub">An AI-native execution and orchestration substrate for long-running intelligence.</p>
-        <div class="hero-actions"><a class="btn btn-primary" href="vision.html">阅读设计哲学 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="ecosystem.html">探索生态组件</a></div>
+        <span class="hero-eyebrow"><span class="dot"></span>TachyOS 的设计哲学</span>
+        <h1 class="hero-thesis"><span>让计算靠近数据，</span><span class="accent">让数据快速到达计算，</span></h1>
+        <p class="hero-principles"><span>让计算结果能够被验证，</span><span>让已有计算尽可能被安全复用。</span></p>
+        <p class="lede">在 Token 工厂和 Agent 工厂中，TachyOS 根据数据的位置，比较就近执行、跨节点读取和重新计算的代价。只有通过验证的状态才能复用。</p>
+        <div class="hero-actions"><a class="btn btn-primary" href="vision.html">阅读设计哲学 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="ecosystem.html">看图理解生态</a></div>
         <div class="hero-facts">
           <span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>安全与性能共同约束</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg>Rust · Apache-2.0</span>
@@ -87,8 +87,8 @@
         <div class="section-head"><span class="kicker">Open Components</span><h2>我们解决的四个基础问题</h2><p>它们共享概念契约与验证纪律，但不共享隐式控制通道。详细职责、输入输出与当前成熟度见生态页面。</p></div>
         <div class="grid cols-2">
           <article class="card repo-card"><div class="repo-name"><h3>loom-orchestrator</h3></div><span class="zh">何时、何地、以何种资源承诺继续一次运行？</span><p>将准入、公平、状态位置与恢复成本纳入同一个决策过程，形成可重放的调度事实。</p><div class="repo-links"><a class="more" href="loom-orchestrator.html">理解编排模型 →</a><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-          <article class="card repo-card"><div class="repo-name"><h3>warp-runtime</h3></div><span class="zh">一次授权如何在节点上成为受控执行？</span><p>以执行封体、Activation 状态机与 fencing 校验 管理隔离、状态绑定、暂停和结算。</p><div class="repo-links"><a class="more" href="warp-runtime.html">理解执行模型 →</a><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-          <article class="card repo-card"><div class="repo-name"><h3>tachy-infer</h3></div><span class="zh">模型语义如何成为可验证的增量推理计划？</span><p>描述计算、状态与后端变体，明确证据等级和 Replay 条件，再交由具体执行环境承载。</p><div class="repo-links"><a class="more" href="tachy-infer.html">理解推理合同 →</a><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></div></article>
+          <article class="card repo-card"><div class="repo-name"><h3>warp-runtime</h3></div><span class="zh">一次授权如何在节点上成为受控执行？</span><p>以执行封体、Activation 状态机与 fencing 校验管理隔离、状态绑定、暂停和结算。</p><div class="repo-links"><a class="more" href="warp-runtime.html">理解执行模型 →</a><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">GitHub ↗</a></div></article>
+          <article class="card repo-card"><div class="repo-name"><h3>tachy-infer</h3></div><span class="zh">模型语义如何成为可验证的增量推理计划？</span><p>描述计算、状态与后端变体，明确证据等级和 Replay 条件，再交由具体执行环境承载。</p><div class="repo-links"><a class="more" href="tachy-infer.html">理解推理契约 →</a><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></div></article>
           <article class="card repo-card"><div class="repo-name"><h3>tachy-console</h3></div><span class="zh">自动化的系统如何保留清晰的人类责任？</span><p>把观察与变更分开，让提议经过身份、版本、策略与审批约束，并留下完整审计轨迹。</p><div class="repo-links"><a class="more" href="tachy-console.html">理解监督模型 →</a><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">GitHub ↗</a></div></article>
         </div>
       </div>
@@ -97,7 +97,7 @@
     <section class="section soft">
       <div class="container"><div class="grid cols-2" style="align-items:start">
         <div><div class="section-head" style="margin-bottom:24px"><span class="kicker">Honest Status</span><h2>设计目标与实现事实分开陈述</h2></div><div class="note"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>四个组件仓当前均为<strong>设计文档基线与单进程确定性参考实现</strong>。分布式共识、真实 GPU 调度、生产沙箱与真实推理框架接入仍在验证路线中；在可复现基线形成之前，本站不展示性能倍数。</div></div></div>
-        <div><div class="section-head" style="margin-bottom:24px"><span class="kicker">Start Reading</span><h2>从系统问题，而非名词开始</h2></div><div class="card"><p>先读<a href="vision.html">设计哲学</a>，理解连续性、权威、契约与证据为何成为四条主线；再进入<a href="ecosystem.html">生态页面</a>查看组件分工；最后按<a href="docs.html">文档中心</a>的路线阅读状态机、调度控制律与威胁模型。如果你先想弄清 Factory、Cell、Warp Runtime 与 OCI 的关系，可以先看<a href="faq.html">常见问题</a>；如果要直接核对数据身份、完成证据与性能边界，可以阅读<a href="data-layer-spec.html">数据层规范</a>。</p><a class="more" href="docs.html">打开阅读路线 →</a><a class="more" href="faq.html">先看术语关系 →</a><a class="more" href="data-layer-spec.html">阅读数据层规范 →</a></div></div>
+        <div><div class="section-head" style="margin-bottom:24px"><span class="kicker">Start Reading</span><h2>从系统问题，而非名词开始</h2></div><div class="card"><p>先读<a href="vision.html">设计哲学</a>，理解连续性、权威、契约与证据为何成为四条主线；再看<a href="ecosystem.html">五张生态动态图</a>，跟踪一次请求及其数据的去向；最后按<a href="docs.html">文档中心</a>的路线阅读状态机、调度控制律与威胁模型。如果你先想弄清 Factory、Cell、Warp Runtime 与 OCI 的关系，可以先看<a href="faq.html">常见问题</a>；如果要直接核对数据身份、完成证据与性能边界，可以阅读<a href="data-layer-spec.html">数据层规范</a>。</p><a class="more" href="docs.html">打开阅读路线 →</a><a class="more" href="faq.html">先看术语关系 →</a><a class="more" href="data-layer-spec.html">阅读数据层规范 →</a></div></div>
       </div></div>
     </section>
   </main>

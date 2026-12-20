@@ -1,26 +1,150 @@
 <!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Ecosystem Components — TachyOS</title>
-  <meta name="description" content="The responsibilities, inputs, mechanisms, and outputs of Loom, Warp, TachyInfer, and Console, connected through versioned contracts.">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Ecosystem Components — TachyOS"><meta property="og:description" content="Orchestration, execution, inference contracts, and supervision with explicit boundaries."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html"><link rel="stylesheet" href="../assets/css/style.css">
+  <meta name="description" content="Explore the architecture and follow a request through a token factory and an agent factory in five animated diagrams.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Ecosystem Components — TachyOS"><meta property="og:description" content="Explore the architecture and follow a request through a token factory and an agent factory in five animated diagrams."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220">
+  <link rel="stylesheet" href="../assets/css/ecosystem.css">
 </head><body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html" aria-current="page">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../ecosystem.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
-  <header class="page-hero"><div class="container"><span class="kicker">Ecosystem</span><h1>Clear responsibilities form one running-fact chain</h1><p class="lede">Each component has explicit inputs, judgments, and outputs: Console creates controlled proposals, Loom makes resource commitments, Warp carries concrete execution, and TachyInfer supplies inference plans and evidence. They collaborate only through versioned contracts.</p><div class="badge-row"><span class="badge">Rust · minimal dependencies</span><span class="badge">Versioned JSON Schema contracts</span><span class="badge">Apache-2.0</span></div></div></header>
+  <header class="page-hero eco-intro"><div class="container">
+    <span class="kicker">Ecosystem</span>
+    <h1>How does TachyOS run a task?</h1>
+    <p class="lede">Follow a token factory as it summarizes a report and an agent factory as it files a ticket from an error log.</p>
+  </div></header>
+
   <main>
-    <section class="section"><div class="container"><div class="section-head"><span class="kicker">Components</span><h2>The orchestration layer, explained component by component</h2><p>Each introduction follows the same structure: problem, inputs, mechanisms, and outputs. These are design responsibilities; each component page states the current implementation scope separately.</p></div><div class="grid cols-2">
+    <section class="eco-gallery" aria-label="Animated ecosystem diagrams"><div class="container">
+      <nav class="eco-nav" aria-label="Choose a diagram">
+        <a href="#architecture"><span aria-hidden="true">01</span>Architecture</a>
+        <a href="#token-flow"><span aria-hidden="true">02</span>Token workflow</a>
+        <a href="#token-data"><span aria-hidden="true">03</span>Token data flow</a>
+        <a href="#agent-flow"><span aria-hidden="true">04</span>Agent workflow</a>
+        <a href="#agent-data"><span aria-hidden="true">05</span>Agent data flow</a>
+      </nav>
+      <figure class="eco-figure" id="architecture" aria-labelledby="architecture-title">
+        <h2 id="architecture-title">Core concepts and architecture</h2>
+        <div class="eco-canvas">
+          <picture>
+            <source media="(max-width: 820px)" srcset="../assets/diagrams/architecture.svg#en-portrait" width="360" height="454">
+            <img src="../assets/diagrams/architecture.svg#en" width="1060" height="380" alt="Loom schedules work under factory policies. TachyInfer supplies the plan, Warp runs it, the data layer delivers state and Console reviews changes.">
+          </picture>
+        </div>
+        <figcaption>
+          <ol class="eco-steps">
+            <li><strong>Place the run</strong><p>A Factory sets tenant policies, quotas and service targets. It can contain several Cells. Each Cell schedules Runs and can manage multiple machines.</p></li>
+            <li><strong>Read the plan</strong><p>TachyInfer prepares an InferPlan describing the computation and its state. Loom considers the plan and its matching BackendVariant when scheduling.</p></li>
+            <li><strong>Grant resources</strong><p>Loom grants a resource lease (Quantum). Warp checks it and starts an Activation. A Provider calls the engine or tool. One Run can span several Activations.</p></li>
+            <li><strong>Load state</strong><p>The execution requests a version and layout. The data layer checks access and delivers the state. The consumer needs complete, visible data and a valid lease.</p></li>
+            <li><strong>Report and review</strong><p>Warp reports the outcome and resource use. Loom updates the Run. Console reads summaries asynchronously, records approvals and submits authorized changes to Loom.</p></li>
+          </ol>
+          <a class="eco-source" href="../assets/diagrams/architecture.svg#en" target="_blank" rel="noopener">Open SVG <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+      <figure class="eco-figure" id="token-flow" aria-labelledby="token-flow-title">
+        <h2 id="token-flow-title">How does a token factory answer a request?</h2>
+        <div class="eco-canvas">
+          <picture>
+            <source media="(max-width: 820px)" srcset="../assets/diagrams/token-flow.svg#en-portrait" width="360" height="454">
+            <img src="../assets/diagrams/token-flow.svg#en" width="1060" height="380" alt="A request to summarize a report goes through admission, prefill and decoding. The engine streams the reply while Console receives usage summaries asynchronously." loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <ol class="eco-steps">
+            <li><strong>Submit</strong><p>A user asks for a summary of a report. The service submits the report and question with the tenant, model version and response time target.</p></li>
+            <li><strong>Choose a node</strong><p>Loom excludes nodes that lack access or cannot run the plan. It compares queue time, data transfer and compute costs, then grants a lease.</p></li>
+            <li><strong>Prefill</strong><p>On the first request, Warp starts the engine. It processes the prompt and stores the attention keys and values in a KV cache for subsequent generation.</p></li>
+            <li><strong>Decode</strong><p>The engine uses the KV cache to generate and stream the reply. Within the lease, decoding stays local. Each token can be generated without a separate scheduling decision.</p></li>
+            <li><strong>Finish</strong><p>The user receives the summary. Warp reports completion and usage to Loom for accounting. Console updates its view asynchronously, outside the response path.</p></li>
+          </ol>
+          <a class="eco-source" href="../assets/diagrams/token-flow.svg#en" target="_blank" rel="noopener">Open SVG <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+      <figure class="eco-figure" id="token-data" aria-labelledby="token-data-title">
+        <h2 id="token-data-title">What can a second question reuse?</h2>
+        <div class="eco-canvas">
+          <picture>
+            <source media="(max-width: 820px)" srcset="../assets/diagrams/token-data.svg#en-portrait" width="360" height="454">
+            <img src="../assets/diagrams/token-data.svg#en" width="1060" height="380" alt="The same report prefix has two alternative paths. Reuse a complete verified KV cache or rebuild it from authorized input. The engine must still process the new question." loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <ol class="eco-steps">
+            <li><strong>Ask again</strong><p>The user asks which region grew fastest. The report has the same token prefix. The engine requests its previously computed attention keys and values (KV) via a DataDemand.</p></li>
+            <li><strong>Check eligibility</strong><p>The data layer checks tenant access, model version, prefix and KV layout, then compares loading with recomputation. A and B are alternatives for the same prefix.</p></li>
+            <li><strong>A · Reuse</strong><p>If the cache is complete and cheaper to load, transfer its blocks. Once integrity, visibility and the lease are verified, the engine can skip prefill for the report.</p></li>
+            <li><strong>B · Recompute</strong><p>Missing blocks cannot count as a full hit. If the original report is still authorized and the plan permits replay, the engine can read it again and rebuild the KV cache.</p></li>
+            <li><strong>Answer</strong><p>Either path prepares the report prefix. The engine still has to process the new question and generate an answer. Data readiness and request completion are separate events.</p></li>
+          </ol>
+          <a class="eco-source" href="../assets/diagrams/token-data.svg#en" target="_blank" rel="noopener">Open SVG <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+      <figure class="eco-figure" id="agent-flow" aria-labelledby="agent-flow-title">
+        <h2 id="agent-flow-title">How does an agent free resources while waiting?</h2>
+        <div class="eco-canvas">
+          <picture>
+            <source media="(max-width: 820px)" srcset="../assets/diagrams/agent-flow.svg#en-portrait" width="360" height="454">
+            <img src="../assets/diagrams/agent-flow.svg#en" width="1060" height="380" alt="AgentRun A-17 analyzes logs and requests a ticket. An authorized ToolRun files it. The agent can yield idle compute, verify the outcome and resume from a saved receipt." loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <ol class="eco-steps">
+            <li><strong>Propose a call</strong><p>A user asks an agent to file a ticket from an error log. AgentRun A-17 analyzes the log and proposes a tool call. No ticket has been filed yet.</p></li>
+            <li><strong>Authorize</strong><p>Record the intent and an idempotency key before creating a ToolRun. It needs permission, any required approval and a tool lease from Loom before submission.</p></li>
+            <li><strong>Wait</strong><p>Warp runs the tool in isolation. A-17 saves its resume point and can release its idle GPU once active computation stops. The tool keeps its own lease.</p></li>
+            <li><strong>Check outcome</strong><p>Save the receipt, notify the parent, then release the tool lease. After a timeout, record the uncertainty and check whether the ticket already exists before retrying.</p></li>
+            <li><strong>Resume</strong><p>With a confirmed receipt, Loom grants A-17 fresh resources. The agent resumes from the saved position, reads ticket #42 and replies without creating another ticket.</p></li>
+          </ol>
+          <a class="eco-source" href="../assets/diagrams/agent-flow.svg#en" target="_blank" rel="noopener">Open SVG <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+      <figure class="eco-figure" id="agent-data" aria-labelledby="agent-data-title">
+        <h2 id="agent-data-title">How does a new activation resume the same task?</h2>
+        <div class="eco-canvas">
+          <picture>
+            <source media="(max-width: 820px)" srcset="../assets/diagrams/agent-data.svg#en-portrait" width="360" height="454">
+            <img src="../assets/diagrams/agent-data.svg#en" width="1060" height="380" alt="Run A-17 uses two activations. The data layer holds a workspace snapshot and a tool artifact. Loom records the resume point and references. B rechecks access before reading." loading="lazy">
+          </picture>
+        </div>
+        <figcaption>
+          <ol class="eco-steps">
+            <li><strong>Save state</strong><p>Run A-17 is waiting for a ticket. Activation A saves a workspace snapshot that includes log v3. Tenant access controls and retention limits still apply.</p></li>
+            <li><strong>Log progress</strong><p>Loom records a Continuation in the Run journal. It captures where the task paused and what comes next. A StateRef identifies the exact snapshot version.</p></li>
+            <li><strong>Keep the receipt</strong><p>The data layer stores the tool output. The receipt references ticket #42. A later activation can check the record and see that the call already completed.</p></li>
+            <li><strong>Reauthorize</strong><p>Activation B belongs to the same Run, A-17. It reads the resume point and references, checks its current execution grant and requests a data lease.</p></li>
+            <li><strong>Verify and resume</strong><p>The data layer verifies the versions, integrity and visibility of both objects. The agent resumes once B can read them. A stale execution cannot overwrite current progress.</p></li>
+          </ol>
+          <a class="eco-source" href="../assets/diagrams/agent-data.svg#en" target="_blank" rel="noopener">Open SVG <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+      <template id="eco-controls">
+        <div class="eco-controls">
+          <button type="button" class="eco-toggle" data-play="Play animation" data-pause="Pause animation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="eco-play" d="M6 4L20 12 6 20Z"/><path class="eco-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <div class="eco-timeline" role="group" aria-label="Select a step and pause"></div>
+          <button type="button" class="eco-expand" aria-expanded="false" data-fewer="Collapse" data-all="All steps"></button>
+        </div>
+      </template>
+      <div class="eco-footer">
+        <ul class="eco-key" aria-label="Legend">
+          <li>Control</li><li>Data</li><li>Reports and references</li><li>Wait or alternative</li>
+        </ul>
+        <a href="#components">Components and implementation status <span aria-hidden="true">↓</span></a>
+      </div>
+    </div></section>
+
+    <section id="components" class="section"><div class="container"><div class="section-head"><span class="kicker">Components</span><h2>What does each component do?</h2><p>The diagrams illustrate the design. Each component page distinguishes implemented features from those still under evaluation.</p></div><div class="grid cols-2">
       <article class="card repo-card"><div class="repo-name"><h3>loom-orchestrator</h3></div><span class="zh">Run orchestration and resource commitments</span><p class="component-question">Where should a long-running logical Run continue, and with what resources?</p><p><strong>Inputs:</strong> Run intent, Provider capabilities, data location, lease state, quality objectives, and historical running facts.</p><ul class="component-list"><li>Separates management and running facts across Factory, Cell, and Run</li><li>Filters infeasible candidates before comparing goodput, cost, and recovery risk</li><li>Constrains transitions and recovery with RunEpoch, ExecutionQuantum, and Continuation</li></ul><p><strong>Outputs:</strong> Replayable scheduling decisions, RuntimeActivation grants, and bounded resource leases.</p><div class="repo-links"><a class="more" href="loom-orchestrator.html">Object model and control law →</a><a href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">GitHub ↗</a></div></article>
       <article class="card repo-card"><div class="repo-name"><h3>warp-runtime</h3></div><span class="zh">Node execution and isolated lifecycles</span><p class="component-question">How does a logical grant become controlled, settleable execution on a real node?</p><p><strong>Inputs:</strong> RuntimeActivation, ExecutionQuantum, execution envelope, state references, and fencing information.</p><ul class="component-list"><li>Validates identity, epoch, attempt, layout, and Provider capabilities</li><li>Organizes artifacts, resources, security, state, and recovery through Warp Bubble</li><li>Manages Activation start, pause, cancellation, completion, failure, and release</li></ul><p><strong>Outputs:</strong> Node execution facts, StateBinding, Completion, and resource settlement records.</p><div class="repo-links"><a class="more" href="warp-runtime.html">Execution envelopes and state machine →</a><a href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-      <article class="card repo-card"><div class="repo-name"><h3>tachy-infer</h3></div><span class="zh">Inference plans, state semantics, and backend evidence</span><p class="component-question">How does a model's forward computation become verifiable, recoverable incremental inference?</p><p><strong>Inputs:</strong> Model graph artifacts, sample inputs, state constraints, backend variants, and numerical tolerances.</p><ul class="component-list"><li>InferPlan describes per-step computation, guards, Provider candidates, and Replay conditions</li><li>StateContract describes producers, update laws, retention, and recovery sets</li><li>ProofStatus distinguishes Proven, Conservative, Generic, and ReplayOnly paths</li></ul><p><strong>Outputs:</strong> Verifiable inference plans, state contracts, backend evidence, and explicit fallback facts.</p><div class="repo-links"><a class="more" href="tachy-infer.html">Contracts and research inspiration →</a><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></div></article>
+      <article class="card repo-card"><div class="repo-name"><h3>tachy-infer</h3></div><span class="zh">Inference plans, state semantics, and backend evidence</span><p class="component-question">How does a model's forward computation become verifiable, recoverable incremental inference?</p><p><strong>Inputs:</strong> Model graph artifacts, sample inputs, state constraints, backend variants, and numerical tolerances.</p><ul class="component-list"><li>InferPlan and BackendVariant describe inference steps and backend requirements</li><li>StateContract describes producers, update laws, retention, and recovery sets</li><li>ProofStatus distinguishes Proven, Conservative, Generic, and ReplayOnly paths</li></ul><p><strong>Outputs:</strong> Verifiable inference plans, state contracts, backend evidence, and explicit fallback facts.</p><div class="repo-links"><a class="more" href="tachy-infer.html">Contracts and research inspiration →</a><a href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">GitHub ↗</a></div></article>
       <article class="card repo-card"><div class="repo-name"><h3>tachy-console</h3></div><span class="zh">Human–model supervision and accountability</span><p class="component-question">Who may observe, propose, approve, and trace mutations in a highly automated system?</p><p><strong>Inputs:</strong> Asynchronous event projections, user or model proposals, identity and permissions, target versions, and policy.</p><ul class="component-list"><li>Query paths read materialized projections and report freshness explicitly</li><li>Command paths enforce idempotency, expiration, versions, risk, and approval</li><li>A model may draft a plan but cannot approve its own proposal</li></ul><p><strong>Outputs:</strong> Controlled commands, approval decisions, deployment plans, and append-only audit events.</p><div class="repo-links"><a class="more" href="tachy-console.html">Supervision state machine and APIs →</a><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">GitHub ↗</a></div></article>
     </div></div></section>
-    <section class="section dark"><div class="container"><div class="section-head"><span class="kicker">Fact Flow</span><h2>Objects move across responsibilities; facts are not fabricated backwards</h2><p>This is a logical relationship, not a strict synchronous call chain. Loom may consume TachyInfer plans for decisions and Warp Providers may execute them. Console reads facts from asynchronous projections.</p></div><div class="flow-line">
-      <article class="flow-step"><small>01 / PROPOSE</small><h3>Intent and proposals</h3><p>People or models submit Run intent, plan drafts, and change requests.</p><span class="flow-code">RUN REQUEST / PLANDRAFT</span></article><article class="flow-step"><small>02 / COMMIT</small><h3>Decisions and grants</h3><p>Loom fixes versions, epochs, and resource boundaries in a verifiable commitment.</p><span class="flow-code">QUANTUM / ACTIVATION</span></article><article class="flow-step"><small>03 / EXECUTE</small><h3>Execution and state</h3><p>Warp and Providers execute inference contracts and bind logical state.</p><span class="flow-code">STATEBINDING / COMPLETION</span></article><article class="flow-step"><small>04 / OBSERVE</small><h3>Supervision and audit</h3><p>Console projects facts, verifies results, and preserves the accountability trail.</p><span class="flow-code">PROJECTION / AUDITEVENT</span></article>
-    </div></div></section>
-    <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">Boundaries</span><h2>Responsibility boundaries and collaboration</h2></div><div class="table-wrap"><table><thead><tr><th>Component</th><th>Authority held</th><th>Capabilities delegated</th></tr></thead><tbody>
+    <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">Boundaries</span><h2>Responsibility boundaries and collaboration</h2></div><div class="table-wrap"><table><thead><tr><th>Component</th><th>Records and decisions</th><th>Responsibilities of other components</th></tr></thead><tbody>
       <tr><td><code>tachy-console</code></td><td>Read models, control proposals, approval decisions, and supervision audit</td><td>Loom and Warp produce running facts; the data layer produces data facts</td></tr><tr><td><code>loom-orchestrator</code></td><td>Admission, scheduling decisions, RunEpoch, resource leases, and fairness</td><td>Warp provides node isolation; the data layer supplies data</td></tr><tr><td><code>warp-runtime</code></td><td>Node activations, execution isolation, state binding, and resource settlement</td><td>Loom supplies global decisions; TachyInfer supplies inference semantics</td></tr><tr><td><code>tachy-infer</code></td><td>Inference plans, state contracts, backend descriptions, and proof status</td><td>Providers and backend runtimes execute on concrete devices</td></tr><tr><td>Tachy data layer</td><td>Data identity, layout, retention, supply, and correctness</td><td>Upper components manage Run orchestration and execution lifecycles</td></tr>
     </tbody></table></div></div></section>
     <section class="section"><div class="container"><div class="section-head"><span class="kicker">Shared Discipline</span><h2>Shared conventions matter more than shared code</h2></div><div class="grid cols-3"><article class="card"><h3>Offline-checkable contracts</h3><p>Cross-repository interactions use versioned JSON Schema with examples and offline field-consistency checks. Sibling repositories need not import each other's implementations.</p></article><article class="card"><h3>Deterministic reference implementations</h3><p>Local implementations use explicit clocks, event journals, and replayable state machines so identical inputs produce identical fact sequences.</p></article><article class="card"><h3>No promotion without evidence</h3><p>Capability claims, design deductions, local tests, and production measurements are labeled separately. One component's completion does not validate another.</p></article></div><div class="note" style="margin-top:24px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>Relationships with existing infrastructure, inference engines, and data planes are centralized in the <a href="docs.html#ecosystem-relationships">documentation center</a>; component pages remain focused on their own objects and mechanisms. For the complete cross-layer treatment of data state, completion evidence, and failure semantics, read the <a href="../papers/tachy-inference-ecosystem.html">Tachy inference ecosystem paper (Chinese)</a>.</div></div></div></section>
   </main>
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">AI-native execution and orchestration<br>for token factories and agent factories.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Data security and performance are joint system constraints.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
+  <script src="../assets/js/ecosystem.js"></script>
 </body></html>

@@ -13,19 +13,20 @@ tachy-web/
 ├── public/
 │   ├── index.html             # 首页：系统拓扑与核心命题
 │   ├── vision.html            # 设计哲学
-│   ├── ecosystem.html         # 组件职责与运行事实链
+│   ├── ecosystem.html         # 组件职责与五张生态动态图
 │   ├── loom-orchestrator.html # 编排与资源承诺
 │   ├── warp-runtime.html      # 节点执行与隔离
-│   ├── tachy-infer.html       # 推理合同与 InferGen 论文引用
+│   ├── tachy-infer.html       # 推理契约与论文引用
 │   ├── tachy-console.html     # 人机协同监督
 │   ├── docs.html              # 阅读路线、生态关系与术语表
 │   ├── roadmap.html           # 验证路线图
 │   ├── community.html         # 社区
 │   ├── brand.html             # 品牌与跃迁号
-│   ├── en/                    # 全部 11 个页面的独立英文版本
+│   ├── en/                    # 各页面的独立英文版本
 │   ├── papers/                # 站内渲染的生态技术论文全文
 │   ├── robots.txt / sitemap.xml
 │   └── assets/                # 设计系统、交互与品牌资源
+├── tools/diagrams/            # 双语 SVG 源文件与生成脚本
 ├── test/site.test.js          # 路由、内容、安全与公共边界测试
 └── deploy/
     ├── README.md              # 完整 HTTPS 部署方案
@@ -59,6 +60,19 @@ npm test
 - 每页包含 `hreflang="zh-CN"`、`hreflang="en"` 与 `x-default` 链接；`sitemap.xml` 同时收录中英文 URL。
 - 修改页面内容时应同步更新对应语言版本，英文资源通过 `../assets/` 复用同一设计系统。
 
+## 维护生态动态图
+
+`public/ecosystem.html` 和 `public/en/ecosystem.html` 各自保留五张图的文字说明。链接可直接定位到 `#architecture`、`#token-flow`、`#token-data`、`#agent-flow` 和 `#agent-data`。每张图有五个步骤，修改时请同步两种语言的说明和 SVG 动画顺序。
+
+`public/assets/diagrams/` 下的 SVG 可以独立播放。默认使用中文横版，在文件名后加 `#en`、`#portrait` 或 `#en-portrait` 可以切换到英文横版、中文竖版或英文竖版。网页播放器直接读取 SVG 时钟，支持暂停、逐步查看和减少动态效果。禁用 JavaScript 时仍可阅读全部步骤。
+
+绘图源文件位于 `tools/diagrams/`。修改后运行以下命令，并将生成的 SVG 和源文件一起提交。部署时直接使用静态资源。
+
+```bash
+node tools/diagrams/render.mjs
+npm test
+```
+
 ## 部署与自动 HTTPS
 
 完整步骤见 [`deploy/README.md`](deploy/README.md)。方案要点：
@@ -72,7 +86,7 @@ npm test
 
 ## 内容与设计约定
 
-- **设计哲学**：连续性、单一写权威、版本化合同、可验证证据。
+- **设计哲学**强调让计算靠近数据，让数据快速到达计算，让计算结果能够被验证，让已有计算尽可能被安全复用。
 - **组件叙述**：说明问题、输入、机制与输出，不通过反复比较其他基础设施定义自身。
 - **生态关系**：Docker / OCI、Kubernetes、推理引擎与数据层的边界集中在 `docs.html#ecosystem-relationships`。
 - **推理生态论文**：《Tachy 生态的推理操作系统》v0.1.2 已在站内完整发布：[https://tachyos.tech/papers/tachy-inference-ecosystem.html](https://tachyos.tech/papers/tachy-inference-ecosystem.html)。文档中心、TachyInfer、生态与路线图页面同步其核心口径。

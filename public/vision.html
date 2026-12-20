@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>设计哲学 — TachyOS</title>
-  <meta name="description" content="TachyOS 的设计哲学：以运行连续性组织时间，以单一写权威界定事实，以版本化合同连接组件，以可验证证据约束优化。">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="设计哲学 — TachyOS"><meta property="og:description" content="连续性、权威、合同与证据，构成 TachyOS 的四条设计主线。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="description" content="已经付出计算、存储、网络、能源和时间成本得到的结果，下一次还有多少可以安全地继续使用？">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="设计哲学 — TachyOS"><meta property="og:description" content="已经付出计算、存储、网络、能源和时间成本得到的结果，下一次还有多少可以安全地继续使用？"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"><link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/vision.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/vision.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/vision.html">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261220">
 </head>
 <body>
   <nav class="site-nav" aria-label="主导航"><div class="container inner">
@@ -16,15 +16,21 @@
     <ul class="nav-links" id="nav-links"><li><a href="index.html">首页</a></li><li><a href="vision.html" aria-current="page">愿景</a></li><li><a href="ecosystem.html">生态</a></li><li><a href="faq.html">常见问题</a></li><li><a href="docs.html">文档</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="community.html">社区</a></li><li><a href="brand.html">品牌</a></li><li><a class="lang-switch" href="en/vision.html" hreflang="en" lang="en">EN</a></li></ul>
   </div></nav>
 
-  <header class="page-hero"><div class="container">
-    <span class="kicker">Design Philosophy</span><h1>把 AI 工厂理解为<br>持续演化的运行系统</h1>
-    <p class="lede">TachyOS 关注的并非如何再封装一次计算任务，而是如何描述计算在时间中的延续：它为何运行、由谁授权、携带什么状态、在何处可以恢复，以及每一次优化由什么证据证明。</p>
-    <div class="badge-row"><span class="badge status">规划中 · 概念合同先行</span><span class="badge">连续性</span><span class="badge">权威边界</span><span class="badge">可验证性</span></div>
+  <header class="page-hero vision-hero"><div class="container">
+    <span class="kicker">Design Philosophy</span>
+    <p class="vision-intro">传统数据基础设施主要解决<wbr>如何更快地存储和传输数据。</p>
+    <p class="vision-intro">TachyOS 还应该解决一个更有价值的问题：</p>
+    <h1>已经付出计算、存储、网络、能源和时间成本得到的结果，<span>下一次还有多少<wbr>可以安全地继续使用？</span></h1>
+    <p class="lede">这涉及 KV、模型、知识、记忆、推理中间状态、Agent 续体以及经过验证的历史结果。谁能够在严格的数据安全、租户隔离和计算正确性约束下，最大程度地减少重复计算、重复搬运和无效等待，谁就更有机会在超大规模 Token 工厂和 Agent 工厂中获得真正的系统级性能优势。</p>
+    <div class="vision-examples">
+      <a href="ecosystem.html#token-data">什么时候可以复用 KV 缓存？<span aria-hidden="true">→</span></a>
+      <a href="ecosystem.html#agent-data">Agent 如何安全地恢复任务？<span aria-hidden="true">→</span></a>
+    </div>
   </div></header>
 
   <main>
     <section class="section"><div class="container">
-      <div class="section-head"><span class="kicker">First Principles</span><h2>四条主线，构成同一个系统观</h2><p>这些原则并非分别属于四个组件，而是共同穿过调度、执行、推理、数据与监督。任何局部优化都不应破坏它们。</p></div>
+      <div class="section-head"><span class="kicker">First Principles</span><h2>安全复用需要满足哪些条件？</h2><p>要判断一项计算能否接着做，系统需要知道任务停在何处、谁有权更新结果、状态是否兼容，以及哪些证据可以证明复用是安全的。</p></div>
       <div class="grid cols-2">
         <article class="card"><span class="card-index">01 / CONTINUITY</span><h3>以运行连续性组织时间</h3><p>进程会退出，设备会释放，节点会故障，但逻辑工作仍然延续。TachyOS 用 Run 表示长期身份，用 RuntimeActivation 表示一次具体执行，用 Continuation 表示可序列化的恢复位置。三者分离，系统才能把等待、暂停、迁移与恢复视为正常运行过程，而非例外。</p><p>由此得到“等待即释放”：资源跟随活跃执行片，而不是被长期身份无限占用。</p></article>
         <article class="card"><span class="card-index">02 / AUTHORITY</span><h3>每项事实只有一个当前写入者</h3><p>在分布式系统中，同一项工作可能因为重试、迁移或故障恢复，在多个节点上先后或同时执行。网络延迟会让不同版本的结果以不同顺序到达。因此，系统不能把最后到达的结果直接当成正确结果，必须先确认它属于哪个运行版本、是否仍被授权，以及它对应的数据版本是否匹配。</p><p>四个组件各自记录不同种类的事实。Loom 记录调度器对一次运行作出的承诺，例如把哪个 Run 分配给哪个 Cell，以及当前使用哪个运行纪元。Warp 记录节点是否按授权启动、暂停、完成或失败了一次 Activation。Tachy 数据层记录数据对象的身份、版本、布局和租约。Console 记录观察、变更提议和审批决定。每个组件只能写入自己负责的记录，不能把未经其他组件确认的结果写成系统事实。</p><p>运行迁移或接管时，Loom 将同一个 Run 的 <code>RunEpoch</code> 加一，并向新执行发放新的 <code>fencing token</code>（栅栏令牌）。执行方在提交结果或更新状态时必须带上这两个值并通过校验。带着旧纪元或旧令牌到达的消息会被识别为旧执行并拒绝，不能作为当前结果使用。它可以留作历史记录，但不能把新纪元已经确认的状态改回去。</p></article>
@@ -38,21 +44,21 @@
       <div class="flow-line">
         <article class="flow-step"><small>LOOM / TIME</small><h3>把运行编织成秩序</h3><p>在阶段边界作出可重放决策，让资源承诺与逻辑运行保持一致。</p><span class="flow-code">RUN → QUANTUM</span></article>
         <article class="flow-step"><small>WARP / SPACE</small><h3>让授权成为执行</h3><p>在节点上验证身份与租约，以隔离边界承载一次具体激活。</p><span class="flow-code">GRANT → ACTIVATION</span></article>
-        <article class="flow-step"><small>INFER / SEMANTICS</small><h3>让模型成为计划</h3><p>把增量计算、状态更新和后端能力写成可检查的合同。</p><span class="flow-code">MODEL → VERIFIED PLAN</span></article>
+        <article class="flow-step"><small>INFER / SEMANTICS</small><h3>让模型成为计划</h3><p>把增量计算、状态更新和后端能力写成可检查的契约。</p><span class="flow-code">MODEL → VERIFIED PLAN</span></article>
         <article class="flow-step"><small>CONSOLE / DUTY</small><h3>让自动化保留责任</h3><p>区分观察、提议、批准与执行，使每次变更都能追溯。</p><span class="flow-code">PROPOSAL → AUDIT</span></article>
       </div>
     </div></section>
 
     <section class="section soft"><div class="container">
-      <div class="section-head"><span class="kicker">System Position</span><h2>数据是共同坐标，执行是可选上层</h2><p>Tachy 生态以数据为中心。开放数据层标准规定数据对象、需求、租约与完成事实；TachyOS 消费这些合同，组织其上的执行与调度，而不另建一套数据权威。</p></div>
+      <div class="section-head"><span class="kicker">System Position</span><h2>数据是共同坐标，执行是可选上层</h2><p>Tachy 生态以数据为中心。开放数据层标准规定数据对象、需求、租约与完成事实；TachyOS 消费这些契约，组织其上的执行与调度，而不另建一套数据权威。</p></div>
       <div class="arch">
-        <div class="arch-layer"><div class="tag"><span class="num">3</span>参考实现与交付</div><div class="desc"><b>面向真实环境的验证</b> · 节点、整机与具体工作负载为合同提供证据，而不是反向定义合同</div></div>
+        <div class="arch-layer"><div class="tag"><span class="num">3</span>参考实现与交付</div><div class="desc"><b>面向真实环境的验证</b> · 节点、整机与具体工作负载为契约提供证据，而不是反向定义契约</div></div>
         <div class="arch-arrow">↓ 采用与验证</div>
         <div class="arch-layer"><div class="tag"><span class="num">2</span>TachyOS 执行与调度</div><div class="desc"><b>可选产品层</b> · Console / Loom / Warp / TachyInfer，维护运行身份、资源承诺、执行事实与监督责任</div></div>
         <div class="arch-arrow">↓ DataObjectRef · DataDemand · DataLease · Completion</div>
         <div class="arch-layer"><div class="tag"><span class="num">1</span>开放数据层标准</div><div class="desc"><b>共享数据语义</b> · 并行文件、KV 缓存、向量与 Agent 记忆、Checkpoint 等能力以统一数据身份衔接</div></div>
       </div>
-      <p class="lead-copy">这种分层允许渐进采用：数据层可以服务既有执行系统，TachyOS 也可以连接符合合同的不同数据与执行后端。与既有基础设施的具体边界，集中在<a href="docs.html#ecosystem-relationships">文档中心的生态关系说明</a>。</p>
+      <p class="lead-copy">这种分层允许渐进采用：数据层可以服务既有执行系统，TachyOS 也可以连接符合契约的不同数据与执行后端。与既有基础设施的具体边界，集中在<a href="docs.html#ecosystem-relationships">文档中心的生态关系说明</a>。</p>
     </div></section>
 
     <section class="section"><div class="container">
@@ -67,13 +73,13 @@
     <section class="section soft"><div class="container">
       <div class="section-head"><span class="kicker">Validation</span><h2>让哲学接受工程验证</h2><p>设计原则只有进入对象模型、状态机与故障语义，才具有工程意义。A0–A4 是可选 TachyOS 产品层的验证路径，不构成时间承诺。</p></div>
       <div class="table-wrap"><table><thead><tr><th>阶段</th><th>需要证明的系统性质</th></tr></thead><tbody>
-        <tr><td><code>A0</code></td><td>核心合同能够无歧义地表达执行封体、调度决策与运行事实</td></tr>
+        <tr><td><code>A0</code></td><td>核心契约能够无歧义地表达执行封体、调度决策与运行事实</td></tr>
         <tr><td><code>A1</code></td><td>推理 Run 的提交、调度、执行与结算形成同一条可追踪事实链</td></tr>
         <tr><td><code>A2</code></td><td>Agent 的工具副作用、背压、等待释放与续体恢复满足安全约束</td></tr>
         <tr><td><code>A3</code></td><td>跨节点迁移与权威接管不会接受旧纪元写入，并维持公平性</td></tr>
         <tr><td><code>A4</code></td><td>多 Cell 的租户、配额、审计与人工监督能够协同运作</td></tr>
       </tbody></table></div>
-      <div class="note" style="margin-top:22px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>当前四个组件仓已完成设计基线与本机参考实现，A0 合同正在通过实际使用迭代。详细出口条件见<a href="roadmap.html">验证路线图</a>。</div></div>
+      <div class="note" style="margin-top:22px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div>当前四个组件仓已完成设计基线与本机参考实现，A0 契约正在通过实际使用迭代。详细出口条件见<a href="roadmap.html">验证路线图</a>。</div></div>
     </div></section>
   </main>
 

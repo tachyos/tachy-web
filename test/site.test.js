@@ -2,6 +2,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { buildServer } = require("../server");
 
 let app;
@@ -85,6 +86,72 @@ test("首页恢复吉祥物并移除组件版本标签", async () => {
   assert.match(response.body, /https:\/\/tachyos\.tech\/en\/index\.html/);
   assert.match(response.body, /href="faq\.html"/);
   assert.match(response.body, /常见问题/);
+});
+
+test("首页突出数据与计算的位置，愿景页将安全复用问题链接到两个场景", async () => {
+  for (const prefix of ["/", "/en/"]) {
+    const home = (await app.inject(prefix)).body;
+    const vision = (await app.inject(prefix + "vision.html")).body;
+    assert.match(home, /<h1 class="hero-thesis">.*class="accent"/);
+    assert.match(home, /class="hero-principles"/);
+    assert.match(home, /class="hero-actions">.*href="ecosystem\.html"/);
+    assert.match(vision, /href="ecosystem\.html#token-data"/);
+    assert.match(vision, /href="ecosystem\.html#agent-data"/);
+    if (prefix === "/") {
+      const hero = home.match(/<header[^>]*>([\s\S]*?)<\/header>/)[1].replace(/<[^>]*>|\s/g, "");
+      assert.ok(hero.includes("让计算靠近数据，让数据快速到达计算，让计算结果能够被验证，让已有计算尽可能被安全复用。"));
+      const question = vision.match(/<h1>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]*>/g, "");
+      assert.equal(question, "已经付出计算、存储、网络、能源和时间成本得到的结果，下一次还有多少可以安全地继续使用？");
+      assert.match(vision, /数据安全、租户隔离和计算正确性/);
+    } else {
+      assert.match(vision, /How much can we safely reuse next time\?/);
+    }
+  }
+});
+
+const diagramNames = ["architecture", "token-flow", "token-data", "agent-flow", "agent-data"];
+
+test("中英文生态页包含相同的五张图、竖版资源和无需脚本的分步解说", async () => {
+  for (const en of [false, true]) {
+    const page = (await app.inject(en ? "/en/ecosystem.html" : "/ecosystem.html")).body;
+    const figures = [...page.matchAll(/<figure class="eco-figure" id="([^"]+)"[^>]*>([\s\S]*?)<\/figure>/g)];
+    assert.deepEqual(figures.map(match => match[1]), diagramNames);
+    for (const [, name, contents] of figures) {
+      const src = `${en ? "../" : ""}assets/diagrams/${name}.svg`;
+      const wide = src + (en ? "#en" : "");
+      assert.ok(page.includes(`href="#${name}"`));
+      assert.ok(contents.includes(`src="${wide}"`));
+      assert.ok(contents.includes(`href="${wide}"`));
+      assert.ok(contents.includes(`srcset="${src}#${en ? "en-" : ""}portrait"`));
+      assert.match(contents, /<img [^>]*alt="[^"]+"/);
+      assert.equal((contents.match(/<li><strong>/g) || []).length, 5, name);
+    }
+    assert.match(page, /assets\/js\/ecosystem\.js/);
+    assert.match(page, /assets\/css\/ecosystem\.css/);
+  }
+});
+
+test("五张 SVG 均可单独播放，支持横竖版与减少动态效果，且与绘图源文件一致", async () => {
+  execFileSync(process.execPath, [require.resolve("../tools/diagrams/render.mjs"), "--check"]);
+  for (const name of diagramNames) {
+    const response = await app.inject(`/assets/diagrams/${name}.svg`);
+    assert.equal(response.statusCode, 200, name);
+    assert.match(response.headers["content-type"], /image\/svg\+xml/);
+    const svg = response.body;
+    assert.match(svg, /<title id="ty-title">.+<\/title>/);
+    assert.match(svg, /<desc id="ty-desc">.+<\/desc>/);
+    assert.match(svg, /<view id="en-portrait"/);
+    assert.match(svg, /prefers-reduced-motion/);
+    assert.doesNotMatch(svg, /<script|<foreignObject|href="(?!#)/i);
+    const layouts = svg.split(/<g class="ty-(?:wide|portrait)">/).slice(1);
+    assert.equal(layouts.length, 2, name);
+    for (const layout of layouts) {
+      assert.match(layout, /<animateMotion /);
+      for (let phase = 1; phase <= 5; phase++) {
+        assert.ok(layout.includes(`data-phase="${phase}"`), `${name}, step ${phase}`);
+      }
+    }
+  }
 });
 
 test("常见问题页解释对象边界并标明当前实现范围", async () => {
