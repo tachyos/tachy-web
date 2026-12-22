@@ -291,7 +291,7 @@ blockquote.principle small { display: block; margin-top: 7px; font-weight: 400; 
 .note { display: flex; gap: 12px; align-items: flex-start; background: #f8f4eb; border: 1px solid #eadfc9; border-radius: var(--radius-sm); padding: 15px 18px; font-size: 13px; color: #765c32; }
 .note svg { width: 18px; height: 18px; flex: none; stroke: #b28645; margin-top: 2px; }
 .note a { color: #836027; }
-.reference-card { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; margin-top: 26px; padding: 22px 24px; border: 1px solid #c9e2df; border-radius: var(--radius); background: linear-gradient(120deg, #eff8f7, #f7fbfb); }
+.reference-card { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; margin-top: 26px; padding: 22px 24px; border: 1px solid #c9e2df; border-radius: var(--radius); background: linear-gradient(120deg, #eff8f7, #f7fbfb); }
 .reference-mark { display: flex; align-items: center; justify-content: center; width: 45px; height: 45px; border-radius: 10px; background: #d8eeeb; color: #147e78; font-family: var(--font-mono); font-size: 12px; }
 .reference-card h3 { font-size: 15px; line-height: 1.55; }
 .reference-card p { margin-top: 5px; font-size: 12px; color: var(--ink-soft); }

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Multi-node inference · An eight-node failure drill — TachyOS</title>
+  <meta name="description" content="Toggle outages on eight servers to count surviving model replicas. Then change the queue time to see when four data shards can reach the engine.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Multi-node inference · An eight-node failure drill — TachyOS"><meta property="og:description" content="Toggle outages on eight servers to count surviving model replicas. Then change the queue time to see when four data shards can reach the engine."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/cell.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/cell.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/cell.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261222a">
+  <link rel="stylesheet" href="../assets/css/cell.css?v=20261222a">
+</head><body>
+  <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../cell.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
+  <header class="page-hero cell-hero">
+    <div class="container lab-split">
+      <div>
+        <span class="kicker">Multi-node inference · Hypothetical example</span>
+        <h1>One server goes offline.<span>Can the model still serve requests?</span></h1>
+        <p class="lede">Eight servers have eight GPUs each. Compare two four-node replicas with a single eight-node replica. A replica needs all its nodes to accept new requests.</p>
+        <p class="lede">Compare losing <b>N1 and N2</b> with losing <b>N1 and N5</b>. Both leave 48 GPUs online. How many replicas survive?</p>
+        <nav class="lab-nav" aria-label="On this page"><a href="#deployment">Counting replicas ↓</a><a href="#handoff">Timing a request ↓</a></nav>
+      </div>
+      <div class="node-board" data-board>
+        <div class="board-head">
+          <h2>Select offline nodes</h2>
+          <button disabled type="button" data-reset>Restore all</button>
+        </div>
+        <div class="node-row">
+          <button disabled type="button" aria-label="Simulate failure of N1" aria-pressed="true"><span>N1</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="Simulate failure of N2" aria-pressed="false"><span>N2</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="Simulate failure of N3" aria-pressed="false"><span>N3</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="Simulate failure of N4" aria-pressed="false"><span>N4</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="Simulate failure of N5" aria-pressed="false"><span>N5</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="Simulate failure of N6" aria-pressed="false"><span>N6</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="Simulate failure of N7" aria-pressed="false"><span>N7</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="Simulate failure of N8" aria-pressed="false"><span>N8</span><i aria-hidden="true"></i></button>
+        </div>
+        <div class="board-summary" role="status" aria-atomic="true">
+          <p>Online GPUs <strong><span data-gpus>56</span> / 64</strong></p>
+          <p>Four nodes per replica <strong>Ready <span data-count>1</span> / 2</strong></p>
+          <div class="replicas">
+            <div data-ready="false">N1–N4 <b>Paused</b></div>
+            <div data-ready="true">N5–N8 <b>Ready</b></div>
+          </div>
+          <p>Eight nodes per replica <strong>Ready <span data-count>0</span> / 1</strong></p>
+          <div class="replicas">
+            <div data-ready="false">N1–N8 <b>Paused</b></div>
+          </div>
+        </div>
+        <p class="board-note">Each layout starts with verified replicas and spare capacity. Groups stay fixed and have no shared failures. Restoring a node assumes it has passed validation again.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="cell-guide">
+    <section class="section" id="deployment">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">01 / Deployment</span>
+          <h2>Plan capacity in replicas, allocate resources by stage</h2>
+          <p>With four nodes per replica, losing N1 and N2 leaves the second replica intact. Losing N1 and N5 breaks both. Six nodes may be enough to rebuild, but capacity only returns after loading the weights and checking communication and output.</p>
+        </div>
+        <div class="concepts">
+          <article>
+            <h3>Who can assign the devices?</h3>
+            <p><a href="loom-orchestrator.html#multi-node">Loom</a> manages admission, budgets and recovery within a CapacityCell. One Cell can host several replicas. The initial design puts all members of each replica under one authority. Independent quotas cannot jointly authorize a replica.</p>
+            <p>A storage domain manages directories and data shards. Several Cells may have permission to read from it and may share the same uplink.</p>
+          </article>
+          <article>
+            <h3>Which members must be ready?</h3>
+            <p><a href="tachy-infer.html#multi-node">TachyInfer</a> identifies feasible parallel layouts. Check peak usage on each GPU when weights, KV cache, workspace and communication buffers coexist. Spare memory elsewhere may not help an overloaded GPU.</p>
+            <p>Loom records the group decision. <a href="warp-runtime.html#multi-node">Warp</a> activates the deployment on each node. All required members and their interconnects must pass verification before admission opens.</p>
+          </article>
+          <article>
+            <h3>What does one request need?</h3>
+            <p>Many requests can share one resident replica. Each stage asks for the additional slots, cache, bandwidth and time it needs. The engine schedules batches within the group.</p>
+            <p><a href="faq.html#faq-routing">TachyAware</a> selects an authorized endpoint. Two addresses for one group share its capacity. Each tenant still needs permission for every read.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section soft" id="handoff">
+      <div class="container lab-split">
+        <div class="section-head">
+          <span class="kicker">02 / Data readiness</span>
+          <h2>If data moves while a request queues, how much waiting remains?</h2>
+          <p>Consider one healthy four-node replica shared by tenants A and B. When A enters the queue, the data layer starts preparing an authorized prefix. Four required shards become visible to their target devices at 30, 40, 60 and 100 ms.</p>
+          <p>When a slot opens at 80 ms, the first three shards are ready. The fourth takes another 20 ms. Move the slot past 100 ms to see whether eliminating that extra wait helps the request start sooner.</p>
+          <p>Only known dependencies are prefetched here. If speculative copies interfere with active decoding or recovery, stop those copies first.</p>
+        </div>
+        <figure class="timing" data-timing>
+          <div class="slot"><label for="slot">Slot opens at</label><output for="slot">80 ms</output></div>
+          <input disabled type="range" min="0" max="120" step="5" value="80" id="slot">
+          <div class="lanes">
+            <div class="lane"><span>Shard 1</span><div><i style="width:25.0000%"></i></div><b data-ms="30">30 ms</b></div>
+            <div class="lane"><span>Shard 2</span><div><i style="width:33.3333%"></i></div><b data-ms="40">40 ms</b></div>
+            <div class="lane"><span>Shard 3</span><div><i style="width:50.0000%"></i></div><b data-ms="60">60 ms</b></div>
+            <div class="lane"><span>Shard 4</span><div><i style="width:83.3333%"></i></div><b data-ms="100">100 ms</b></div>
+            <div class="lane queue"><span>Queue</span><div><i style="width:66.6667%"></i></div><b>80 ms</b></div>
+          </div>
+          <p role="status">Earliest start at 100 ms. Extra wait for data is 20 ms.</p>
+          <figcaption>Hypothetical example. Time starts at enqueue. Take the later of slot availability and the last required shard becoming visible. All other prerequisites hold and fixed overheads are omitted.</figcaption>
+        </figure>
+      </div>
+      <div class="container">
+        <div class="exceptions">
+          <h3>Why might a receipt at 100 ms still leave the request blocked?</h3>
+          <dl>
+            <dt>Missing member</dt>
+            <dd>Member three reports readiness twice and member four never confirms activation. The entire replica must pause admission.</dd>
+            <dt>Stale buffer</dt>
+            <dd>The final receipt names a previous buffer registration. The replica can still serve B. A needs <a href="data-layer-spec.html#shard-handoff">completion and visibility evidence</a> for the current target.</dd>
+            <dt>A cancels at 90 ms</dt>
+            <dd>At the default queue time, the late shard cannot trigger execution or output. Reclaim A’s buffer only after outstanding accesses end. B keeps its permissions and allocations.</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="outcomes">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">03 / Operations</span>
+          <h2>How should two attempts count?</h2>
+          <p>Suppose a node drops out. Once the first attempt loses permission to publish, another complete replica takes over with fresh authorization. <a href="tachy-console.html#multi-node">Tachy Console</a> is designed to trace a paused replica to affected tasks, individual attempts and final deliveries.</p>
+        </div>
+        <div class="concepts totals">
+          <article><h3>2.40 s</h3><p>Elapsed time from submission to reconciliation. Queueing, execution and cleanup overlap, so use the start and end times.</p></article>
+          <article><h3>0.44 + 1.04 = 1.48</h3><p>Device-seconds across both attempts. Keep unknown usage against the original allocation until receipts arrive.</p></article>
+          <article><h3>96 tokens</h3><p>Qualified tokens delivered by the second attempt. Count the complete result once. For an agent, check whether external tools have already acted before retrying.</p></article>
+        </div>
+        <p class="closing">These design exercises use hypothetical values. Failover, device isolation and sustained performance still require hardware tests.</p>
+        <div class="argument-links"><a href="vision.html#capacity">Estimate prefill and decode capacity →</a><a href="roadmap.html#inference-validation">See planned validation →</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js?v=20261222a"></script>
+  <script src="../assets/js/cell.js?v=20261222a"></script>
+</body></html>

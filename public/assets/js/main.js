@@ -5,6 +5,18 @@
   var toggle = document.querySelector(".nav-toggle");
   var links = document.querySelector(".nav-links");
 
+  // The long Chinese specification also has numbered sections with no English equivalent.
+  var language = document.querySelector(".lang-switch, .spec-nav a[hreflang]");
+  function syncLanguageLink() {
+    var id = location.hash.slice(1);
+    language.hash = id !== "nav-links" && !/^spec-\d+$/.test(id) && document.getElementById(id)
+      ? location.hash : "";
+  }
+  if (language) {
+    syncLanguageLink();
+    window.addEventListener("hashchange", syncLanguageLink);
+  }
+
   function setMenu(open) {
     if (!toggle || !links) return;
     var english = document.documentElement.lang.toLowerCase().indexOf("en") === 0;

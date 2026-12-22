@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TachyOS — Bring compute closer to data</title>
-  <meta name="description" content="TachyOS coordinates AI workloads across a cluster. It weighs the work left to do, where the data lives and how long each node will take. The goal is to finish more tasks on time with the same hardware.">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="TachyOS — Bring compute closer to data"><meta property="og:description" content="TachyOS coordinates AI workloads across a cluster. It weighs the work left to do, where the data lives and how long each node will take. The goal is to finish more tasks on time with the same hardware."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="description" content="Explore how TachyOS plans multi-node inference, prepares data during queueing and accounts for completed work. Try an eight-node failure drill and compare three ways to resume a request.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="TachyOS — Bring compute closer to data"><meta property="og:description" content="Explore how TachyOS plans multi-node inference, prepares data during queueing and accounts for completed work. Try an eight-node failure drill and compare three ways to resume a request."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/index.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/index.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/">
   <link rel="stylesheet" href="../assets/css/style.css?v=20261221a">
@@ -21,8 +21,8 @@
       <span class="hero-eyebrow"><span class="dot"></span>TachyOS · Open software for AI clusters</span>
       <h1 class="hero-thesis"><span>Bring compute closer to data.</span><span class="accent">Get data to compute quickly.</span></h1>
       <p class="hero-principles">Make results verifiable. Reuse prior work whenever it is safe to do so.</p>
-      <p class="lede">TachyOS is designed for large AI clusters. Starting with <a href="vision.html#native-stack">bare metal and a dedicated Linux system</a>, the design weighs remaining work, data location and queue time to <b>finish more tasks on time with the same hardware</b>.</p>
-      <div class="hero-actions"><a class="btn btn-primary" href="#compare">Compare three paths <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="ecosystem.html">Explore the ecosystem</a></div>
+      <p class="lede">TachyOS is designed for large AI clusters. Starting with <a href="vision.html#native-stack">bare metal and a dedicated Linux system</a>, we group servers into model replicas, allocate compute by stage and prepare data while requests queue. The goal is to <b>finish more tasks on time with the same hardware</b>.</p>
+      <div class="hero-actions"><a class="btn btn-primary" href="cell.html">Try the eight-node drill <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="ecosystem.html">Explore the ecosystem</a></div>
       <div class="hero-facts"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Data safety and correctness</span><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg>Open data interfaces</span><span><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Performance by useful work</span></div>
     </div>
     <figure class="hero-mascot"><img src="../assets/img/hero-mascot.webp?v=20261219" srcset="../assets/img/hero-mascot-800.webp 800w, ../assets/img/hero-mascot.webp?v=20261219 1600w" sizes="(max-width: 860px) calc(100vw - 40px), 45vw" alt="Tachy Ship, the teal TachyOS mascot" width="1600" height="1200"></figure>
@@ -33,7 +33,7 @@
   <main>
     <section class="section" id="compare">
       <div class="container">
-        <div class="section-head"><span class="kicker">Scheduling example</span><h2>Can a cache hit slow you down?</h2><p>A reader asks a follow-up question about a report. Node A has the context but a queue. Idle node B can fetch verified state or recompute the context. Which path is ready first?</p></div>
+        <div class="section-head"><span class="kicker">Scheduling example</span><h2>Can a cache hit slow you down?</h2><p>Suppose each node can run the model independently. A reader asks a follow-up question. Node A has the report in context but a queue. Idle node B can fetch verified state or recompute it. Which path is ready first?</p></div>
         <div class="choice" data-comparison>
           <div class="choice-controls">
             <p>Compare the three paths to see when recomputing pays off.</p>
@@ -49,10 +49,10 @@
 
     <section class="section dark">
       <div class="container">
-        <div class="section-head"><span class="kicker">How it fits together</span><h2>One decision draws on more than the queue</h2><p>To make this choice in a cluster, the scheduler needs to know how much work the model can skip. The engine needs to know when state can arrive. TachyOS connects them through reusable plans and completion records. Scheduling at stage boundaries keeps these decisions out of the token loop.</p></div><div class="arch" data-theme="dark">
+        <div class="section-head"><span class="kicker">How it fits together</span><h2>How does a multi-node replica take the next request?</h2><p>If one replica needs four servers, the scheduler must check that all four are ready. Requests share resident weights and receive time and memory for each stage. The engine handles batching and token generation within the group.</p></div><div class="arch" data-theme="dark">
           <div class="arch-layer"><div class="tag"><span class="num">I</span>TachyInfer</div><div class="desc"><b>What work remains?</b> Distinguish the reusable part of the report from the new question.</div></div>
-          <div class="arch-layer"><div class="tag"><span class="num">D</span>Tachy Data Layer</div><div class="desc"><b>When is state ready?</b> Describe available objects, retrieval conditions and completions so the scheduler can weigh transfer against recomputation.</div></div>
-          <div class="arch-layer"><div class="tag"><span class="num">L</span>Loom + TachyAware</div><div class="desc"><b>Where should work run?</b> Loom sets the stage and resource limits. TachyAware compares queueing, retrieval and remaining work on eligible nodes.</div></div>
+          <div class="arch-layer"><div class="tag"><span class="num">D</span>Tachy Data Layer</div><div class="desc"><b>When is state ready?</b> Prepare authorized data during queueing. Check that every required shard is visible to the target device.</div></div>
+          <div class="arch-layer"><div class="tag"><span class="num">L</span>Loom + TachyAware</div><div class="desc"><b>Where should work run?</b> Loom sets the stage, budget and eligible services. TachyAware selects an endpoint, counting capacity only once per replica.</div></div>
           <div class="arch-layer"><div class="tag"><span class="num">W</span>Warp Runtime</div><div class="desc"><b>When can it start?</b> Bind ready state to the engine on the node and confirm when resources are available again.</div></div>
           <div class="arch-layer"><div class="tag"><span class="num">C</span>Tachy Console</div><div class="desc"><b>Did the choice help?</b> Connect waiting time to work completed and check latency and resource use by tenant.</div></div>
         </div>
@@ -92,7 +92,7 @@
     <section class="section soft">
       <div class="container">
         <div class="section-head"><span class="kicker">Get started</span><h2>Start with your current cluster</h2><p>Data safety and correctness are prerequisites. Compare the same model, hardware and traffic. Check how long users wait and how many jobs finish on time per hour.</p></div><div class="grid cols-3">
-          <article class="card"><span class="card-index">01 / READ</span><h3>Follow two workloads</h3><p>Trace a <a href="ecosystem.html#token-data">report query</a> or <a href="ecosystem.html#agent-flow">support ticket</a>. The <a href="vision.html">design</a> and <a href="faq.html">FAQ</a> explain when the current path may be faster.</p></article>
+          <article class="card"><span class="card-index">01 / READ</span><h3>Choose a workload</h3><p>Trace prefix reuse in a <a href="ecosystem.html#token-data">report query</a>, recovery in a <a href="ecosystem.html#agent-flow">support ticket</a> or checkpoint recovery in <a href="ecosystem.html#embodied-training">robot training</a>.</p></article>
           <article class="card"><span class="card-index">02 / CONNECT</span><h3>Choose your integration</h3><p>Use the <a href="data-layer-spec.html">open specification</a> with your own stack or explore <a href="ecosystem.html#standard-systems">integrated hardware and software systems</a>.</p></article>
           <article class="card"><span class="card-index">03 / VERIFY</span><h3>Measure the outcome</h3><p>Read the <a href="community.html">public code</a> and <a href="docs.html">documentation</a>. Reference implementations cover selected behaviors. See the <a href="roadmap.html">roadmap</a> for production and cluster validation.</p></article>
         </div>
@@ -101,6 +101,6 @@
   </main>
 
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
-  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/main.js?v=20261222a"></script>
   <script src="../assets/js/choice.js"></script>
 </body></html>

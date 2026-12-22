@@ -78,8 +78,9 @@
               <article class="faq-item" id="faq-cell">
                 <h4>How large is a Cell? Can its tasks read each other’s data?</h4>
                 <div class="faq-answer">
-                  <p>A Cell is a local scheduling unit in Loom, the orchestrator. Each Cell schedules its tasks, accounts for resource use, and handles failures. A Cell can span several machines, and one factory can use capacity from several Cells.</p>
-                  <p>Sharing a Cell grants no access to another task’s data. Two projects can use the same machine, for example. Each read of the report still requires a check of the tenant, project, sharing policy, and current grant.</p>
+                  <p>A <code>CapacityCell</code> has no fixed node count. Loom manages admission, budgets and recovery within each Cell. One Cell can host multiple replicas. The initial design requires a single Cell to authorize every member of a replica.</p>
+                  <p>Suppose eight nodes serve two replicas of four nodes each. Losing two nodes in one group leaves a complete replica. Losing one in each pauses both. <a href="cell.html">Change which nodes go offline →</a></p>
+                  <p>A storage domain manages directories and data shards separately. Sharing a Cell grants no access to another task’s data. Two projects can use the same machine, for example. Each read of the report still requires a check of the tenant, project, sharing policy, and current grant.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-waiting">
@@ -218,6 +219,7 @@
                 <div class="faq-answer">
                   <p>Loom sets the <strong>allowed set of endpoints</strong> in a <code>RouteScope</code>, along with the tenant, budget, and expiry. TachyAware checks authorization and data readiness, then compares queueing, transfer, and startup costs. The resulting <code>RouteDecision</code> records <strong>where this request should go</strong>.</p>
                   <p>If the scope lists A and B, an idle C is ineligible. Even if B is predicted to be fastest, the current reference implementation excludes it until the required data is ready. If B later qualifies and is selected, Warp must still recheck authorization before starting work.</p>
+                  <p>In the multi-node design, two addresses for the <a href="cell.html#deployment">same deployment</a> share its remaining capacity. If they disagree about the current membership, exclude the group until the conflict is resolved.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-data-ready">
@@ -227,6 +229,7 @@
                   <p>Under the <a href="data-layer-spec.html">Tachy Data Layer specification</a>, the engine uses a <code>DataDemand</code> to specify the object version, requested range, and layout. A <code>DataLease</code> limits access in scope and time.</p>
                   <p>To establish readiness, check the <code>Completion</code> record against the request. The range must be complete, the layout must match, integrity checks must have passed, the consumer must be able to see the data, and the lease must still be valid.</p>
                   <p>Computation may only just be starting when the data becomes ready. Reclaiming the memory also requires evidence that all operations using it have finished.</p>
+                  <p>If a prefix spans devices, a <a href="data-layer-spec.html#shard-handoff">missing block</a> limits usable coverage. When fetching overlaps queueing, the <a href="cell.html#handoff">last required shard</a> determines how much extra time the request waits for data.</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-sharing">
@@ -273,7 +276,7 @@
           </div>
           <div>
             <dt><a href="#faq-cell">Cell</a></dt>
-            <dd>A local scheduling unit (CapacityCell). It allocates resources, accounts for usage, and determines where to resume after an interruption.</dd>
+            <dd>A local admission domain (CapacityCell). It allocates resources, accounts for usage, and determines where to resume after an interruption.</dd>
           </div>
           <div>
             <dt><a href="#faq-waiting">Run</a></dt>
@@ -312,7 +315,7 @@
         <div class="section-head">
           <span class="kicker">Implementation status</span>
           <h2 id="implementation-title">What have local tests verified?</h2>
-          <p>These examples distinguish the checks exercised in the current reference implementations from questions that require real devices and clusters.</p>
+          <p>These tests cover local reference implementations. The <a href="cell.html">multi-node drill</a> and <a href="ecosystem.html#embodied-training">training recovery example</a> illustrate intended behavior. Hardware synchronization, failover and cluster performance still need separate validation.</p>
         </div>
         <dl class="faq-evidence">
           <div>
@@ -378,6 +381,6 @@
   </main>
 
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="faq.html">FAQ</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
-  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/main.js?v=20261222a"></script>
 </body>
 </html>

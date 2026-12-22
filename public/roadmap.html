@@ -58,12 +58,15 @@
             <thead><tr><th scope="col">场景</th><th scope="col">怎样测试</th><th scope="col">要核对什么</th></tr></thead>
             <tbody>
               <tr><td><a href="vision.html#native-stack">原生节点系统</a></td><td>在同一台机器上对照常驻原生进程与容器，再改变设备映射、驱动版本和外部配额。</td><td>验证旧计划失效、隔离、停止准入和安全排空。冷启动与稳态分别计时，记录恢复到原有服务水平所需时间。</td></tr>
+              <tr><td><a href="cell.html">多机模型副本</a></td><td>八个逻辑节点运行 100 个合成请求。分别部署两份四机副本和一份八机副本。在首次派发前或输出过程中断开节点。</td><td>按原分组核对可接单副本。区分已停止发布、仍在占用和已完成清理。重启后查回原部署决定，按任务核对每次尝试的消耗。</td></tr>
+              <tr><td><a href="cell.html#handoff">排队时提前取数</a></td><td>让两个租户共用一份副本。与按需读取对照，依次改变必需分片到达顺序、共享带宽和取消时刻。</td><td>逐请求核对实际开工和额外等待，单列废弃传输、前台排队和重试。按物理路径汇总流量，避免把同一出口重复计入供给。</td></tr>
               <tr><td><a href="vision.html#capacity">预填充与解码</a></td><td>固定整池资源，改变输入长度、阶段分组和共享链路的负载。保留同机部署和现有动态扩缩容作对照。</td><td>核对权重装载、状态传输与排队成本。用全池获配卡时计算按时完成的请求数。</td></tr>
               <tr><td>状态复用</td><td>对同一份报告连续提问，再更新报告或变更访问权限。</td><td>只沿用版本、权限和计算条件都匹配的部分。状态缺失时，只有仍有权使用输入才能重算。</td></tr>
               <tr><td>推理服务</td><td>交替重放短请求、长前缀、部分命中和繁忙节点上的完整命中。</td><td>比较原地等待、远程取回与重算的完成时间。首个 Token 更早到达时，后续生成速度与输出质量也要达标。</td></tr>
               <tr><td>智能体等待</td><td>让智能体等待编译，改变等待时长和竞争任务数量。</td><td>记录实际可用的显存和执行槽、其他任务的进展、恢复时间及重算量。工具结果不确定时不得重复提交外部操作。</td></tr>
               <tr><td>故障恢复</td><td>在状态传输、生成或工具调用时中断节点，再让旧执行返回结果。</td><td>拒绝过期结果，核对取消后的资源回收，统计恢复期间损失的产出。</td></tr>
               <tr><td>多租户混跑</td><td>在相同设备总量下改变请求的到达节奏和租户组合。</td><td>逐租户核对有效产出、等待和尾时延。整体吞吐提高时，仍须确认每个受保护租户满足原有服务目标。</td></tr>
+              <tr><td><a href="ecosystem.html#embodied-training">具身智能训练</a></td><td>固定样本版本与顺序，混合多路传感器读取和检查点写入。在分片未齐和整份发布后分别中断。</td><td>从最后一份已发布且可恢复的检查点继续。与未中断训练核对样本和模型更新，记录保存停顿、重跑量及恢复到首个有效训练步的时间。</td></tr>
             </tbody>
           </table>
         </div>
@@ -87,6 +90,7 @@
           <article class="card"><h3><a href="tachy-infer.html#evaluation">TachyInfer · 哪一步可以继续？</a></h3><p>保留引擎原生的混合缓存和检查点能力。让候选具有相同的 KV 命中长度、不同的共同恢复点，核对输出和状态后再比较补算量和整体代价。</p></article>
           <article class="card"><h3><a href="tachy-console.html#evaluation">Console · 发布造成多少任务损失？</a></h3><p>让既有发布系统使用相同的去重和交付指标，重放同一故障。比较按时交付的任务数、恢复时间、误回滚和观测开销。</p></article>
         </div>
+        <p class="lead-copy">要判断提前取数值不值得，先保持按需读取，只改变是否按数据位置选路。再保持选路规则，依次加入排队预取和后台复制。若链路拥塞或干扰前台，逐项关闭，观察每个租户的尾时延和合格产出能否恢复。</p>
       </div>
     </section>
 
@@ -99,6 +103,7 @@
         </div>
         <div class="timeline">
           <div class="tl-item"><span class="tl-date">公开规范</span><h4>让独立实现读懂同一份输入</h4><p>依据<a href="data-layer-spec.html">Tachy Data Layer 公开规范 v0.8</a>，用相同样例核对数据身份、版本、隔离范围和完成通知。过期、部分完成和重复通知都要覆盖。</p></div>
+          <div class="tl-item"><span class="tl-date">联合演练</span><h4>让任务与工厂视图对得上</h4><p>从<a href="data-layer-spec.html#shard-handoff">缺片与旧回执</a>开始，重放成员退出、重复通知和重启。用同一时段与权限范围核对<a href="tachy-console.html#multi-node">两种视图</a>。分别标注本机模拟、跨进程和实机结果。跨机时钟无法对齐时，相关时长标为未知。</p></div>
           <div class="tl-item"><span class="tl-date">设备与框架</span><h4>在真实设备上核对执行结果</h4><p>逐项记录框架、设备、驱动和数据服务的组合。比较可用的传输方式，在中断时验证取消、回退与恢复。参见<a href="ecosystem.html#standard-systems">标准系统实现与公开接口</a>。</p></div>
           <div class="tl-item"><span class="tl-date">端到端对照</span><h4>检验最终交付的工作</h4><p>固定模型、精度、输入轨迹和服务目标，保留基线已有优化。在相同资源下比较合格 Token 或成功任务的产出速率，同时记录尾时延。再固定产出，比较设备时间、能耗和传输量。</p></div>
           <div class="tl-item"><span class="tl-date">结果复核</span><h4>说明何时应沿用原方案</h4><p>用完整观察窗口统计成功、拒绝、超时、取消与回退。列出获益、持平与退化的条件，保留无净收益时可以返回的已验证路径。</p></div>
@@ -156,6 +161,6 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
 </body>
 </html>

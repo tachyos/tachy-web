@@ -286,6 +286,9 @@ hr {
 .content pre code { overflow-wrap: normal; }
 .spec-nav { text-indent: 0; }
 .spec-banner nav { display: flex; gap: 6px 18px; flex-wrap: wrap; margin-top: 9px; }
+.prefix-table table { min-width: 0; }
+.prefix-table th, .prefix-table td { padding: 9px 6px; text-align: center; white-space: normal; }
+.prefix-table .gap { background: #fbf1dd; color: #80551a; font-weight: 600; }
 .spec-figure a { display: block; border: none; }
 .spec-figure img { display: block; }
 .math-block { font-family: var(--serif); color: var(--brand-deep); line-height: 1.7; }
@@ -308,7 +311,7 @@ hr {
 <p class="doc-byline">推理框架、Agent 平台和训练系统可以独立采用这套接口。它规定怎样请求数据、何时可以开始计算，以及发生缺失、取消或故障时调用方能依赖哪些结果。</p>
 </header>
 <div class="spec-banner">v0.8 澄清缓存身份、隔离域、可选提示、前缀计量与完成记录的幂等要求，沿用现有传输格式。具体功能以各产品版本声明的支持范围为准。
-<nav aria-label="规范速查"><a href="#spec-13">对象字段</a><a href="#spec-49">加载流程</a><a href="#spec-65">标准操作</a><a href="#spec-82">故障处理</a><a href="#spec-91">一致性测试</a><a href="#spec-99">标准系统实现</a></nav></div>
+<nav aria-label="规范速查"><a href="#spec-13">对象字段</a><a href="#spec-49">加载流程</a><a href="#shard-handoff">多分片交付示例</a><a href="#spec-65">标准操作</a><a href="#spec-82">故障处理</a><a href="#spec-91">一致性测试</a><a href="#spec-99">标准系统实现</a></nav></div>
 <h2 id="spec-1">阅读术语</h2>
 <div class="table-wrap"><table><thead><tr><th>术语（英文对应词或全称）</th><th>本文含义</th></tr></thead><tbody><tr><td>系统级存算协同（System-Level Data–Compute Coordination）</td><td>在通用与异构硬件上协调数据的位置、传输时间和计算所需的状态，减少重复搬运与设备等待</td></tr><tr><td>数据层（Data Layer）</td><td>表达数据需求、位置、布局、传输、完成、持久性与观测的独立系统层</td></tr><tr><td>数据面（Data Plane）</td><td>实际执行数据查找、读取、写入、传输与完成处理的路径</td></tr><tr><td>控制面（Control Plane）</td><td>提供能力、拓扑、计划与治理事实，不直接承载载荷转发的系统面</td></tr><tr><td>数据对象引用（Data Object Reference，DataObjectRef）</td><td>指向版本化数据对象的可移植描述，不包含数据本体</td></tr><tr><td>数据需求（Data Demand）</td><td>消费者对数据对象、目标缓冲、时延、持久性和回退条件的声明</td></tr><tr><td>数据预算（Data Budget）</td><td>一次或一组数据操作可消耗的带宽、字节数、并发、写入量与时延上限</td></tr><tr><td>数据租约（Data Lease）</td><td>对缓冲、状态位置或在飞操作的有界使用许可</td></tr><tr><td>数据就绪时延（Data-Ready Latency）</td><td>从数据需求提交到指定数据可供消费者安全使用的时延</td></tr><tr><td>数据就绪证据（Data-Ready Evidence）</td><td>证明完成语义、布局、完整性、消费者可见性与租约权威均满足发布要求的既有执行事实</td></tr><tr><td>数据性能承诺（Data Performance Commitment）</td><td>数据层针对特定 DataDemand 在限定前置条件、环境纪元、布局和有效期内提供的可验证性能声明；不改变数据正确性语义</td></tr><tr><td>键值缓存（Key-Value Cache，KV Cache）</td><td>大模型注意力计算产生的可复用中间状态</td></tr><tr><td>缓冲描述（Buffer Descriptor，BufferDesc）</td><td>数据缓冲的内存域、区间、所有者、同步与释放规则</td></tr><tr><td>布局指纹（Layout Fingerprint）</td><td>判断数据块页几何、数据类型、排列和并行分片是否兼容的指纹</td></tr><tr><td>逻辑计划（Logical Plan）</td><td>对所需数据操作及其约束的中立表达</td></tr><tr><td>计划包（Plan Bundle）</td><td>主计划、回退计划、有效性与观测点组成的可执行计划集合</td></tr><tr><td>环境纪元（Environment Epoch）</td><td>拓扑、能力、位置与健康事实的版本</td></tr><tr><td>写入围栏（Fencing）</td><td>通过租约、纪元和令牌拒绝旧操作继续写入或释放资源的机制</td></tr><tr><td>背压（Backpressure）</td><td>资源或队列达到上限时向上游施加的有界等待、拒绝或降级信号</td></tr><tr><td>有效产出（Goodput）</td><td>满足质量与服务等级目标的有效工作量；在本规范中用于端到端外部验证</td></tr><tr><td>服务等级目标（Service Level Objective，SLO）</td><td>对时延、成功率与完整性等服务等级的明确目标</td></tr><tr><td>应用程序二进制接口（Application Binary Interface，ABI）</td><td>跨模块或语言边界的二进制调用与数据布局契约</td></tr><tr><td>应用程序编程接口（Application Programming Interface，API）</td><td>面向调用方的操作与数据接口</td></tr><tr><td>有向无环图（Directed Acyclic Graph，DAG）</td><td>由有向依赖边组成且不存在环的数据执行图</td></tr><tr><td>图形处理器（Graphics Processing Unit，GPU）</td><td>模型计算等并行负载的加速设备</td></tr><tr><td>高带宽内存（High Bandwidth Memory，HBM）</td><td>加速器本地高带宽存储资源</td></tr><tr><td>动态随机存取存储器（Dynamic Random-Access Memory，DRAM）</td><td>主机或设备侧易失性内存资源</td></tr><tr><td>网络接口卡（Network Interface Card，NIC）</td><td>网络传输与可选直接内存访问能力的硬件接口</td></tr><tr><td>非易失性存储器高速接口（Non-Volatile Memory Express，NVMe）</td><td>高性能固态存储设备接口标准</td></tr><tr><td>远程直接内存访问（Remote Direct Memory Access，RDMA）</td><td>在支持条件下直接访问远端内存的网络机制</td></tr><tr><td>GPUDirect 远程直接内存访问（GPUDirect RDMA，GDR）</td><td>网卡与兼容 GPU 显存之间的直接数据路径机制</td></tr><tr><td>固态硬盘（Solid-State Drive，SSD）</td><td>基于非易失性存储介质的块设备</td></tr><tr><td>输入输出（Input/Output，I/O）</td><td>计算系统与存储、网络或其他外部设备之间的数据操作</td></tr><tr><td>软件开发工具包（Software Development Kit，SDK）</td><td>面向采用者的库、头文件、工具与接口集合</td></tr><tr><td>内存区域（Memory Region，MR）</td><td>注册给 RDMA 等机制使用的内存区域</td></tr><tr><td>队列对（Queue Pair，QP）</td><td>RDMA 发送与接收队列组成的通信端点</td></tr><tr><td>统一计算设备架构（Compute Unified Device Architecture，CUDA）</td><td>NVIDIA GPU 的并行计算平台与编程模型</td></tr><tr><td>预填充（Prefill）</td><td>对输入前缀执行模型计算并产生 KV 的阶段，由外部引擎执行</td></tr><tr><td>解码（Decode）</td><td>基于已有上下文逐步生成 Token 的阶段，由外部引擎执行</td></tr><tr><td>注意力（Attention）</td><td>模型计算机制，不属于数据层算子实现范围</td></tr><tr><td>通用矩阵乘法（General Matrix Multiplication，GEMM）</td><td>模型计算中的矩阵运算，不属于数据层优化范围</td></tr><tr><td>Fowler–Noll–Vo 哈希（FNV Hash）</td><td>一类非加密哈希算法；测试键映射不得替代生产身份设计</td></tr><tr><td>应用剖面（Profile）</td><td>对核心规范在特定场景的裁剪与扩展，不另立数据身份权威</td></tr></tbody></table></div>
 <p>“必须”“应当”“可以”分别表示强制要求、推荐要求和可选能力。Tachy 维护这份开放规范。采用本规范不代表获得外部行业认证。</p>
@@ -528,7 +531,22 @@ hr {
 <h3 id="spec-64">5.3 部分命中与连续性</h3>
 <p>前缀命中必须报告连续命中长度和首个缺失位置。非连续块集合只有在消费者明确支持时才可作为独立区段交付，不能伪装成连续前缀。</p>
 <p><code>hit_prefix_blocks</code> 从本次请求区间的起点开始，以连续验证通过的<strong>块数</strong>计量。首个缺失位置必须能从请求区间与连续块范围唯一推导，全部命中时无首缺。换算为 Token 时，适配器须核验块大小、有效尾长和偏移，并检查算术溢出。单位不明的旧字段 <code>hit_prefix_length</code> 不得用于判定命中。部分交付不能发布为完整就绪。</p>
-<blockquote><p>例如，请求 45 个 Token，每块容纳 16 个。第 0、2 块可用，第 1 块缺失。连续前缀只有第 0 块，<code>hit_prefix_blocks = 1</code>，首缺位置为 Token 偏移 16。最后 13 个 Token 不得跨过缺口计入前缀。</p></blockquote>
+<h4 id="shard-handoff">设计示例 · 两个分片能共同使用多长的前缀？</h4>
+<p>假设两个并行分片各自需要同一段 45 个词元的 KV，每块最多容纳 16 个词元。目标 A 的三个块都已可见，目标 B 缺少中间一块。</p>
+<div class="table-wrap prefix-table"><table aria-label="两个分片按词元位置核对缓冲区可见性">
+<thead><tr><th scope="col">词元偏移</th><th scope="col">目标 A</th><th scope="col">目标 B</th></tr></thead>
+<tbody>
+<tr><th scope="row">0–15</th><td>可见</td><td>可见</td></tr>
+<tr><th scope="row">16–31</th><td>可见</td><td class="gap">缺失</td></tr>
+<tr><th scope="row">32–44</th><td>可见</td><td>可见</td></tr>
+</tbody></table></div>
+<blockquote><p>两个目标的<strong>共同连续前缀只有 16 个词元</strong>。目标 B 从偏移 16 开始缺失，<code>hit_prefix_blocks = 1</code>。最后 13 个词元虽然都可见，也不能跨过缺口计入前缀。</p></blockquote>
+<p>按<a href="#spec-45">计划的可见性规则</a>，<code>all_or_nothing</code> 要求补齐缺块后才能交付整段。若计划允许 <code>incremental</code>，消费者支持分段读取，且前 16 个词元有独立的完成证据，才可先交付这一段。各分片负责不同层或不同区间时，要逐项核对计划要求的覆盖范围。</p>
+<ul>
+<li>Exec 为每个目标列出来源版本、布局、区间和依赖。Connector 核对本次尝试的授权、缓冲注册代次与设备同步。重复收到 A 的完成记录也补不上 B 的缺块。</li>
+<li>取消生效后，先阻止本次尝试新增读取。等生产、传输和设备访问结束，最后一名读者退出，再归还原缓冲。即使地址已复用，迟到的旧记录也无权释放新分配。</li>
+</ul>
+<p>这项<a href="cell.html#handoff">多机交付设计</a>说明如何应用 v0.8 的规则，不增加规范要求。现有本机原型支持单个主机内存区间的加载计划、前缀核对与读者跟踪。跨机多分片交付和真实设备同步仍待验证。</p>
 <hr>
 <h2 id="spec-65">6. 标准数据操作</h2>
 <h3 id="spec-66">6.1 Lookup</h3>
@@ -682,4 +700,5 @@ on_completion(completion):
 <tr><td>v0.1</td><td>2026-12-11</td><td>定义可独立采用的数据对象、操作、计划、完成与故障语义。</td></tr>
 </tbody></table></div>
 </article></main></div>
+<script src="assets/js/main.js?v=20261222a"></script>
 </body></html>

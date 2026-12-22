@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://tachyos.tech/</loc><changefreq>weekly</changefreq></url>
   <url><loc>https://tachyos.tech/vision.html</loc></url>
+  <url><loc>https://tachyos.tech/cell.html</loc></url>
   <url><loc>https://tachyos.tech/ecosystem.html</loc></url>
   <url><loc>https://tachyos.tech/faq.html</loc></url>
   <url><loc>https://tachyos.tech/data-layer-spec.html</loc></url>
@@ -15,6 +16,7 @@
   <url><loc>https://tachyos.tech/brand.html</loc></url>
   <url><loc>https://tachyos.tech/en/</loc><changefreq>weekly</changefreq></url>
   <url><loc>https://tachyos.tech/en/vision.html</loc></url>
+  <url><loc>https://tachyos.tech/en/cell.html</loc></url>
   <url><loc>https://tachyos.tech/en/ecosystem.html</loc></url>
   <url><loc>https://tachyos.tech/en/faq.html</loc></url>
   <url><loc>https://tachyos.tech/en/data-layer-spec.html</loc></url>

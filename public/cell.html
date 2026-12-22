@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>多机推理 · 八节点故障演练 — TachyOS</title>
+  <meta name="description" content="用八台服务器试算故障后能接单的模型副本数，调整计算槽的等待时间，观察四份数据分片何时能交给引擎。">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="多机推理 · 八节点故障演练 — TachyOS"><meta property="og:description" content="用八台服务器试算故障后能接单的模型副本数，调整计算槽的等待时间，观察四份数据分片何时能交给引擎。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"><link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/cell.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/cell.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/cell.html">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261222a">
+  <link rel="stylesheet" href="assets/css/cell.css?v=20261222a">
+</head>
+<body>
+  <nav class="site-nav" aria-label="主导航"><div class="container inner">
+    <a class="brand" href="index.html"><img src="assets/img/favicon.svg" alt="TachyOS 标志"><span class="wordmark">Tachy<b>OS</b></span></a>
+    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <ul class="nav-links" id="nav-links"><li><a href="index.html">首页</a></li><li><a href="vision.html">愿景</a></li><li><a href="ecosystem.html">生态</a></li><li><a href="faq.html">常见问题</a></li><li><a href="docs.html">文档</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="community.html">社区</a></li><li><a href="brand.html">品牌</a></li><li><a class="lang-switch" href="en/cell.html" hreflang="en" lang="en">EN</a></li></ul>
+  </div></nav>
+
+  <header class="page-hero cell-hero">
+    <div class="container lab-split">
+      <div>
+        <span class="kicker">多机推理 · 假设算例，非实测</span>
+        <h1>一台服务器失联，<span>模型还能接单吗？</span></h1>
+        <p class="lede">八台服务器，每台八张 GPU。假设模型有两种可行的部署方式。用四台组成一份副本，可以同时部署两份。用八台共同运行一份，任何一台失联，整份副本就得暂停接单。</p>
+        <p class="lede">试试让 <b>N1 和 N2</b> 同时失联，再换成 <b>N1 和 N5</b>。两次都剩 48 张卡，能接单的副本数一样吗？</p>
+        <nav class="lab-nav" aria-label="本页导航"><a href="#deployment">怎样计算副本数 ↓</a><a href="#handoff">何时能开始计算 ↓</a></nav>
+      </div>
+      <div class="node-board" data-board>
+        <div class="board-head">
+          <h2>选择失联节点</h2>
+          <button disabled type="button" data-reset>全部上线</button>
+        </div>
+        <div class="node-row">
+          <button disabled type="button" aria-label="模拟失联 N1" aria-pressed="true"><span>N1</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="模拟失联 N2" aria-pressed="false"><span>N2</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="模拟失联 N3" aria-pressed="false"><span>N3</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="模拟失联 N4" aria-pressed="false"><span>N4</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="模拟失联 N5" aria-pressed="false"><span>N5</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="模拟失联 N6" aria-pressed="false"><span>N6</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="模拟失联 N7" aria-pressed="false"><span>N7</span><i aria-hidden="true"></i></button>
+          <button disabled type="button" aria-label="模拟失联 N8" aria-pressed="false"><span>N8</span><i aria-hidden="true"></i></button>
+        </div>
+        <div class="board-summary" role="status" aria-atomic="true">
+          <p>在线 GPU <strong><span data-gpus>56</span> / 64</strong></p>
+          <p>四台一组 <strong>可接单 <span data-count>1</span> / 2</strong></p>
+          <div class="replicas">
+            <div data-ready="false">N1–N4 <b>停接</b></div>
+            <div data-ready="true">N5–N8 <b>可用</b></div>
+          </div>
+          <p>八台一组 <strong>可接单 <span data-count>0</span> / 1</strong></p>
+          <div class="replicas">
+            <div data-ready="false">N1–N8 <b>停接</b></div>
+          </div>
+        </div>
+        <p class="board-note">分别试算两种布局。假设各副本起初都可接单，分组固定，故障只影响所选节点。节点重新上线时，假定已通过验证。</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="cell-guide">
+    <section class="section" id="deployment">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">01 / Deployment</span>
+          <h2>按完整副本规划容量，按阶段分配资源</h2>
+          <p>在四台一组的布局中，N1 和 N2 同时失联，只影响第一组。换成 N1 和 N5，两组都缺少必需节点。剩下六台也许能重新部署一份，但要等权重加载、通信和输出检查通过，才能把它计入可用容量。</p>
+        </div>
+        <div class="concepts">
+          <article>
+            <h3>谁能分配这组设备？</h3>
+            <p><a href="loom-orchestrator.html#multi-node">Loom</a> 在一个计算准入域（CapacityCell）内统一管理预算和恢复。一个域可以容纳多份副本。初期设计要求每份副本的所有成员都在同一域内，两份独立配额不能拼成一次授权。</p>
+            <p>存储域管理目录和数据分片。多个计算域可以获准读取同一存储域，也可能共用同一条上行链路。</p>
+          </article>
+          <article>
+            <h3>哪些成员必须一起就绪？</h3>
+            <p><a href="tachy-infer.html#multi-node">TachyInfer</a> 确定可行的并行布局。逐张卡检查权重、KV 缓存、工作区和通信缓冲同时占用的显存。单卡溢出时，其他卡的空闲空间未必能补上。</p>
+            <p>Loom 记录整组部署决定。<a href="warp-runtime.html#multi-node">Warp</a> 在各节点激活本次部署。全部必需成员可用、互连验证通过后，服务才能开放。</p>
+          </article>
+          <article>
+            <h3>一次请求占用多少？</h3>
+            <p>模型权重常驻时，多个请求可以共享同一副本。每个阶段只申请新增的执行槽、缓存、带宽和时间。引擎在组内安排批次。</p>
+            <p><a href="faq.html#faq-routing">TachyAware</a> 在获准范围内选择服务入口。两个地址指向同一组时，容量只计一次。共享模型也要分别核对每个租户的读取权限。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section soft" id="handoff">
+      <div class="container lab-split">
+        <div class="section-head">
+          <span class="kicker">02 / Data readiness</span>
+          <h2>排队时提前取数，还要等多久？</h2>
+          <p>现在只看一份健康的四机副本。甲、乙两个租户共用它。甲的请求一入队，数据层就开始准备已获准的前缀。四份必需分片分别在 30、40、60、100 毫秒时对各自的计算设备可见。</p>
+          <p>若执行槽在 80 毫秒时空出，前三份分片已经可用，最后一份还要 20 毫秒。把排队时间调到 100 毫秒以上，看看没有额外数据等待时，请求是否更早开始。</p>
+          <p>这里只预取确定需要的部分。推测性复制挤占正在生成答案的请求或妨碍恢复时，优先停掉复制。</p>
+        </div>
+        <figure class="timing" data-timing>
+          <div class="slot"><label for="slot">执行槽可用时刻</label><output for="slot">80 ms</output></div>
+          <input disabled type="range" min="0" max="120" step="5" value="80" id="slot">
+          <div class="lanes">
+            <div class="lane"><span>分片 1</span><div><i style="width:25.0000%"></i></div><b data-ms="30">30 ms</b></div>
+            <div class="lane"><span>分片 2</span><div><i style="width:33.3333%"></i></div><b data-ms="40">40 ms</b></div>
+            <div class="lane"><span>分片 3</span><div><i style="width:50.0000%"></i></div><b data-ms="60">60 ms</b></div>
+            <div class="lane"><span>分片 4</span><div><i style="width:83.3333%"></i></div><b data-ms="100">100 ms</b></div>
+            <div class="lane queue"><span>排队</span><div><i style="width:66.6667%"></i></div><b>80 ms</b></div>
+          </div>
+          <p role="status">最早 100 ms 开始计算，额外等数据 20 ms。</p>
+          <figcaption>假设算例，非实测。从入队起计时，取执行槽可用和最后一份必需分片可见两者中较晚的时刻。假定其他前置条件均已满足，忽略固定开销。</figcaption>
+        </figure>
+      </div>
+      <div class="container">
+        <div class="exceptions">
+          <h3>同样在 100 毫秒收到回执，为什么可能仍然不能算？</h3>
+          <dl>
+            <dt>缺一名成员</dt>
+            <dd>第三个成员重复报告就绪，第四个没有确认。少了一名成员的激活证明，整份副本暂停接单。</dd>
+            <dt>分片送到了旧缓冲区</dt>
+            <dd>末片的回执对应上一次注册的缓冲区。副本仍可服务乙，甲要等当前目标的<a href="data-layer-spec.html#shard-handoff">完成和可见性证明</a>。</dd>
+            <dt>甲在 90 毫秒取消</dt>
+            <dd>回到默认排队时间。晚到的分片不能启动执行或产生输出。确认在途访问结束后才能回收甲的缓冲区，乙的权限和占用保持不变。</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="outcomes">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">03 / Operations</span>
+          <h2>一个任务执行了两次，怎样核算？</h2>
+          <p>假设一个任务遇到节点失联。确认旧尝试已失去发布权后，另一份完整副本在新授权下接手。<a href="tachy-console.html#multi-node">Tachy Console</a> 的设计让运维人员从工厂里暂停接单的副本，追到受影响的任务、每次尝试和最终交付。</p>
+        </div>
+        <div class="concepts totals">
+          <article><h3>2.40 s</h3><p>从提交到核账结束的总历时。排队、计算和清理有重叠，只按起止时间算一次。</p></article>
+          <article><h3>0.44 + 1.04 = 1.48</h3><p>两次尝试合计占用的设备秒。失联时先把未知用量留在原账上，待回执补齐后再结算。</p></article>
+          <article><h3>96 tokens</h3><p>第二次尝试交付的合格词元。整份结果只计一次。若是智能体任务，还要先查明外部工具是否已经执行。</p></article>
+        </div>
+        <p class="closing">以上为设计演练，数据均为假设值。跨机接管、设备隔离与持续性能仍需实机验证。</p>
+        <div class="argument-links"><a href="vision.html#capacity">试算预填充和解码的吞吐上限 →</a><a href="roadmap.html#inference-validation">查看验证路线 →</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p></div><div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>资源</h4><ul><li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li><li><a href="docs.html">文档中心</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div><div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div></div><div class="footer-motto"><span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
+  <script src="assets/js/main.js?v=20261222a"></script>
+  <script src="assets/js/cell.js?v=20261222a"></script>
+</body></html>

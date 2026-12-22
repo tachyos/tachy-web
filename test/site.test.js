@@ -28,7 +28,7 @@ test("健康检查返回服务状态且不缓存", async () => {
 
 test("首页与全部文档页面可访问", async () => {
   const pages = [
-    "/", "/vision.html", "/ecosystem.html", "/docs.html",
+    "/", "/vision.html", "/cell.html", "/ecosystem.html", "/docs.html",
     "/faq.html", "/data-layer-spec.html",
     "/loom-orchestrator.html", "/warp-runtime.html", "/tachy-infer.html",
     "/tachy-console.html", "/roadmap.html", "/community.html", "/brand.html"
@@ -44,7 +44,7 @@ test("首页与全部文档页面可访问", async () => {
 
 test("全部英文页面可访问并包含语言声明与双向链接", async () => {
   const pages = [
-    "index.html", "vision.html", "ecosystem.html", "docs.html",
+    "index.html", "vision.html", "cell.html", "ecosystem.html", "docs.html",
     "faq.html", "data-layer-spec.html",
     "loom-orchestrator.html", "warp-runtime.html", "tachy-infer.html",
     "tachy-console.html", "roadmap.html", "community.html", "brand.html"
@@ -571,6 +571,119 @@ test("愿景页八节点假设算例的静态值与七种分组的容量、受�
       assert.deepEqual(stages.map(s => s.dataset.limiting), rates.map(x => String(x === limit)));
       assert.deepEqual(input["aria-valuetext"].match(/\d+/g).map(Number), [i, 8 - i]);
       assert.ok(nodes['[role="status"]'].textContent.includes(String(limit)));
+    }
+  }
+});
+
+test("站内页面及章节链接在各自语言版本中可达", () => {
+  const root = join(__dirname, "../public");
+  const files = new Set(readdirSync(root, { recursive: true }).map(file => file.replaceAll("\\", "/")));
+  const pages = new Map([...files].filter(file => file.endsWith(".html")).map(file =>
+    [file, readFileSync(join(root, file), "utf8")]
+  ));
+  for (const [file, html] of pages) {
+    for (const [, ref] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+      const url = new URL(ref, "https://tachyos.tech/" + file);
+      if (url.origin !== "https://tachyos.tech") continue;
+      const path = decodeURIComponent(url.pathname.slice(1)).replace(/(^|\/)$/, "$1index.html");
+      assert.ok(files.has(path), file + " → " + ref);
+      if (pages.has(path) && url.hash) {
+        const id = decodeURIComponent(url.hash.slice(1));
+        assert.ok(pages.get(path).includes('id="' + id + '"'), file + " → " + ref);
+      }
+    }
+  }
+});
+
+test("双语多机演练连接各组件、分片交付和训练恢复示例", async () => {
+  const sitemap = (await app.inject("/sitemap.xml")).body;
+  for (const prefix of ["/", "/en/"]) {
+    const page = async slug => (await app.inject(prefix + slug + ".html")).body;
+    const cell = await page("cell");
+    assert.ok(sitemap.includes("https://tachyos.tech" + prefix + "cell.html"));
+    assert.match(cell, /假设算例，非实测|Hypothetical example/);
+    assert.match(cell, /0\.44 \+ 1\.04 = 1\.48/);
+    assert.match(cell, /96 tokens/);
+    for (const slug of ["index", "docs", "faq", "vision", "roadmap", "ecosystem", "data-layer-spec"]) {
+      assert.match(await page(slug), /href="cell\.html[#"]/, prefix + slug);
+    }
+    for (const slug of ["loom-orchestrator", "warp-runtime", "tachy-infer", "tachy-console"]) {
+      assert.ok(cell.includes('href="' + slug + '.html#multi-node"'), slug);
+      const section = (await page(slug)).match(/id="multi-node"[\s\S]*?<\/section>/)[0];
+      assert.match(section, /设计目标|Design target/i);
+      assert.match(section, /href="cell\.html[#"]/);
+    }
+    const spec = (await page("data-layer-spec")).split('id="shard-handoff"')[1];
+    assert.match(spec, /0–15[\s\S]+16–31<\/th><td>[^<]+<\/td><td class="gap">[\s\S]+32–44[\s\S]+hit_prefix_blocks = 1/);
+    const example = (await page("ecosystem")).match(/id="embodied-training"[\s\S]*?<\/section>/)[0];
+    const [published, trained, read] = [...example.matchAll(/<td>(?:<strong>)?(\d+)/g)].map(m => Number(m[1]));
+    assert.deepEqual([published, trained, read], [80, 88, 96]);
+    assert.ok(example.match(/<h3>(.*?)<\/h3>/)[1].includes(String(published + 1)));
+  }
+});
+
+test("双语八节点演练覆盖所有失联组合、恢复操作和数据准备等待", async () => {
+  const script = readFileSync(join(__dirname, "../public/assets/js/cell.js"), "utf8");
+  function control() {
+    return {
+      disabled: true,
+      setAttribute(name, value) { this[name] = value; },
+      getAttribute(name) { return this[name]; },
+      addEventListener(event, fn) { this[event] = fn; }
+    };
+  }
+
+  for (const en of [false, true]) {
+    const html = (await app.inject(en ? "/en/cell.html" : "/cell.html")).body;
+    const nodes = [...html.matchAll(/<button disabled [^>]+aria-pressed="(true|false)"/g)]
+      .map(m => ({ ...control(), "aria-pressed": m[1] }));
+    assert.equal(nodes.length, 8);
+    const reset = control();
+    const gpus = {};
+    const counts = [{}, {}];
+    const groups = [...html.matchAll(/data-ready="(true|false)">[^<]*<b>(.*?)<\/b>/g)]
+      .map(m => ({ initial: m.slice(1), dataset: {}, label: {}, querySelector() { return this.label; } }));
+    const board = {
+      querySelector: key => ({ "[data-reset]": reset, "[data-gpus]": gpus })[key],
+      querySelectorAll: key => ({ ".node-row button": nodes, "[data-count]": counts, "[data-ready]": groups })[key]
+    };
+
+    const shards = [...html.matchAll(/data-ms="(\d+)"/g)].map(m => ({ dataset: { ms: m[1] } }));
+    assert.deepEqual(shards.map(s => Number(s.dataset.ms)), [30, 40, 60, 100]);
+    const [, min, max, step, initial] = html.match(/<input disabled type="range" min="(\d+)" max="(\d+)" step="(\d+)" value="(\d+)" id="slot"/).map(Number);
+    assert.deepEqual([min, max, step, initial], [0, 120, 5, 80]);
+    const input = { ...control(), valueAsNumber: initial, max };
+    const status = {};
+    const elements = { input, output: {}, ".queue b": {}, ".queue i": { style: {} }, '[role="status"]': status };
+    const timing = { querySelector: key => elements[key], querySelectorAll: () => shards };
+    const document = {
+      documentElement: { lang: en ? "en" : "zh-CN" },
+      querySelector: key => ({ "[data-board]": board, "[data-timing]": timing })[key]
+    };
+    runInNewContext(script, { document });
+    assert.ok([reset, input, ...nodes].every(c => !c.disabled));
+    assert.ok(html.includes('<span data-gpus>' + gpus.textContent + '</span>'));
+    assert.deepEqual([...html.matchAll(/<span data-count>(\d+)<\/span>/g)].map(m => Number(m[1])), counts.map(c => c.textContent));
+    assert.deepEqual(groups.map(g => g.initial), groups.map(g => [g.dataset.ready, g.label.textContent]));
+    assert.ok(html.includes('<p role="status">' + status.textContent + '</p>'));
+
+    for (let mask = 0; mask < 256; mask++) {
+      reset.click();
+      nodes.forEach((node, i) => { if (mask & (1 << i)) node.click(); });
+      const remaining = 8 - mask.toString(2).replaceAll("0", "").length;
+      assert.equal(gpus.textContent, remaining * 8);
+      const ready = [(mask & 15) === 0, (mask & 240) === 0, mask === 0];
+      assert.deepEqual(groups.map(g => g.dataset.ready), ready.map(String));
+      assert.deepEqual(counts.map(c => c.textContent), [Number(ready[0]) + Number(ready[1]), Number(ready[2])]);
+    }
+    for (let queue = min; queue <= max; queue += step) {
+      input.valueAsNumber = queue;
+      input.input();
+      const wait = Math.max(100 - queue, 0);
+      assert.deepEqual(status.textContent.match(/\d+/g).map(Number), [queue + wait, wait]);
+      assert.equal(elements.output.value, queue + " ms");
+      assert.equal(elements[".queue b"].textContent, queue + " ms");
+      assert.equal(elements[".queue i"].style.width, (100 * queue / max) + "%");
     }
   }
 });

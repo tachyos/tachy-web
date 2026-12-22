@@ -43,6 +43,7 @@
       <div class="badge-row">
         <span class="badge">Rust · Apache-2.0</span>
         <span class="badge gray">本机参考实现</span>
+        <a class="badge" href="#multi-node">多机服务设计 ↓</a>
         <a class="badge" href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">github.com/tachyos/tachy-console ↗</a>
       </div>
     </div>
@@ -86,6 +87,33 @@
             <a href="docs.html#ecosystem-relationships">四个组件的对照方法 →</a>
             <a href="faq.html#faq-console-purpose">已有监控和发布系统，何时需要 Console？ →</a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section dark" id="multi-node" aria-labelledby="multi-node-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">多机服务 · 设计目标</span>
+          <h2 id="multi-node-title">一个节点失联，哪些任务受到影响？</h2>
+          <p>假设在八台服务器上部署两个四机副本，运行 100 个合成请求。第一组失去一个必需节点后，只有第二组仍然完整。Console 要让操作者从工厂的产出变化追到具体任务，再回到故障发生时的集群。</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card">
+            <h3>工厂视角看服务</h3>
+            <p>按当时的部署记录，把节点和共享链路关联到副本。分开显示整组是否可接单、阶段还剩多少容量、哪些占用仍待清理。先按权限筛选，再汇总同一时段的设备小时和合格产出。</p>
+          </article>
+          <article class="card">
+            <h3>任务视角看等待</h3>
+            <p>按每次尝试并列展示计算槽排队与数据准备，对齐最后一片数据可见、实际开工和结果发布的时刻。每次重试都保留当时的节点分配。证据不全或时钟无法对齐时，相关时长标为未知。</p>
+          </article>
+          <article class="card">
+            <h3>排空前预览影响</h3>
+            <p>先核对排空后还剩几份完整副本，哪些任务需要迁移。成员换代或关键数据中断时，预览和审批一并失效。已提交的命令按原记录查进度，刷新页面不会再次下发。</p>
+          </article>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-ghost" href="cell.html#outcomes">查看重试、交付与资源如何分别计数 →</a>
         </div>
       </div>
     </section>
@@ -158,7 +186,7 @@
             <thead><tr><th>对象</th><th>职责</th></tr></thead>
             <tbody>
               <tr><td><code>ModelArtifactManifest</code></td><td>权重分片、Tokenizer、签名、摘要、许可证、SBOM 与来源；下载由受控 Artifact Service 执行（白名单来源）</td></tr>
-              <tr><td><code>DeploymentPlan</code></td><td>不可变部署计划：stage 只验证入隔离缓存，activate 才接业务流量；支持 dry-run / approve / rollback</td></tr>
+              <tr><td><code>DeploymentPlan</code></td><td>不可变部署计划。stage 将验证过的制品放入隔离缓存。activate 发起激活，只有整组就绪后才允许接收业务流量</td></tr>
               <tr><td><code>EvidenceBundle</code></td><td>部署证据：金丝雀激活、健康检查、正确性与性能测试的验证材料</td></tr>
               <tr><td>审计链 <code>AuditEvent</code></td><td>事件只追加不覆盖，更正产生新事件（correction_of）；关联 trace / command / proposal / run / epoch 与策略版本</td></tr>
             </tbody>
@@ -172,7 +200,7 @@
       <div class="container">
         <div class="section-head"><span class="kicker">Validation</span><h2>哪些能力可以验证？</h2></div><div class="grid cols-2">
           <article class="card"><span class="card-index">01 / LOCAL</span><h3>本机参考实现</h3><p>可在本机检查提议、权限与版本校验、风险审批、审计和部署草案。读取状态和批准操作与节点实际执行分开记录。</p></article>
-          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>真实集群的跨组件追踪、变更后的性能归因和观测开销仍需验证。若现有工具足以回答问题，可沿用现有流程。</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>用真实回执验证能否从工厂追到任务再返回同一快照。切换租户、丢失回执和重启查询服务后，复查访问范围、变更进度和未清理的资源。</p></article>
         </div>
       </div>
     </section>
@@ -230,6 +258,6 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
 </body>
 </html>

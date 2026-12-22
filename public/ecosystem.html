@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>生态组件 — TachyOS</title>
-  <meta name="description" content="同一份报告被反复问起，能少算多少？一个 Agent 等待工单回执时，谁能先用这台 GPU？沿着两项任务看计算、数据和资源如何交接。">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="生态组件 — TachyOS"><meta property="og:description" content="同一份报告被反复问起，能少算多少？一个 Agent 等待工单回执时，谁能先用这台 GPU？沿着两项任务看计算、数据和资源如何交接。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="description" content="多机模型服务何时能接单？追问同一份报告能复用多少计算？从推理、Agent 等待和具身训练恢复三个场景看 TachyOS 的设计。">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="生态组件 — TachyOS"><meta property="og:description" content="多机模型服务何时能接单？追问同一份报告能复用多少计算？从推理、Agent 等待和具身训练恢复三个场景看 TachyOS 的设计。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"><link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html">
   <link rel="stylesheet" href="assets/css/style.css?v=20261220b">
@@ -20,7 +20,7 @@
   <header class="page-hero eco-intro"><div class="container">
     <span class="kicker">Ecosystem</span>
     <h1>TachyOS 如何运行一项任务？</h1>
-    <p class="lede">同一份报告被反复问起，能少算多少？一个 Agent 等待工单回执时，谁能先用这台 GPU？沿着两项任务看计算、数据和资源如何交接。<br><a href="vision.html#native-stack">裸金属集群架构图 →</a> · <a href="#components">四个开源组件 ↓</a> · <a href="#standard-systems">数据层标准系统 ↓</a></p>
+    <p class="lede">追问同一份报告能少算多少？Agent 等回执时能让出哪些资源？五张动态图展示 TachyOS 的设计。<br><a href="vision.html#native-stack">裸金属集群架构图 →</a> · <a href="#components">四个开源组件 ↓</a> · <a href="#embodied-training">具身训练恢复算例 ↓</a> · <a href="#standard-systems">数据层标准系统 ↓</a></p>
   </div></header>
 
   <main>
@@ -42,12 +42,13 @@
         </div>
         <figcaption>
           <ol class="eco-steps">
-            <li><strong>任务归属</strong><p>Factory 为各租户设定配额和服务目标。一个工厂可划分为多个调度单元（Cell）。一个 Cell 可以跨多台机器调度任务（Run）。</p></li>
+            <li><strong>任务归属</strong><p>Factory 为租户设定配额和服务目标。Loom 在调度单元（Cell）内统一管理准入、预算与恢复。一次任务（Run）可以分阶段使用获准的服务。</p></li>
             <li><strong>推理计划</strong><p>TachyInfer 事先编制推理计划（InferPlan），描述模型要算什么、需要哪些状态。Loom 调度时参考这份计划和配套的后端变体（BackendVariant）。</p></li>
-            <li><strong>执行授权</strong><p>Loom 授予限时的资源租约（Quantum）。Warp 核验授权后启动一次执行（Activation），由 Provider 调用引擎或工具。同一项任务可以分多次执行。</p></li>
+            <li><strong>执行授权</strong><p>Loom 为当前阶段分配限时资源份额（Quantum）。Warp 核验后启动一次执行（Activation），由 Provider 调用引擎或工具。多个任务可以共享同一份常驻模型。</p></li>
             <li><strong>获取状态</strong><p>执行方按对象版本和布局请求数据。数据层核验访问权限并交付状态。只有确认数据完整、当前执行可读且租约有效，计算才能使用它。</p></li>
             <li><strong>执行与监督</strong><p>Warp 报告执行结果和资源用量。Loom 更新任务进度。Console 异步读取摘要，记录审批决定，再把获准的变更交给 Loom 处理。</p></li>
           </ol>
+          <p class="eco-permissions"><strong>几台机器算一份服务？</strong>在多机部署设计中，一个 Cell 可以承载多个服务组。每组共同运行一份模型副本。只有同一代的必需成员、模型分片和通信全部就绪，才能接单。多个入口指向同一组时，容量只算一次。<a href="cell.html">试算八台机器失去一台后还剩几份副本 →</a></p>
           <a class="eco-source" href="assets/diagrams/architecture.svg" target="_blank" rel="noopener">查看原图 <span aria-hidden="true">↗</span></a>
         </figcaption>
       </figure>
@@ -62,8 +63,8 @@
         <figcaption>
           <ol class="eco-steps">
             <li><strong>提交请求</strong><p>用户提交一份报告，请模型概括主要变化。服务将报告和问题组成输入，并带上租户身份、模型版本和响应时间要求。</p></li>
-            <li><strong>选择节点</strong><p>Loom 先排除无权访问数据或无法执行计划的节点，再比较排队时间、数据搬运和计算成本，向选定节点发放资源租约。</p></li>
-            <li><strong>预填充</strong><p>假设这是第一次处理这份报告。Warp 启动推理引擎。引擎先读取输入，计算后续生成词元（Token）需要的键和值，形成 KV 缓存。</p></li>
+            <li><strong>选择服务</strong><p>Loom 确定预算和可用服务范围。TachyAware 在获准且就绪的候选中比较排队、搬运和计算成本。排队时可按授权提前准备数据。</p></li>
+            <li><strong>预填充</strong><p>Warp 复核本次授权和数据就绪情况。假设这是第一次处理这份报告，常驻引擎读取输入，计算后续生成词元（Token）需要的键和值，形成 KV 缓存。</p></li>
             <li><strong>循环解码</strong><p>引擎利用已有 KV 状态逐步生成回答，边生成边返回。在这段授权时间内，解码循环在节点上运行，无需为每个词元重新申请调度。</p></li>
             <li><strong>返回与结算</strong><p>用户收到完整摘要。Warp 报告完成情况和资源用量，Loom 据此结算。Console 异步展示这些记录，用户无需等待监督页面刷新。</p></li>
           </ol>
@@ -86,6 +87,7 @@
             <li><strong>路径 B · 重算</strong><p>如果所需的 KV 块不全，就不能把这份缓存当作完整前缀。若原始输入仍获授权且计划允许重算，引擎可以重新读取报告，构建 KV。</p></li>
             <li><strong>处理新问题</strong><p>无论走哪条路径，得到的只是报告前缀的状态。引擎还要处理新问题并生成回答。数据就绪和请求完成是两个不同的时刻。</p></li>
           </ol>
+          <p class="eco-permissions"><strong>中间缺一块呢？</strong>假设 45 个词元分成 16、16、13 三块，只有首尾两块有效。连续前缀只有前 16 个词元。若计划要求整段就绪，就要等缺口补齐或完成获准的重算。<a href="data-layer-spec.html#shard-handoff">查看多分片交付规则 →</a></p>
           <a class="eco-source" href="assets/diagrams/token-data.svg" target="_blank" rel="noopener">查看原图 <span aria-hidden="true">↗</span></a>
         </figcaption>
       </figure>
@@ -101,10 +103,11 @@
           <ol class="eco-steps">
             <li><strong>提出调用</strong><p>用户请 Agent 根据错误日志创建工单。系统为这项任务分配标识 A-17。Agent 分析日志，拟定工具调用参数。此时工单尚未创建。</p></li>
             <li><strong>记录与授权</strong><p>先记录调用意图和识别重复请求的幂等键，再创建 ToolRun。通过权限检查和必要的审批，取得 Loom 发放的工具租约后，才能提交。</p></li>
-            <li><strong>等待回执</strong><p>Warp 在隔离环境中调用工具提交工单。A-17 保存恢复位置，等当前计算结束后让出空闲 GPU。工具调用有单独的租约，可以继续执行。</p></li>
+            <li><strong>等待回执</strong><p>Warp 在隔离环境中调用工具提交工单。A-17 保存恢复位置。Warp 确认计算、传输和清理完成后，Loom 才能重新分配相应资源。工具调用有独立租约。</p></li>
             <li><strong>核实结果</strong><p>确认建单后，先保存回执，再通知原任务并释放工具租约。若网络超时，工单可能已经创建。应先记录结果不明并核实，避免重复建单。</p></li>
             <li><strong>恢复任务</strong><p>收到已确认的回执后，Loom 为 A-17 重新分配资源。Agent 从保存的位置继续，读取工单号 #42 并回复用户，无需再建一次工单。</p></li>
           </ol>
+          <p class="eco-permissions"><strong>找到相似工单就能继续吗？</strong>相似记录可以提示 Agent 去哪里查。提示失效时，仍可按请求标识查询原工单。若任务要求确认建单结果，就必须取得确切证据，查不到时保留“结果不明”。</p>
           <a class="eco-source" href="assets/diagrams/agent-flow.svg" target="_blank" rel="noopener">查看原图 <span aria-hidden="true">↗</span></a>
         </figcaption>
       </figure>
@@ -128,7 +131,7 @@
           <ol class="eco-steps">
             <li><strong>保存快照</strong><p>用户请 Agent 分析错误日志并创建工单。任务 A-17 分两次执行，先由 A 分析日志，再由 B 接手。A 把日志 v3 和分析结果存入工作区快照 S1。即使 A 退出，这份快照仍可保留。</p></li>
             <li><strong>保留 KV</strong><p>两次输入都以同一段指令和日志开头。这段开头称为前缀。模型在执行 A 时为它算出了注意力的键和值（KV）。本例允许保留这些中间结果，A 将它们按顺序存为 K1、K2 两块。</p></li>
-            <li><strong>等待回执</strong><p>Loom 记下任务停在哪里，以及快照和缓存的版本引用。A 可以在计算结束后让出 GPU。稍后，工具调用单独保存工单 #42 的回执。这条新信息尚未出现在 A 的 KV 中。</p></li>
+            <li><strong>等待回执</strong><p>Loom 记下任务停在哪里，以及快照和缓存的版本引用。A 只交还 Warp 确认已清理的资源。稍后，工具调用单独保存工单 #42 的回执。这条新信息尚未出现在 A 的 KV 中。</p></li>
             <li><strong>授权执行</strong><p>Loom 授权 B 继续任务 A-17，并告诉它从哪里继续、需要哪一版数据。Warp 在目标节点启动 B。B 凭版本引用查找数据，无需知道 A 的显存地址，也不会继承 A 的读取权限。</p></li>
             <li><strong>申请读取</strong><p>B 申请读取快照和回执。数据层按当前策略核对租户、项目和会话，分别给 B 签发限时只读租约。每份租约限定持有者、对象和期限。读取 KV 还要单独核验。</p></li>
             <li><strong>读回数据</strong><p>B 先读回 A 保存的 S1，再读回工具的回执。Warp 核对版本、完整性和本次租约，确认 B 能读到完整内容。现在 B 有了 A 的分析，也知道工单 #42 已经创建。</p></li>
@@ -199,25 +202,59 @@
     </div></section>
 
     <section class="section soft"><div class="container">
-      <div class="section-head"><span class="kicker">Boundaries</span><h2>职责边界与协作结果</h2></div>
+      <div class="section-head"><span class="kicker">Boundaries</span><h2>谁决定，谁执行，谁核验？</h2><p>下表说明目标架构中的分工。各项能力的验证进度见<a href="roadmap.html">路线图</a>。</p></div>
       <div class="table-wrap"><table><thead><tr><th>组件</th><th>负责的记录与决策</th><th>依赖其他组件提供的能力</th></tr></thead><tbody>
-        <tr><td><code>tachy-console</code></td><td>读模型、控制提议、审批决定与监督审计</td><td>运行事实由 Loom / Warp 产生，数据事实由数据层产生</td></tr>
-        <tr><td><code>loom-orchestrator</code></td><td>准入、调度决策、运行纪元、资源租约与公平性</td><td>节点隔离由 Warp 执行，数据供给由数据层完成</td></tr>
-        <tr><td><code>warp-runtime</code></td><td>节点激活、执行隔离、状态绑定与资源结算</td><td>全局决策来自 Loom，推理语义来自 TachyInfer</td></tr>
-        <tr><td><code>tachy-infer</code></td><td>推理计划、状态契约、后端描述与证明状态</td><td>具体设备执行由 Provider 和后端运行时承担</td></tr>
-        <tr><td>Tachy 数据层</td><td>数据身份、布局、保留、供给与数据正确性</td><td>运行编排与执行生命周期由上层组件负责</td></tr>
+        <tr><td>Tachy Console</td><td>追踪任务与工厂用量，预览变更影响，记录审批</td><td>依据执行点的回执核对变更是否生效</td></tr>
+        <tr><td>Loom Orchestrator</td><td>分配服务组，按阶段调度、管理预算和结算用量</td><td>依据 Warp 的清理回执确认资源可以再分配</td></tr>
+        <tr><td>TachyAware</td><td>根据排队和数据位置选择端点，同组容量只算一次</td><td>候选范围由 Loom 限定，执行时由 Warp 复核</td></tr>
+        <tr><td>Warp Runtime</td><td>核验本机设备、隔离执行、报告用量与清理结果</td><td>只使用 Loom 授予的份额，由 Provider 调用后端</td></tr>
+        <tr><td>TachyInfer</td><td>确定可行的并行布局、状态依赖与后端兼容条件</td><td>由 Loom 选择实际部署位置，引擎组织批次</td></tr>
+        <tr><td>Control</td><td>提供只读的拓扑、健康与共享链路容量信息，标明来源和时间</td><td>Loom 核实当前授权，同一物理资源只算一次</td></tr>
+        <tr><td>Connector / Exec</td><td>Connector 核对前缀和缓冲区。Exec 安排传输并跟踪<a href="data-layer-spec.html#shard-handoff">分片依赖</a></td><td>框架确认各设备可见的范围，并报告读取何时结束</td></tr>
+        <tr><td>Guard</td><td>识别风险，在授权范围内提出限制写入的请求</td><td>数据服务执行限制并报告生效情况。断连时保留已有的限制</td></tr>
+        <tr><td>Tachy 数据层</td><td>核对对象身份、授权和布局，交付数据并报告完成范围</td><td>消费方确认所需数据完整可读，再开始计算</td></tr>
       </tbody></table></div>
     </div></section>
+
+    <section class="section argument" id="embodied-training">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Embodied AI · Training</span>
+          <h2>具身训练中断后，从哪条样本继续？</h2>
+          <p>训练机械臂抓取物体时，视频帧要和同一时刻的动作、传感器读数以及相机标定相匹配。训练任务先固定数据版本、时间对齐规则和样本顺序。存储可以提前读，训练进度只算已经完成的训练步。</p>
+        </div>
+        <div class="argument-pair">
+          <figure>
+            <p><strong>断电时，训练和读取各进行到哪里？</strong></p>
+            <table>
+              <thead><tr><th scope="col">记录</th><th scope="col">最后一条样本</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">已发布的检查点 A</th><td><strong>80</strong></td></tr>
+                <tr><th scope="row">已完成的训练步（检查点 B 写入中）</th><td>88</td></tr>
+                <tr><th scope="row">已预取的数据</th><td>96</td></tr>
+              </tbody>
+            </table>
+            <figcaption>假设算例，样本从 1 开始顺序编号。检查点 A 可恢复，B 尚未集齐全部必需分片。</figcaption>
+          </figure>
+          <div class="argument-result">
+            <h3>恢复 A，从第 81 条重新开始</h3>
+            <p>先核验 A 中的模型、优化器、随机状态、数据版本和采样位置。恢复到第 80 条时的状态后，第 81 至 88 条要重跑。第 89 至 96 条只是预取到内存，跳过它们就会漏掉训练样本。</p>
+            <p>按这项设计，块设备报告写入完成后，还需核对文件是否持久保存。所有必需分片都属于同一版检查点、已持久保存且通过校验，训练系统才能发布整份清单。</p>
+          </div>
+        </div>
+        <p class="lead-copy"><strong>如何验证恢复？</strong>在相同硬件、数据顺序和保护条件下，对照不中断的训练，检查样本顺序与模型更新。记录保存停顿、重跑步数和从故障到首个有效训练步的时间。这些指标仍需在真实训练集群上验证。</p>
+      </div>
+    </section>
 
     <section class="section soft" id="standard-systems">
       <div class="container">
         <div class="section-head"><span class="kicker">Tachy Data Layer</span><h2>数据层的四类标准系统</h2><p>Tachy Data Layer 开放数据接口规范。已有系统可以独立实现接口，也可以按工作负载选用以下软硬件一体的标准系统实现。</p></div><div class="table-wrap"><table>
           <thead><tr><th scope="col">标准系统实现</th><th scope="col">私有软件</th><th scope="col">用途</th><th scope="col">对外接口</th></tr></thead>
           <tbody>
-            <tr><td data-label="标准系统实现"><strong>TachyKVBox</strong></td><td data-label="私有软件">TachyKV</td><td data-label="用途">为多轮推理保存和取回可复用的 KV 状态</td><td data-label="对外接口">推理框架连接器，可查询、保存、加载并确认完成</td></tr>
-            <tr><td data-label="标准系统实现"><strong>TachyFlash / TachyNode</strong></td><td data-label="私有软件">TachyFS</td><td data-label="用途">访问训练数据集、检查点和共享工作区</td><td data-label="对外接口">文件访问接口，支持的 POSIX 操作子集</td></tr>
-            <tr><td data-label="标准系统实现"><strong>TachyMemBox</strong></td><td data-label="私有软件">TachyVec</td><td data-label="用途">按相似性检索文档和 Agent 记忆</td><td data-label="对外接口">向量写入、相似性查询与条件过滤接口</td></tr>
-            <tr><td data-label="标准系统实现"><strong>TachyArray</strong></td><td data-label="私有软件">Braid</td><td data-label="用途">为计算节点提供持久块存储</td><td data-label="对外接口">NVMe over Fabrics（NVMe-oF）块设备接口</td></tr>
+            <tr><td data-label="标准系统实现"><strong>TachyKVBox</strong></td><td data-label="私有软件">TachyKV</td><td data-label="用途">为多轮推理保存和取回可复用的 KV 状态</td><td data-label="对外接口">推理框架连接器提供查找、保存、加载与完成通知。查到后还要确认引擎可读。</td></tr>
+            <tr><td data-label="标准系统实现"><strong>TachyFlash / TachyNode</strong></td><td data-label="私有软件">TachyFS</td><td data-label="用途">访问训练数据集、模型文件、检查点和共享工作区</td><td data-label="对外接口">文件访问接口支持部分 POSIX 操作。按版本核对写入何时可见、何时持久保存。</td></tr>
+            <tr><td data-label="标准系统实现"><strong>TachyMemBox</strong></td><td data-label="私有软件">TachyVec</td><td data-label="用途">按相似性检索文档和 Agent 记忆</td><td data-label="对外接口">向量写入、相似性查询与条件过滤。使用候选内容前仍须核验权限和版本。</td></tr>
+            <tr><td data-label="标准系统实现"><strong>TachyArray</strong></td><td data-label="私有软件">Braid</td><td data-label="用途">为计算节点提供持久块存储</td><td data-label="对外接口">NVMe over Fabrics（NVMe-oF）块设备接口。文件与检查点的提交由上层确认。</td></tr>
           </tbody>
         </table></div><p class="lead-copy">表中的四款软件均为闭源私有软件。具体支持范围以对应产品版本为准。使用<a href="data-layer-spec.html">公开规范</a>或<a href="community.html">开源组件</a>无需购买这些系统。</p>
       </div>
@@ -225,6 +262,6 @@
   </main>
 
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p></div><div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>资源</h4><ul><li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li><li><a href="docs.html">文档中心</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div><div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div></div><div class="footer-motto"><span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
-  <script src="assets/js/main.js"></script>
-  <script src="assets/js/ecosystem.js?v=20261220-2"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
+  <script src="assets/js/ecosystem.js?v=20261222a"></script>
 </body></html>

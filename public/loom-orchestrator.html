@@ -43,6 +43,7 @@
       <div class="badge-row">
         <span class="badge">Rust · Apache-2.0</span>
         <span class="badge gray">本机参考实现</span>
+        <a class="badge" href="#multi-node">多机服务设计 ↓</a>
         <a class="badge" href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">github.com/tachyos/loom-orchestrator ↗</a>
       </div>
     </div>
@@ -90,6 +91,33 @@
       </div>
     </section>
 
+    <section class="section dark" id="multi-node" aria-labelledby="multi-node-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">多机服务 · 设计目标</span>
+          <h2 id="multi-node-title">四台机器空闲，能再开一份模型副本吗？</h2>
+          <p>假设每份副本需要四台机器，且必须接入同一组高速互连。两个互连域各空两台时，一份也组不成。四台都在同一域时，才有可能增加一份副本。</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card">
+            <h3>能否组建副本</h3>
+            <p>Loom 在同一个计算准入域（Cell）内按推理计划预留整组资源。各节点分别确认准备完成后，Cell 记录唯一的部署决定。若有节点失联，恢复时先查原决定，避免重复分配。</p>
+          </article>
+          <article class="card">
+            <h3>副本能否接单</h3>
+            <p>只有本次部署的所有必需成员都已激活，并通过通信和输出检查，服务才开放。指向同一副本的多个入口只计一份容量。</p>
+          </article>
+          <article class="card">
+            <h3>请求能否开工</h3>
+            <p>还要核对本阶段的执行槽、KV 余量和数据。槽位持续满载且数据及时到达，才值得考虑扩容。若多个槽位都在等同一条链路，先查哪些传输可以推迟。</p>
+          </article>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-ghost" href="cell.html">试算节点失联后还剩几份副本 →</a>
+        </div>
+      </div>
+    </section>
+
     <!-- 核心概念 -->
     <section class="section soft">
       <div class="container">
@@ -102,7 +130,7 @@
             <thead><tr><th>概念</th><th>定义</th></tr></thead>
             <tbody>
               <tr><td><code>Factory</code></td><td>管理面：制品、Profile、Provider、租户、容量、质量与运营治理</td></tr>
-              <tr><td><code>CapacityCell</code></td><td>故障域、调度局部性与资源核算边界（Cell 控制面持有 Run Journal 与预算）</td></tr>
+              <tr><td><code>CapacityCell</code></td><td>Loom 统一管理准入、预算、计量和恢复的一组获配资源。一个 Cell 可容纳多份模型副本，划分时要考虑互连和故障影响范围</td></tr>
               <tr><td><code>Run</code></td><td>长期逻辑工作：Token 工厂为 <code>InferenceRun</code>，Agent 工厂为 <code>AgentRun</code></td></tr>
               <tr><td><code>RuntimeActivation</code></td><td>一次 Provider 执行实例；一个 Run 可有多个 Activation（Loom 与 Warp 的联合事实）</td></tr>
               <tr><td><code>ExecutionQuantum</code></td><td>一次活跃资源租约；一个 run_epoch 内最多一个权威 Quantum</td></tr>
@@ -153,9 +181,9 @@
     <section class="section">
       <div class="container">
         <div class="section-head"><span class="kicker">Scheduling</span><h2>一次阶段切换，三步决策</h2></div><div class="grid cols-3">
-          <article class="card"><span class="card-index">01 / FILTER</span><h3>排除不可行的安排</h3><p>按当前授权、后端能力、数据有效性、租户预算和时限筛选。预计很快的节点也必须满足这些条件。</p></article>
-          <article class="card"><span class="card-index">02 / RANK</span><h3>比较完成时间</h3><p>结合排队、数据就绪、恢复和剩余计算估计完成时间。计入迁移损失和对其他任务的影响。估计过期或不确定时保留可行的原路径。</p></article>
-          <article class="card"><span class="card-index">03 / COMMIT</span><h3>交给节点执行</h3><p>确定本阶段的执行范围与租约，交由 Warp 绑定资源。根据实际完成记录核对估计。节点内的批次与算子仍由引擎安排。</p></article>
+          <article class="card"><span class="card-index">01 / FILTER</span><h3>排除不可行的安排</h3><p>在整组已就绪的副本中，按本阶段的授权、后端能力、租户预算和时限筛选。数据尚未就绪时，只能把该路径列为有期限的等待方案。</p></article>
+          <article class="card"><span class="card-index">02 / RANK</span><h3>比较完成时间</h3><p>取数和排队可以并行时，只计算一次重叠的等待。再加上恢复、剩余计算和迁移代价，检查预取是否挤占其他任务的带宽。估计失效时保留可行的原路径。</p></article>
+          <article class="card"><span class="card-index">03 / COMMIT</span><h3>交给节点执行</h3><p>重验数据和余量，再为本阶段签发租约。两个请求同时看见最后一个执行槽，也只有一个能领到。Warp 在节点上复核并绑定资源，引擎安排批次与算子。</p></article>
         </div>
       </div>
     </section>
@@ -165,7 +193,7 @@
       <div class="container">
         <div class="section-head"><span class="kicker">Validation</span><h2>哪些能力可以验证？</h2></div><div class="grid cols-2">
           <article class="card"><span class="card-index">01 / LOCAL</span><h3>本机参考实现</h3><p>可在本机验证预算与租约、候选条件检查、评分排序以及事件回放。参考流程可以展示一次决策如何产生和记账。</p></article>
-          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>多节点持续负载下的候选选择和迁移收益仍待验证。需要同时检查尾延迟、租户公平性与控制开销。</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>在整组提交前后分别断开一个节点，验证能否查回原决定，失联期间是否重复分配。再用持续负载检查迁移收益、尾延迟和租户公平性。</p></article>
         </div>
       </div>
     </section>
@@ -223,6 +251,6 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
 </body>
 </html>

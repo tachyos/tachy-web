@@ -3,10 +3,10 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>TachyInfer — TachyOS Ecosystem</title>
   <meta name="description" content="Two nodes can match the same prefix yet need different amounts of recomputation. TachyInfer aims to make that difference visible before a scheduler selects a node.">
   <meta name="theme-color" content="#06131d"><meta property="og:title" content="TachyInfer — TachyOS Ecosystem"><meta property="og:description" content="Two nodes can match the same prefix yet need different amounts of recomputation. TachyInfer aims to make that difference visible before a scheduler selects a node."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/tachy-infer.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/tachy-infer.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/tachy-infer.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220c">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/tachy-infer.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/tachy-infer.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/tachy-infer.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261222a">
 </head><body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../tachy-infer.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
-  <header class="page-hero"><div class="container"><span class="kicker">Inference planning</span><h1>TachyInfer</h1><p class="lede">Two nodes can match the same prefix yet need different amounts of recomputation. TachyInfer aims to make that difference visible before a scheduler selects a node.</p><div class="badge-row"><span class="badge">Rust · Apache-2.0</span><span class="badge gray">Local reference implementation</span><a class="badge" href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">github.com/tachyos/tachy-infer ↗</a></div></div></header>
+  <header class="page-hero"><div class="container"><span class="kicker">Inference planning</span><h1>TachyInfer</h1><p class="lede">Two nodes can match the same prefix yet need different amounts of recomputation. TachyInfer aims to make that difference visible before a scheduler selects a node.</p><div class="badge-row"><span class="badge">Rust · Apache-2.0</span><span class="badge gray">Local reference implementation</span><a class="badge" href="#multi-node">Multi-node design ↓</a><a class="badge" href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">github.com/tachyos/tachy-infer ↗</a></div></div></header>
   <main>
     <section class="section argument" id="comparison" aria-labelledby="comparison-title">
       <div class="container">
@@ -48,6 +48,33 @@
         <aside class="reference-card" aria-label="Tachy inference ecosystem technical paper"><div class="reference-mark">[2]</div><div><h3>Tachy Inference Operating System: Connecting Token Factories and Agent Factories through an Open Data Layer</h3><p>Ecosystem technical paper and architecture statement · v0.1.2 · 19 Dec 2026 · Chinese full text</p><p>The article places these judgments within the broader system boundary: data state as a first-class object, InferPlan as an immutable control-plane plan, StateContract as the link between data identity and recovery sets, and BackendVariant as backend evidence. Framework-local optimizations cannot alter cross-layer lease, completion, or Replay facts.</p></div><a class="ref-link paper-link" href="../papers/tachy-inference-ecosystem.html" aria-label="Read the Tachy inference ecosystem paper">Read the paper →</a></aside>
       </div>
     </section>
+
+    <section class="section dark" id="multi-node" aria-labelledby="multi-node-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Multi-node service · Design target</span>
+          <h2 id="multi-node-title">Why can a model fail to fit with memory to spare?</h2>
+          <p>Suppose four device partitions have 80 GB each. Four parallel workers, or ranks, need 84, 66, 66 and 66 GB at peak. The layout needs only 282 GB of the available 320 GB, but the first rank exceeds its limit by 4 GB. This placement fails.</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card">
+            <h3>Check each rank</h3>
+            <p>For each plan and backend, TachyInfer accounts for weight shards, KV, communication buffers and workspaces. It checks shared device totals and connectivity between ranks. Loom selects devices and Warp verifies local assignments.</p>
+          </article>
+          <article class="card">
+            <h3>Check for overlap</h3>
+            <p>In a separate example, 12 GiB is available. An 8 GiB workspace and 6 GiB of preparation for the next stage need 14 GiB if they overlap. Deferring preparation until the last reader exits can allow reuse.</p>
+          </article>
+          <article class="card">
+            <h3>Check what decode needs</h3>
+            <p>An authorized contiguous prefix can be staged in the queue. For state that prefill has yet to produce, reserve space and bandwidth. Before decode, check each shard’s origin, position, layout and visibility at its destination. If any are missing, wait, stop or use an approved, verified recomputation path.</p>
+          </article>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-ghost" href="cell.html#handoff">See how the last shard affects start time →</a>
+        </div>
+      </div>
+    </section>
     <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">Contracts</span><h2>Composition of the inference contracts</h2></div><div class="grid cols-2">
       <article class="card"><h3><code>ModelGraphArtifact</code></h3><p>An immutable artifact containing the model graph, weights, provenance, framework version, graph digest, compiler revision, and signature. Graph digest and weight integrity are verified independently.</p></article>
       <article class="card"><h3><code>InferPlan</code></h3><p>A verifiable execution plan compiled from the graph and state contract: input and output layouts, state reads, update laws, guards, numerical tolerance, Provider candidates, Replay conditions, tenant scope, environment epoch, policy version, and signature. Compilation belongs to the control plane or a stage boundary; per-token execution consumes the validated immutable plan.</p></article>
@@ -70,7 +97,7 @@
       <div class="container">
         <div class="section-head"><span class="kicker">Validation</span><h2>What can you verify today?</h2></div><div class="grid cols-2">
           <article class="card"><span class="card-index">01 / LOCAL</span><h3>Local reference implementation</h3><p>A deterministic executor compares incremental results with full replay for token-local, sliding-window, fixed recurrence and prefix-summary examples.</p></article>
-          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>Cluster validation needed</h3><p>Automatic analysis of real models, cross-engine execution and end-to-end performance still require validation. The examples and cited research provide no hardware benchmark for TachyInfer.</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>Cluster validation needed</h3><p>Test loading, startup, output and subsequent state correctness, and deadline compliance separately on real models and backends. Measure peak memory per rank, communication waits and end-to-end latency.</p></article>
         </div>
       </div>
     </section>
@@ -80,5 +107,5 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js?v=20261222a"></script>
 </body></html>

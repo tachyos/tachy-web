@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/loom-orchestrator.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/loom-orchestrator.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/loom-orchestrator.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220c">
 </head><body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../loom-orchestrator.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
-  <header class="page-hero"><div class="container"><span class="kicker">Cluster scheduling</span><h1>Loom Orchestrator</h1><p class="lede">Two requests can take the same GPU time yet need different priorities. Loom aims to allocate capacity between inference and tool calls based on the work left in each task.</p><div class="badge-row"><span class="badge">Rust · Apache-2.0</span><span class="badge gray">Local reference implementation</span><a class="badge" href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">github.com/tachyos/loom-orchestrator ↗</a></div></div></header>
+  <header class="page-hero"><div class="container"><span class="kicker">Cluster scheduling</span><h1>Loom Orchestrator</h1><p class="lede">Two requests can take the same GPU time yet need different priorities. Loom aims to allocate capacity between inference and tool calls based on the work left in each task.</p><div class="badge-row"><span class="badge">Rust · Apache-2.0</span><span class="badge gray">Local reference implementation</span><a class="badge" href="#multi-node">Multi-node design ↓</a><a class="badge" href="https://github.com/tachyos/loom-orchestrator" target="_blank" rel="noopener">github.com/tachyos/loom-orchestrator ↗</a></div></div></header>
   <main>
     <section class="section argument" id="comparison" aria-labelledby="comparison-title">
       <div class="container">
@@ -46,8 +46,35 @@
         </div>
       </div>
     </section>
+
+    <section class="section dark" id="multi-node" aria-labelledby="multi-node-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Multi-node service · Design target</span>
+          <h2 id="multi-node-title">Can four idle nodes host another replica?</h2>
+          <p>Suppose each replica needs four nodes on the same high-speed fabric. Two idle nodes on each of two separate fabrics cannot form a replica. Four idle nodes on one fabric could.</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card">
+            <h3>Can the group form?</h3>
+            <p>Loom reserves the entire group within one Cell according to the inference plan. Once every node confirms preparation, the Cell records a single deployment decision. Recovery checks that decision before allocating anything again.</p>
+          </article>
+          <article class="card">
+            <h3>Can the replica take requests?</h3>
+            <p>Every required member of this deployment must activate and pass communication and output checks. Multiple endpoints for one replica count toward capacity only once.</p>
+          </article>
+          <article class="card">
+            <h3>Can this request start?</h3>
+            <p>Check execution slots, KV headroom and data readiness for this stage. If slots stay busy and data arrives on time, consider scaling out. If slots wait on the same link, first look for transfers to defer.</p>
+          </article>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-ghost" href="cell.html">Count surviving replicas after a node failure →</a>
+        </div>
+      </div>
+    </section>
     <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">Concepts</span><h2>Key objects in the design</h2></div><div class="table-wrap"><table><thead><tr><th>Concept</th><th>Definition</th></tr></thead><tbody>
-      <tr><td><code>Factory</code></td><td>Management plane for artifacts, Profiles, Providers, tenants, capacity, quality, and operational governance</td></tr><tr><td><code>CapacityCell</code></td><td>Failure domain, scheduling locality, and resource-accounting boundary; its control plane holds the Run Journal and budgets</td></tr><tr><td><code>Run</code></td><td>A long-lived logical unit of work: InferenceRun in a token factory or AgentRun in an agent factory</td></tr><tr><td><code>RuntimeActivation</code></td><td>One Provider execution instance; a Run may have multiple Activations as joint Loom and Warp facts</td></tr><tr><td><code>ExecutionQuantum</code></td><td>A bounded active-resource lease; at most one authoritative Quantum per run_epoch</td></tr><tr><td><code>Continuation</code></td><td>A serializable recovery position for releasing resources on long waits and migrating at safe points</td></tr><tr><td><code>ToolRun</code></td><td>A controlled tool invocation and its side effects: persisted intent, lease, execution, and result publication</td></tr><tr><td><code>UsageRecord</code></td><td>Asynchronous ledger of resources, quality, useful output, and side effects, outside the Factory hot path</td></tr><tr><td><code>run_epoch</code></td><td>Incremented on migration, Cell transition, or takeover; writes from older epochs are rejected</td></tr><tr><td><code>Warp Factor</code></td><td>Expected benefit relative to a baseline, with environment epoch, calibration source, confidence, and expiry; used only after hard constraints pass</td></tr>
+      <tr><td><code>Factory</code></td><td>Management plane for artifacts, Profiles, Providers, tenants, capacity, quality, and operational governance</td></tr><tr><td><code>CapacityCell</code></td><td>A set of resources under one Loom authority for admission, budgets, accounting and recovery. A Cell can host several replicas. Its boundaries take connectivity and failure impact into account.</td></tr><tr><td><code>Run</code></td><td>A long-lived logical unit of work: InferenceRun in a token factory or AgentRun in an agent factory</td></tr><tr><td><code>RuntimeActivation</code></td><td>One Provider execution instance; a Run may have multiple Activations as joint Loom and Warp facts</td></tr><tr><td><code>ExecutionQuantum</code></td><td>A bounded active-resource lease; at most one authoritative Quantum per run_epoch</td></tr><tr><td><code>Continuation</code></td><td>A serializable recovery position for releasing resources on long waits and migrating at safe points</td></tr><tr><td><code>ToolRun</code></td><td>A controlled tool invocation and its side effects: persisted intent, lease, execution, and result publication</td></tr><tr><td><code>UsageRecord</code></td><td>Asynchronous ledger of resources, quality, useful output, and side effects, outside the Factory hot path</td></tr><tr><td><code>run_epoch</code></td><td>Incremented on migration, Cell transition, or takeover; writes from older epochs are rejected</td></tr><tr><td><code>Warp Factor</code></td><td>Expected benefit relative to a baseline, with environment epoch, calibration source, confidence, and expiry; used only after hard constraints pass</td></tr>
     </tbody></table></div></div></section>
     <section class="section dark"><div class="container"><div class="section-head"><span class="kicker">Architecture</span><h2>Control-plane layers and control loops</h2><p>Versioned facts and bounded leases connect the Provider loop, the Cell loop for Runs and recovery, and the Factory loop for Profiles, capacity, versions, and long-term quotas.</p></div><div class="arch" data-theme="dark">
       <div class="arch-layer"><div class="tag"><span class="num">F</span>Factory management plane</div><div class="desc">RuntimeProfile · Provider Registry · artifact catalog · policy · UsageRecord · audit · capacity</div></div><div class="arch-arrow">↓</div>
@@ -58,9 +85,9 @@
     <section class="section">
       <div class="container">
         <div class="section-head"><span class="kicker">Scheduling</span><h2>Three steps at a stage boundary</h2></div><div class="grid cols-3">
-          <article class="card"><span class="card-index">01 / FILTER</span><h3>Check eligibility</h3><p>Check permissions, backend capabilities, data validity, tenant budgets and deadlines before comparing candidates.</p></article>
-          <article class="card"><span class="card-index">02 / RANK</span><h3>Estimate completion</h3><p>Account for queues, data readiness, restore time, remaining work and effects on other tasks. Favor a feasible existing path when estimates are stale or uncertain.</p></article>
-          <article class="card"><span class="card-index">03 / COMMIT</span><h3>Hand off to the node</h3><p>Issue a bounded lease for this stage. Warp binds the resources. Compare estimates with actual outcomes. Batching and kernels remain local to the engine.</p></article>
+          <article class="card"><span class="card-index">01 / FILTER</span><h3>Check eligibility</h3><p>Consider only fully ready groups. Check stage permissions, backend capabilities, tenant budgets and deadlines. If data is still in flight, consider only a time-limited wait for that path.</p></article>
+          <article class="card"><span class="card-index">02 / RANK</span><h3>Estimate completion</h3><p>Count overlapping queue and transfer time once. Add restore time, remaining work and migration costs. Check how prefetch affects other traffic. Favor a feasible existing path if estimates expire.</p></article>
+          <article class="card"><span class="card-index">03 / COMMIT</span><h3>Hand off to the node</h3><p>Recheck data and capacity before issuing a stage lease. Two requests may see the last slot, but only one can claim it. Warp verifies and binds resources on the node. The engine schedules batches and kernels.</p></article>
         </div>
       </div>
     </section>
@@ -68,7 +95,7 @@
       <div class="container">
         <div class="section-head"><span class="kicker">Validation</span><h2>What can you verify today?</h2></div><div class="grid cols-2">
           <article class="card"><span class="card-index">01 / LOCAL</span><h3>Local reference implementation</h3><p>Local tests cover budgets, leases, candidate eligibility, ranking and event replay. The reference path shows how a decision is made and recorded.</p></article>
-          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>Cluster validation needed</h3><p>Validate selection and migration under sustained multi-node load, including tail latency, tenant fairness and control overhead.</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>Cluster validation needed</h3><p>Disconnect one node before and after the group commits. Check that recovery retrieves the decision and avoids double allocation. Test migration under sustained load, including tail latency and tenant fairness.</p></article>
         </div>
       </div>
     </section>
@@ -78,5 +105,5 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js?v=20261222a"></script>
 </body></html>

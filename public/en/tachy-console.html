@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/tachy-console.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/tachy-console.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/tachy-console.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220c">
 </head><body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../tachy-console.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
-  <header class="page-hero"><div class="container"><span class="kicker">Cluster operations</span><h1>Tachy Console</h1><p class="lede">Two releases with identical call success rates can deliver very different numbers of tasks on time. Tachy Console starts with the submitted task and connects attempts, delivery and the effects of a change.</p><div class="badge-row"><span class="badge">Rust · Apache-2.0</span><span class="badge gray">Local reference implementation</span><a class="badge" href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">github.com/tachyos/tachy-console ↗</a></div></div></header>
+  <header class="page-hero"><div class="container"><span class="kicker">Cluster operations</span><h1>Tachy Console</h1><p class="lede">Two releases with identical call success rates can deliver very different numbers of tasks on time. Tachy Console starts with the submitted task and connects attempts, delivery and the effects of a change.</p><div class="badge-row"><span class="badge">Rust · Apache-2.0</span><span class="badge gray">Local reference implementation</span><a class="badge" href="#multi-node">Multi-node design ↓</a><a class="badge" href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">github.com/tachyos/tachy-console ↗</a></div></div></header>
   <main>
     <section class="section argument" id="comparison" aria-labelledby="comparison-title">
       <div class="container">
@@ -46,6 +46,33 @@
         </div>
       </div>
     </section>
+
+    <section class="section dark" id="multi-node" aria-labelledby="multi-node-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Multi-node service · Design target</span>
+          <h2 id="multi-node-title">Which tasks did a node failure affect?</h2>
+          <p>Consider a drill with eight nodes, two four-node replicas and 100 synthetic requests. One required node in the first replica drops out. Only the second replica remains intact. Console should let an operator trace a drop in factory output to a task and back to the cluster at the time of failure.</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card">
+            <h3>Inspect the factory</h3>
+            <p>Use the deployment at the time to map nodes and shared links to replicas. Show admission status, remaining capacity per stage and pending cleanup separately. Apply access rules before aggregating device hours and useful output over the same interval.</p>
+          </article>
+          <article class="card">
+            <h3>Trace a task</h3>
+            <p>For each attempt, show the slot queue alongside data preparation. Mark when the last required shard becomes visible to its target device, when work starts and when it publishes. Keep earlier assignments across retries. Mark intervals unknown when evidence is missing or clocks cannot be aligned.</p>
+          </article>
+          <article class="card">
+            <h3>Preview a drain</h3>
+            <p>Check which replicas would remain intact and which tasks would need to move. A change in membership or a gap in critical data invalidates both preview and approval. Refreshing queries the original command without submitting it again.</p>
+          </article>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-ghost" href="cell.html#outcomes">See how retries, delivery and resource use are counted →</a>
+        </div>
+      </div>
+    </section>
     <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">APIs</span><h2>Query and mutation APIs</h2></div><div class="grid cols-2">
       <article class="card"><h3>Query API · read-only</h3><p>Reads materialized projections of RunEvent, Activation, Completion, UsageRecord, and other events outside the hot path. Responses include <code>as_of_version</code>, <code>as_of_time</code>, and <code>freshness</code> so callers know which projection version they are reading.</p></article>
       <article class="card"><h3>Command API · controlled mutation</h3><p>A <code>ControlCommand</code> passes proposal, identity and scope checks, target-version validation, hard-constraint and policy checks, risk classification, human or deterministic automatic approval, Loom command, Warp execution grant, result verification, and audit. <code>expected_version</code>, <code>idempotency_key</code>, and <code>expires_at</code> prevent stale, duplicate, and expired commands.</p></article>
@@ -56,13 +83,13 @@
       <div class="card" style="background:rgba(13,34,46,.78);border-color:rgba(140,232,222,.15)"><h3 style="color:#E4F0F2">Dual authorization</h3><p style="color:#9DB4BC">High and Critical operations bind two distinct human subjects. Models, services, and the original proposer cannot serve as the second reviewer.</p></div>
     </div></div></section>
     <section class="section"><div class="container"><div class="section-head"><span class="kicker">Plan Workbench</span><h2>Model deployment through reviewed plans</h2><p>People and models submit <code>PlanDraft</code> objects. A deterministic Planner produces an immutable <code>DeploymentPlan</code>; model output never becomes a deployment plan directly.</p></div><div class="table-wrap"><table><thead><tr><th>Object</th><th>Responsibility</th></tr></thead><tbody>
-      <tr><td><code>ModelArtifactManifest</code></td><td>Weight shards, tokenizer, signatures, digests, license, SBOM, and provenance. A controlled Artifact Service downloads only from allowlisted sources.</td></tr><tr><td><code>DeploymentPlan</code></td><td>An immutable deployment plan. Stage validates artifacts into an isolated cache; activate connects business traffic. Supports dry-run, approval, and rollback.</td></tr><tr><td><code>EvidenceBundle</code></td><td>Deployment evidence including canary activation, health checks, correctness results, and performance validation material.</td></tr><tr><td><code>AuditEvent</code></td><td>Append-only events; corrections create new events through correction_of. Links traces, commands, proposals, Runs, epochs, and policy versions.</td></tr>
+      <tr><td><code>ModelArtifactManifest</code></td><td>Weight shards, tokenizer, signatures, digests, license, SBOM, and provenance. A controlled Artifact Service downloads only from allowlisted sources.</td></tr><tr><td><code>DeploymentPlan</code></td><td>An immutable deployment plan. Staging places verified artifacts in an isolated cache. Activation starts the deployment. Traffic can flow only once the whole group is ready.</td></tr><tr><td><code>EvidenceBundle</code></td><td>Deployment evidence including canary activation, health checks, correctness results, and performance validation material.</td></tr><tr><td><code>AuditEvent</code></td><td>Append-only events; corrections create new events through correction_of. Links traces, commands, proposals, Runs, epochs, and policy versions.</td></tr>
     </tbody></table></div></div></section>
     <section class="section soft">
       <div class="container">
         <div class="section-head"><span class="kicker">Validation</span><h2>What can you verify today?</h2></div><div class="grid cols-2">
           <article class="card"><span class="card-index">01 / LOCAL</span><h3>Local reference implementation</h3><p>Local tests cover proposals, permission and version checks, risk approvals, audit and deployment drafts. Viewing, approving and executing are separate operations.</p></article>
-          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>Cluster validation needed</h3><p>Cross-component tracing, attributing changes in performance and observation overhead need real cluster tests. Existing tools may already answer these questions.</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>Cluster validation needed</h3><p>Use real acknowledgments to trace a task back to the same factory snapshot. Check access scope, command status and outstanding allocations after a tenant switch, a lost response or a query service restart.</p></article>
         </div>
       </div>
     </section>
@@ -72,5 +99,5 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js?v=20261222a"></script>
 </body></html>

@@ -46,7 +46,7 @@
           <h3>部署时，先验证稳定的部分</h3>
           <p>少数模型长期运行时，运营者可以按模型划分节点池，也可以让依赖兼容的服务共享一台机器。我们计划基于 Ubuntu LTS 开发节点系统，在部署和变更时一并验证内核、驱动、运行库、模型与引擎。</p>
           <h3>运行时，按任务阶段分配资源</h3>
-          <p>一次推理可能只用几秒，整个任务却要等很久才能收到工具回执。让权重留在显存里，保留值得恢复的状态，把已经可以复用的空间交给排队请求。服务的寿命与一次请求占用资源的时间由此分开。</p>
+          <p>一次推理可能只用几秒，整个任务却要等很久才能收到工具回执。让权重留在显存里，保留值得恢复的状态，把已经可以复用的空间交给排队请求。此时也可为下一阶段<a href="cell.html#handoff">提前准备已获准的前缀</a>。工具还没返回的内容要等实际结果。</p>
           <h3>交付后，核对整组机器的产出</h3>
           <p>如果少算一次前缀，多出的传输却拖慢了其他请求，就要把这笔损失计入总成本。比较时，空闲、预留、重试和故障恢复都占用集群预算。</p>
           <p><a href="ecosystem.html#architecture">沿一项任务看各层怎样协作 →</a></p>
@@ -58,7 +58,7 @@
       <div class="section-head essay">
         <span class="kicker">Capacity</span>
         <h2>解码节点更多，吞吐上限为什么反而更低？</h2>
-        <p>设八台相同的服务器共同运行一个模型。每个请求先做预填充，读完输入，随后把计算状态传给解码节点，生成完整答案。整组机器每秒能完成的请求数，受能力最低的环节限制。</p>
+        <p>假设八台服务器规格相同，每台都能独立承担预填充或解码。每个请求先做预填充，读完输入，随后把计算状态传给解码节点，生成完整答案。整组机器每秒能完成的请求数，受能力最低的环节限制。</p>
         <p>假设每台预填充节点每秒能处理 60 个请求，每台解码节点能完成 20 个。节点间的共享链路每秒能传完 105 份状态。把预填充节点从四台减到两台，解码节点就从四台增至六台。</p>
         <p><strong>此时两端每秒都能处理 120 个请求，链路却只能交接 105 份状态。</strong>再挪一台去解码，预填充只能供给 60 个请求。此时加速解码，对提高整池上限没有帮助。</p>
         <p>回到两台预填充、六台解码的配置。要让两端都达到每秒 120 个请求，可以增加链路的有效带宽。若带宽固定且传输量是唯一瓶颈，每个请求至少要少传 <strong class="formula">1 − 105/120 = 12.5%</strong>。<a href="tachy-infer.html#comparison">模型允许省去哪部分状态？</a></p>
@@ -75,7 +75,7 @@
         <p>计算方法取三项中的最小值。试着改变分组，观察上限是否跟着变化。</p>
       </div>
     </div>
-    <div class="container"><p class="scope-note">这个算例假设请求相同、供给充足、各阶段可并行处理不同请求，忽略切换成本。在四台预填充、四台解码时，上限是每秒 80 个请求。真实系统还要计入批处理、排队和迁移开销，核对有多少请求同时满足首词元时延与后续生成速度要求。<a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe</a> 研究了分离两阶段后的有效吞吐，<a href="https://docs.nvidia.com/dynamo/knowledge-base/modular-components/planner/overview">NVIDIA Dynamo</a> 已能分别调整两类副本。Tachy 的额外价值要在这些能力已经启用的条件下验证。</p></div>
+    <div class="container"><p class="scope-note">若一个阶段需要多台机器协同，就要按<a href="cell.html">完整副本</a>的实测能力重新分组和计数。这个算例假设请求相同、供给充足、各阶段可并行处理不同请求，忽略切换成本。在四台预填充、四台解码时，上限是每秒 80 个请求。真实系统还要计入批处理、排队和迁移开销，核对有多少请求同时满足首词元时延与后续生成速度要求。<a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe</a> 研究了分离两阶段后的有效吞吐，<a href="https://docs.nvidia.com/dynamo/knowledge-base/modular-components/planner/overview">NVIDIA Dynamo</a> 已能分别调整两类副本。Tachy 的额外价值要在这些能力已经启用的条件下验证。</p></div>
     </section>
 
     <section class="section" id="handoff"><div class="container">
@@ -155,6 +155,6 @@
   </main>
 
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">面向新一代智算集群的<br>开放数据接口与开源执行系统。</p></div><div><h4>生态组件</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>资源</h4><ul><li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li><li><a href="docs.html">文档中心</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div><div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div></div><div class="footer-motto"><span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
   <script src="assets/js/capacity.js?v=20261221a"></script>
 </body></html>

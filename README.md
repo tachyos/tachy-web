@@ -2,7 +2,7 @@
 
 TachyOS 开源项目官方网站。站点采用 **Fastify + 多页面 HTML + 原生 CSS / JavaScript**，无需前端构建链；生产环境由 Nginx 提供反向代理、HTTPS 与安全策略，Certbot 自动申请和续期证书。
 
-网站介绍智算集群中的任务调度、节点执行、推理计划与运营验证，提供 Loom Orchestrator、Warp Runtime、TachyInfer、Tachy Console 四个开源组件的入口，以及 Tachy Data Layer 公开规范和标准系统介绍。
+网站通过多机推理、智能体任务与具身智能训练介绍集群的部署、调度和恢复。读者可从八节点故障演练进入 Loom Orchestrator、Warp Runtime、TachyInfer 和 Tachy Console 四个开源组件，也可独立阅读 Tachy Data Layer 公开规范和标准系统介绍。
 
 ## 目录结构
 
@@ -12,8 +12,9 @@ tachy-web/
 ├── package.json               # Node.js 依赖与运行脚本
 ├── public/
 │   ├── index.html             # 首页与三种执行路径的交互算例
+│   ├── cell.html              # 八节点故障演练、分片就绪与任务核账
 │   ├── vision.html            # 设计哲学
-│   ├── ecosystem.html         # 组件职责、五张生态动态图和标准系统
+│   ├── ecosystem.html         # 五张生态动态图、具身训练恢复与标准系统
 │   ├── loom-orchestrator.html # 编排与资源承诺
 │   ├── warp-runtime.html      # 节点执行与隔离
 │   ├── tachy-infer.html       # 推理契约与论文引用
@@ -60,13 +61,23 @@ npm test
 - 中文页面位于 `public/*.html`，英文页面位于 `public/en/*.html`，两者均为独立静态 HTML。
 - 导航提供对应页面的中英文切换，不依赖浏览器端即时翻译，也不进行强制语言跳转。
 - 每页包含 `hreflang="zh-CN"`、`hreflang="en"` 与 `x-default` 链接；`sitemap.xml` 同时收录中英文 URL。
+- 双语章节沿用相同的 HTML ID，语言切换时保留当前锚点。数据层中文规范独有的编号章节切换到英文时回到概览。
+
+## 维护多机推理演练
+
+[多机推理](public/cell.html)与[英文版](public/en/cell.html)使用同一份 `public/assets/js/cell.js`。无脚本时页面保留默认条件、计算结果和异常说明。演练只解释设计，所有数值均为假设。
+
+- 八台服务器每台八张卡。固定分组，分别计算两份四机副本与一份八机副本的可用数。只计成员齐全的已部署副本。切换一个节点代表在不同故障假设之间比较。
+- `#handoff` 从入队起同时计算排队和取数。脚本读取各分片的 `data-ms`，以执行槽和最后一片必需数据都就绪的时刻作为最早开工时间。修改时同时更新静态条形图、默认结果和取消时序。
+- `#outcomes` 分开核算任务历时、各次尝试的设备占用和去重后的合格产出。组件页的 `#multi-node`、规范页的 `#shard-handoff` 与生态页的 `#embodied-training` 各自说明对应的设计和验证范围。
+- `npm test` 检查双语页面的站内引用和算例，枚举 256 种节点组合与全部滑块取值。
 - 修改页面内容时应同步更新对应语言版本，英文资源通过 `../assets/` 复用同一设计系统。
 
 ## 维护愿景页
 
 中英文 [愿景](public/vision.html) 的 `#native-stack` 展示目标架构。节点发行版计划基于 Ubuntu LTS，实际可用性以公开发布和硬件验证为准。用 `tools/diagrams/native-stack.mjs` 维护桌面与窄屏两种布局，使用下节同一条绘图命令生成四个静态 SVG。Loom 和 TachyAware 同层，TachyInfer 与 Warp 并列。图表示职责，避免画成每次请求的串行调用链。
 
-`#capacity` 是假设算例。八台服务器分配给预填充和解码，取两组容量与共享链路上限的最小值。修改时同步中英文文字、无脚本默认值、`public/assets/js/capacity.js` 与全分组测试。分开陈述理论上界和实测有效产出。
+`#capacity` 假设每台服务器可独立承担预填充或解码。把八台服务器分给两个阶段，取两组容量与共享链路上限的最小值。修改时同步中英文文字、无脚本默认值、`public/assets/js/capacity.js` 与全分组测试。分开陈述理论上界和实测有效产出。
 
 ## 维护生态动态图
 

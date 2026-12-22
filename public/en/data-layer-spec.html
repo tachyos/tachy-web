@@ -41,6 +41,9 @@
     .spec-content .spec-diagram img { display: block; width: 100%; }
     .spec-content .spec-lead a { color: #0b5856; text-decoration: underline; }
     .spec-content .spec-table { max-width: 100%; }
+    .prefix-table table { min-width: 0; }
+    .prefix-table th, .prefix-table td { padding: 9px 6px; text-align: center; white-space: normal; }
+    .prefix-table .gap { background: #fbf1dd; color: #80551a; font-weight: 600; }
     @media (max-width: 560px) { .spec-content .spec-diagram { padding: 6px; } }
   </style>
 </head>
@@ -48,7 +51,7 @@
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../data-layer-spec.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
   <header class="page-hero"><div class="container"><span class="kicker">Open data contract · SPEC v0.8 · 20 December 2026</span><h1>Tachy Data Layer SPEC</h1><p class="lede">How to request data, verify that a consumer can use it and handle partial results, failures and cancellation.</p></div></header>
   <main class="section"><div class="container spec-content">
-    <div class="spec-lead">Version 0.8 clarifies cache identity, isolation, optional hints, prefix units and idempotent completion without changing the wire format. “Must”, “should” and “may” mark requirements, recommendations and options. See the <a href="../data-layer-spec.html#spec-13">full field definitions in Chinese</a>. Product support varies by release.</div>
+    <div class="spec-lead">Version 0.8 clarifies cache identity, isolation, optional hints, prefix units and idempotent completion without changing the wire format. “Must”, “should” and “may” mark requirements, recommendations and options. Product support varies by release. See the <a href="#shard-handoff">two-shard example</a> or the <a href="../data-layer-spec.html#spec-13">full field definitions in Chinese</a>.</div>
 
     <h2>1. Purpose and boundary</h2>
     <p>Inference engines, training systems and agent platforms can implement the interfaces independently, with their existing storage and orchestration systems. Each implementation must preserve object identity, readiness, error and persistence semantics. Adopting this open specification does not imply external certification.</p>
@@ -102,7 +105,23 @@
     <p>Verify the same <code>tenant_id</code> and <code>isolation_domain</code> across the protected object, transfer binding and current authorization for every source, destination buffer and attempt. A batch cannot inherit permission from its first item. Reject any path that cannot provide this evidence. Export to another domain requires separate authorization and a new destination object version.</p>
     <h3>Count consecutive blocks</h3>
     <p><code>hit_prefix_blocks</code> counts verified blocks from the start of the requested range to the first gap. A full hit has no gap. To convert to tokens, check block geometry, offsets, valid tail length and arithmetic overflow. Ignore legacy <code>hit_prefix_length</code> values with unknown units. Never report partial delivery as full readiness.</p>
-    <p>For example, 45 tokens occupy three blocks of up to 16 tokens. If blocks 0 and 2 are present but block 1 is missing, <code>hit_prefix_blocks = 1</code>. The first missing token is at offset 16. The final 13 tokens cannot extend the prefix across the gap.</p>
+    <h3 id="shard-handoff">Design example · How much of the prefix can both shards use?</h3>
+    <p>Suppose two parallel shards each need KV state for the same 45 tokens in blocks of up to 16 tokens. Target A can see all three blocks. Target B lacks the middle block.</p>
+    <div class="spec-table prefix-table"><table aria-label="Buffer visibility by token offset for two shards">
+      <thead><tr><th scope="col">Token offsets</th><th scope="col">Target A</th><th scope="col">Target B</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">0–15</th><td>Visible</td><td>Visible</td></tr>
+        <tr><th scope="row">16–31</th><td>Visible</td><td class="gap">Missing</td></tr>
+        <tr><th scope="row">32–44</th><td>Visible</td><td>Visible</td></tr>
+      </tbody>
+    </table></div>
+    <p>The <strong>common prefix is only 16 tokens</strong>. At target B, the first gap starts at offset 16, so <code>hit_prefix_blocks = 1</code>. Both targets can see the final 13 tokens, but those tokens cannot extend the prefix across the gap.</p>
+    <p>With <code>all_or_nothing</code> visibility, delivery waits for the missing block. With <code>incremental</code> visibility, the first 16 tokens can be delivered early only if the consumer supports partial reads and that range has its own completion evidence. When shards cover different layers or ranges, check each dependency in the plan.</p>
+    <ul>
+      <li>Exec lists the source version, layout, range and dependencies for each target. Connector checks the attempt’s authorization, buffer registration generation and device synchronization. A duplicate completion from A cannot fill the gap at B.</li>
+      <li>Once cancellation takes effect, block new reads for that attempt. Release the original buffer only after production, transfer and device access finish and the last reader exits. A late completion cannot free a new allocation at the same address.</li>
+    </ul>
+    <p>This <a href="cell.html#handoff">multi-node handoff design</a> illustrates v0.8 without adding requirements. Local prototypes cover a load plan for one host memory range, prefix checks and reader tracking. Multi-node delivery across shards and synchronization on real devices still need validation.</p>
     <h3>Replay the same record exactly</h3>
     <p>Replaying a <code>completion_ref</code> requires identical original fields and bindings, including the actual path, bytes, backend, status, synchronization and generation. Numerical tolerances never apply. Readiness proves only that the specified data was usable for that operation. It cannot establish model quality, external side effects or a future lease.</p>
 
@@ -128,6 +147,6 @@
     <div class="spec-cta"><h3>Full specification in Chinese</h3><p>Version 0.8 includes field types, required values, lifecycle rules, status codes and error handling.</p><a href="../data-layer-spec.html#spec-13">Object definitions →</a><a href="../data-layer-spec.html#spec-49">Load sequence →</a><a href="../data-layer-spec.html#spec-82">Failure matrix →</a></div>
   </div></main>
   <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
-  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/main.js?v=20261222a"></script>
 </body>
 </html>

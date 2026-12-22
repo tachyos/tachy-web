@@ -10,7 +10,7 @@
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/docs.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/docs.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/docs.html">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261220c">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261222a">
 </head>
 <body>
 
@@ -39,7 +39,7 @@
     <div class="container">
       <span class="kicker">Docs</span>
       <h1>文档中心</h1>
-      <p class="lede">一份报告被反复提问，哪些计算可以沿用？智能体等待工具返回时，哪些资源可以交给下一项任务？从这两个问题出发，读懂 Tachy 如何协调数据和计算。</p>
+      <p class="lede">从<a href="cell.html">八节点故障演练</a>了解模型如何跨机部署。跟着一次请求，查阅计算计划、<a href="data-layer-spec.html#shard-handoff">分片交付</a>和任务恢复的设计。</p>
     </div>
   </header>
 
@@ -84,7 +84,7 @@
         </div>
         <div class="grid cols-4">
           <article class="card"><h3><a href="tachy-infer.html">先看哪些计算可以省</a></h3><p>TachyInfer 从模型下一步要读取的状态出发，判断哪些历史计算仍然有效，何时必须重算。</p></article>
-          <article class="card"><h3><a href="loom-orchestrator.html">再选在哪里继续</a></h3><p>Loom 比较留在原节点的排队时间与换节点的数据准备和恢复时间。命中缓存的节点也可能最忙。</p></article>
+          <article class="card"><h3><a href="loom-orchestrator.html">再看谁能接单</a></h3><p>Loom 确认整组副本就绪，给当前阶段分配份额。TachyAware 在获准的服务入口中选路。</p></article>
           <article class="card"><h3><a href="warp-runtime.html">看节点如何交还资源</a></h3><p>Warp 让一个阶段用完的执行槽或显存有机会被其他请求使用，同时保留恢复任务所需的状态引用。</p></article>
           <article class="card"><h3><a href="tachy-console.html">最后核对实际结果</a></h3><p>Console 将排队、搬运、执行和恢复时间与结果关联起来，帮助判断哪项调整缩短了等待。</p></article>
         </div>
@@ -172,7 +172,8 @@
               <tr><td><code>Warp Profile</code> / <code>RuntimeProfile</code></td><td>曲率配置</td><td>固定版本的执行后端、制品、能力与安全配置</td></tr>
               <tr><td><code>Warp Capsule</code> / <code>Continuation</code></td><td>曲率封装 / 续体</td><td>恢复任务的位置和相关状态引用</td></tr>
               <tr><td><code>Warp Factor</code></td><td>曲率因子</td><td>相对于基线的预期收益，有置信度和有效期，须用实测检验</td></tr>
-              <tr><td><code>Factory</code> / <code>CapacityCell</code></td><td>工厂 / 容量单元</td><td>工厂管理整体容量和策略，容量单元负责局部调度和资源核算</td></tr>
+              <tr><td><code>Factory</code> / <code>CapacityCell</code></td><td>工厂 / 计算准入域</td><td>工厂规划长期容量和策略。Loom 在一个域内统一管理准入、预算与恢复。存储域另行划分</td></tr>
+              <tr><td><code>ModelInstance</code></td><td>模型实例</td><td>共同运行指定模型的一组进程。<a href="cell.html#deployment">完整副本</a>可以同时服务多个请求</td></tr>
               <tr><td><code>run_epoch</code> / <code>fencing</code></td><td>运行纪元 / 旧执行隔离</td><td>任务切换执行权后，用新的纪元拒绝旧执行的迟到写入</td></tr>
               <tr><td><code>InferPlan</code> / <code>StateContract</code> / <code>BackendVariant</code></td><td>推理计划 / 状态契约 / 后端变体</td><td>描述如何计算、可沿用的状态，以及哪种后端实现适用</td></tr>
               <tr><td><code>ProofStatus</code></td><td>证明状态</td><td>记录状态复用的证明程度，帮助判断何时需要完整回放</td></tr>
@@ -231,6 +232,6 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
 </body>
 </html>

@@ -233,7 +233,6 @@
       if (i === index) links[i].setAttribute("aria-current", "location");
       else links[i].removeAttribute("aria-current");
     });
-    if (language) language.hash = links[index].hash;
 
     const src = figure.querySelector("img").src;
     try {
@@ -250,7 +249,9 @@
   links.forEach(link => link.addEventListener("click", event => {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    // pushState skips the hashchange handler in main.js.
     if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    if (language) language.hash = link.hash;
     select();
   }));
   gallery.querySelector(".eco-nav").addEventListener("keydown", event => {

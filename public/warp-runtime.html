@@ -43,6 +43,7 @@
       <div class="badge-row">
         <span class="badge">Rust · Apache-2.0</span>
         <span class="badge gray">本机参考实现</span>
+        <a class="badge" href="#multi-node">多机服务设计 ↓</a>
         <a class="badge" href="https://github.com/tachyos/warp-runtime" target="_blank" rel="noopener">github.com/tachyos/warp-runtime ↗</a>
       </div>
     </div>
@@ -90,6 +91,33 @@
       </div>
     </section>
 
+    <section class="section dark" id="multi-node" aria-labelledby="multi-node-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">多机服务 · 设计目标</span>
+          <h2 id="multi-node-title">同一批次中，一个请求失去权限，另一个能继续吗？</h2>
+          <p>假设请求 A 和 B 共用一套常驻引擎。只有后端能安全隔离两者，B 才能继续。Warp 需要分别确认工作何时停止、哪些输出已经发布，以及设备何时可以再分配。</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card">
+            <h3>排队时取消 A</h3>
+            <p>先阻止 A 发起新操作。若复制已经提交，保留目标缓冲区，直到复制结束。B 的执行槽和引擎的常驻权重仍然占用资源。</p>
+          </article>
+          <article class="card">
+            <h3>合批后撤销 A 的权限</h3>
+            <p>立即阻止 A 继续提交和发布，在安全点将它移出批次。若后端无法单独停止 A，就停止受影响的整批。B 的完成回执不能证明 A 已经退出。</p>
+          </article>
+          <article class="card">
+            <h3>必需节点失联后重启</h3>
+            <p>整组停止接单，阻止旧实例发布。节点重启后先核对原部署决定和未清理的占用。设备编号即使相同，也要确认旧操作已经结束、清理完成，才能重新分配。</p>
+          </article>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-ghost" href="cell.html#outcomes">核对请求结束后的交付和占用 →</a>
+        </div>
+      </div>
+    </section>
+
     <!-- 核心概念 -->
     <section class="section soft">
       <div class="container">
@@ -127,7 +155,7 @@
         <div class="section-head"><span class="kicker">Node lifecycle</span><h2>模型常驻时，一次请求怎样让出资源？</h2><p>以下是 Warp 与执行后端（Provider）的协作设计。资源能否交还、何时可以复用，取决于后端提供的能力和完成信号。</p></div><div class="grid cols-3">
           <article class="card"><span class="card-index">01 / PAUSE</span><h3>停在可恢复的位置</h3><p>任务即将等待工具时，记录下一步所需的状态和工具调用进度。如果等待时间短于交还和恢复的代价，就保留当前资源。</p></article>
           <article class="card"><span class="card-index">02 / RELEASE</span><h3>确认下一项任务能用</h3><p>停止提交新工作，确认在途计算与传输结束，再让后端交还资源。只有其他请求能安全占用这些资源，才算真正腾出了容量。</p></article>
-          <article class="card"><span class="card-index">03 / RESUME</span><h3>把准备工作并行做</h3><p>有明确授权及足够预算时，可以一边准备执行环境，一边取回可用状态。节点确认两者就绪后才启动计算。缺失时按计划重算，失去授权时停止。</p></article>
+          <article class="card"><span class="card-index">03 / RESUME</span><h3>把准备工作并行做</h3><p>在授权和预算内，一边准备执行环境，一边取回状态。节点核对每份必需分片在本次分配的目标上可见，才允许使用。缺失时按获准的计划重算，失去授权时停止。</p></article>
         </div>
       </div>
     </section>
@@ -137,7 +165,7 @@
       <div class="container">
         <div class="section-head"><span class="kicker">Validation</span><h2>哪些能力可以验证？</h2></div><div class="grid cols-2">
           <article class="card"><span class="card-index">01 / LOCAL</span><h3>本机参考实现</h3><p>模拟后端可验证任务的启动、暂停、恢复、过期结果拒收和逻辑资源结算。可以检查不合格的状态是否会被拒绝。</p></article>
-          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>逻辑结算无法说明显存何时真正空出。仍需用常驻模型和真实设备测量在途工作结束时间、下一项请求启动时间和恢复代价。</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>用真实后端验证合批撤权和重启隔离，分别测量最后一次设备访问结束、内存可复用、下一项任务开始和原任务恢复的时间。</p></article>
         </div>
       </div>
     </section>
@@ -195,6 +223,6 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
 </body>
 </html>

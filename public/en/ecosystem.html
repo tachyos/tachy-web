@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Ecosystem Components — TachyOS</title>
-  <meta name="description" content="How much work can a follow-up question save? Who can use the GPU while an agent waits for a ticket receipt? Follow two tasks across the cluster.">
-  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Ecosystem Components — TachyOS"><meta property="og:description" content="How much work can a follow-up question save? Who can use the GPU while an agent waits for a ticket receipt? Follow two tasks across the cluster."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
+  <meta name="description" content="When can a group of machines serve a model? Explore the TachyOS design through inference, an agent waiting for a receipt and recovery from an interrupted robot training run.">
+  <meta name="theme-color" content="#06131d"><meta property="og:title" content="Ecosystem Components — TachyOS"><meta property="og:description" content="When can a group of machines serve a model? Explore the TachyOS design through inference, an agent waiting for a receipt and recovery from an interrupted robot training run."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220b">
   <link rel="stylesheet" href="../assets/css/ecosystem.css?v=20261220-2">
 </head><body>
@@ -10,7 +10,7 @@
   <header class="page-hero eco-intro"><div class="container">
     <span class="kicker">Ecosystem</span>
     <h1>How does TachyOS run a task?</h1>
-    <p class="lede">How much work can a follow-up question save? Who can use the GPU while an agent waits for a ticket receipt? Follow two tasks across the cluster.<br><a href="vision.html#native-stack">Bare-metal cluster architecture →</a> · <a href="#components">Four open-source components ↓</a> · <a href="#standard-systems">Data Layer systems ↓</a></p>
+    <p class="lede">What can a follow-up question reuse? Which resources can an agent release while waiting for a receipt? Five diagrams illustrate the design.<br><a href="vision.html#native-stack">Bare-metal architecture →</a> · <a href="#components">Four open-source components ↓</a> · <a href="#embodied-training">Training recovery example ↓</a> · <a href="#standard-systems">Data Layer systems ↓</a></p>
   </div></header>
 
   <main>
@@ -32,12 +32,13 @@
         </div>
         <figcaption>
           <ol class="eco-steps">
-            <li><strong>Place the run</strong><p>A Factory sets tenant policies, quotas and service targets. It can contain several Cells. Each Cell schedules Runs and can manage multiple machines.</p></li>
+            <li><strong>Place the run</strong><p>A Factory sets tenant quotas and service targets. Loom manages admission, budgets and recovery within a Cell. Each stage of a Run can use an authorized service.</p></li>
             <li><strong>Read the plan</strong><p>TachyInfer prepares an InferPlan describing the computation and its state. Loom considers the plan and its matching BackendVariant when scheduling.</p></li>
-            <li><strong>Grant resources</strong><p>Loom grants a resource lease (Quantum). Warp checks it and starts an Activation. A Provider calls the engine or tool. One Run can span several Activations.</p></li>
+            <li><strong>Grant resources</strong><p>Loom grants a time-limited share of resources (Quantum) for a stage. Warp checks the grant and starts an Activation. A Provider calls the engine or tool. Many Runs can share a resident model.</p></li>
             <li><strong>Load state</strong><p>The execution requests a version and layout. The data layer checks access and delivers the state. The consumer needs complete, visible data and a valid lease.</p></li>
             <li><strong>Report and review</strong><p>Warp reports the outcome and resource use. Loom updates the Run. Console reads summaries asynchronously, records approvals and submits authorized changes to Loom.</p></li>
           </ol>
+          <p class="eco-permissions"><strong>How many machines make up one service?</strong> In this design, a Cell can host several service groups, each running one model replica. A group can accept requests once all members, model shards and links required for that deployment generation are ready. Multiple endpoints for one group count only once. <a href="cell.html">Simulate losing one of eight nodes →</a></p>
           <a class="eco-source" href="../assets/diagrams/architecture.svg#en" target="_blank" rel="noopener">Open SVG <span aria-hidden="true">↗</span></a>
         </figcaption>
       </figure>
@@ -52,8 +53,8 @@
         <figcaption>
           <ol class="eco-steps">
             <li><strong>Submit</strong><p>A user asks for a summary of a report. The service submits the report and question with the tenant, model version and response time target.</p></li>
-            <li><strong>Choose a node</strong><p>Loom excludes nodes that lack access or cannot run the plan. It compares queue time, data transfer and compute costs, then grants a lease.</p></li>
-            <li><strong>Prefill</strong><p>On the first request, Warp starts the engine. It processes the prompt and stores the attention keys and values in a KV cache for subsequent generation.</p></li>
+            <li><strong>Pick a service</strong><p>Loom sets the budget and eligible services. TachyAware compares queueing, transfer and compute costs among ready, authorized endpoints. Data preparation can begin in the queue if permitted.</p></li>
+            <li><strong>Prefill</strong><p>Warp rechecks access and data readiness for this request. Since this is the first question about the report, the resident engine processes the input and caches attention keys and values (KV) for generation.</p></li>
             <li><strong>Decode</strong><p>The engine uses the KV cache to generate and stream the reply. Within the lease, decoding stays local. Each token can be generated without a separate scheduling decision.</p></li>
             <li><strong>Finish</strong><p>The user receives the summary. Warp reports completion and usage to Loom for accounting. Console updates its view asynchronously, outside the response path.</p></li>
           </ol>
@@ -76,6 +77,7 @@
             <li><strong>B · Recompute</strong><p>Missing blocks cannot count as a full hit. If the original report is still authorized and the plan permits replay, the engine can read it again and rebuild the KV cache.</p></li>
             <li><strong>Answer</strong><p>Either path prepares the report prefix. The engine still has to process the new question and generate an answer. Data readiness and request completion are separate events.</p></li>
           </ol>
+          <p class="eco-permissions"><strong>What if the middle block is missing?</strong> Suppose 45 tokens span blocks of 16, 16 and 13 tokens. If only the first and last blocks are valid, the contiguous prefix is just 16 tokens. A plan requiring all 45 must wait for the missing data or authorized recomputation. <a href="data-layer-spec.html#shard-handoff">Check readiness across shards →</a></p>
           <a class="eco-source" href="../assets/diagrams/token-data.svg#en" target="_blank" rel="noopener">Open SVG <span aria-hidden="true">↗</span></a>
         </figcaption>
       </figure>
@@ -91,10 +93,11 @@
           <ol class="eco-steps">
             <li><strong>Propose a call</strong><p>A user asks an agent to file a ticket from an error log. AgentRun A-17 analyzes the log and proposes a tool call. No ticket has been filed yet.</p></li>
             <li><strong>Authorize</strong><p>Record the intent and an idempotency key before creating a ToolRun. It needs permission, any required approval and a tool lease from Loom before submission.</p></li>
-            <li><strong>Wait</strong><p>Warp runs the tool in isolation. A-17 saves its resume point and can release its idle GPU once active computation stops. The tool keeps its own lease.</p></li>
+            <li><strong>Wait</strong><p>Warp runs the tool in isolation under a separate lease. A-17 saves its resume point. Loom can reassign resources once Warp confirms that computation, transfers and cleanup have finished.</p></li>
             <li><strong>Check outcome</strong><p>Save the receipt, notify the parent, then release the tool lease. After a timeout, record the uncertainty and check whether the ticket already exists before retrying.</p></li>
             <li><strong>Resume</strong><p>With a confirmed receipt, Loom grants A-17 fresh resources. The agent resumes from the saved position, reads ticket #42 and replies without creating another ticket.</p></li>
           </ol>
+          <p class="eco-permissions"><strong>Is a similar ticket enough?</strong> A match can suggest where to look. If that hint expires, the agent can still check the original request ID. When the task requires confirmation, only evidence for that exact request will do. Until then, the outcome remains unknown.</p>
           <a class="eco-source" href="../assets/diagrams/agent-flow.svg#en" target="_blank" rel="noopener">Open SVG <span aria-hidden="true">↗</span></a>
         </figcaption>
       </figure>
@@ -118,7 +121,7 @@
           <ol class="eco-steps">
             <li><strong>Snapshot</strong><p>A user asks an agent to analyze an error log and file a ticket. Task A-17 spans two activations, A and B. A saves log v3 and its analysis in workspace snapshot S1. The snapshot can outlive A.</p></li>
             <li><strong>Save KV</strong><p>Both inputs begin with the same instructions and log. This opening sequence is the prefix. During A, the model computes attention keys and values (KV) for it. Policy allows A to save them as two ordered blocks, K1 and K2.</p></li>
-            <li><strong>Receipt</strong><p>Loom records the resume point and state references. A can release the GPU once pending work finishes. The tool later saves receipt #42. A’s KV predates this new information.</p></li>
+            <li><strong>Receipt</strong><p>Loom records the resume point and state references. A releases only resources that Warp confirms are clear for reuse. The tool later saves receipt #42. A’s KV predates this new information.</p></li>
             <li><strong>Start B</strong><p>Loom authorizes B to resume A-17 and supplies the resume point and versioned references. Warp starts B on the target node. B uses the references to locate the data without A’s GPU addresses. B needs its own read permissions.</p></li>
             <li><strong>Access</strong><p>B requests the snapshot and receipt. The data layer checks tenant, project and session against current policy. Each read lease specifies the holder, object and expiry. KV access requires a separate check.</p></li>
             <li><strong>Read data</strong><p>B reads A’s snapshot S1 and the tool receipt. Warp checks the versions, integrity, current leases and visibility to B. B now has A’s analysis and confirmation that ticket #42 exists.</p></li>
@@ -184,23 +187,65 @@
           <div class="repo-links"><a class="more" href="tachy-console.html#comparison">Compare the cases →</a><a href="https://github.com/tachyos/tachy-console" target="_blank" rel="noopener">GitHub ↗</a></div>
         </article>
     </div></div></section>
-    <section class="section soft"><div class="container"><div class="section-head"><span class="kicker">Boundaries</span><h2>Responsibility boundaries and collaboration</h2></div><div class="table-wrap"><table><thead><tr><th>Component</th><th>Records and decisions</th><th>Responsibilities of other components</th></tr></thead><tbody>
-      <tr><td><code>tachy-console</code></td><td>Read models, control proposals, approval decisions, and supervision audit</td><td>Loom and Warp produce running facts; the data layer produces data facts</td></tr><tr><td><code>loom-orchestrator</code></td><td>Admission, scheduling decisions, RunEpoch, resource leases, and fairness</td><td>Warp provides node isolation; the data layer supplies data</td></tr><tr><td><code>warp-runtime</code></td><td>Node activations, execution isolation, state binding, and resource settlement</td><td>Loom supplies global decisions; TachyInfer supplies inference semantics</td></tr><tr><td><code>tachy-infer</code></td><td>Inference plans, state contracts, backend descriptions, and proof status</td><td>Providers and backend runtimes execute on concrete devices</td></tr><tr><td>Tachy data layer</td><td>Data identity, layout, retention, supply, and correctness</td><td>Upper components manage Run orchestration and execution lifecycles</td></tr>
-    </tbody></table></div></div></section>
+    <section class="section soft"><div class="container">
+      <div class="section-head"><span class="kicker">Boundaries</span><h2>Who decides, executes and verifies?</h2><p>These roles describe the target architecture. See the <a href="roadmap.html">roadmap</a> for validation progress.</p></div>
+      <div class="table-wrap"><table><thead><tr><th>Component</th><th>Records and decisions</th><th>Responsibilities of other components</th></tr></thead><tbody>
+        <tr><td>Tachy Console</td><td>Tracks Run and Factory usage, previews changes and records approvals</td><td>Execution points report which changes took effect</td></tr>
+        <tr><td>Loom Orchestrator</td><td>Allocates service groups, schedules stages, manages budgets and settles usage</td><td>Warp confirms cleanup before Loom can reassign resources</td></tr>
+        <tr><td>TachyAware</td><td>Routes by queue time and data location, counting each group once</td><td>Loom limits eligible endpoints and Warp rechecks at execution time</td></tr>
+        <tr><td>Warp Runtime</td><td>Checks local devices, isolates execution and reports usage and cleanup</td><td>Loom grants a resource share and a Provider calls the backend</td></tr>
+        <tr><td>TachyInfer</td><td>Defines viable parallel layouts, state dependencies and backend compatibility</td><td>Loom chooses placement and the engine batches requests</td></tr>
+        <tr><td>Control</td><td>Reports read-only topology, health and shared link capacity with sources and timestamps</td><td>Loom checks current grants and counts each physical resource once</td></tr>
+        <tr><td>Connector / Exec</td><td>Connector maps the prefix to buffers. Exec plans transfers and tracks <a href="data-layer-spec.html#shard-handoff">shard dependencies</a></td><td>The framework verifies visibility on each device and signals when readers finish</td></tr>
+        <tr><td>Guard</td><td>Reports risk and requests limits on writes within its authorized scope</td><td>The data service enforces restrictions and reports their status. A lost connection leaves restrictions in place</td></tr>
+        <tr><td>Tachy Data Layer</td><td>Checks object identity, access and layout, delivers data and reports completed ranges</td><td>The consumer verifies that all required data is readable before computing</td></tr>
+      </tbody></table></div>
+    </div></section>
+
+    <section class="section argument" id="embodied-training">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Embodied AI · Training</span>
+          <h2>Which sample comes next after training stops?</h2>
+          <p>When training a robot arm to grasp an object, pair each video frame with the corresponding action, sensor readings and camera calibration. The training job fixes the dataset version, timing rules and sample order. Storage can read ahead. Only completed training steps count toward progress.</p>
+        </div>
+        <div class="argument-pair">
+          <figure>
+            <p><strong>How far had training and reading progressed when power failed?</strong></p>
+            <table>
+              <thead><tr><th scope="col">Record</th><th scope="col">Last sample</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Published checkpoint A</th><td><strong>80</strong></td></tr>
+                <tr><th scope="row">Completed steps (checkpoint B still being written)</th><td>88</td></tr>
+                <tr><th scope="row">Samples prefetched by the reader</th><td>96</td></tr>
+              </tbody>
+            </table>
+            <figcaption>Hypothetical example. Samples are numbered from 1 in training order. Checkpoint A is recoverable. B still lacks a required shard.</figcaption>
+          </figure>
+          <div class="argument-result">
+            <h3>Restore A and resume at sample 81</h3>
+            <p>Verify the model, optimizer, random state, dataset version and sampling position in A. Restoring that state takes training back to sample 80, so the job repeats samples 81 through 88. Samples 89 through 96 were only prefetched. Skipping them would leave a gap.</p>
+            <p>In this design, the file service checks durability after the block device reports a write. The training system publishes the manifest only when all required shards belong to the same checkpoint, are durable and pass validation.</p>
+          </div>
+        </div>
+        <p class="lead-copy"><strong>How do we verify recovery?</strong> Compare sample order and model updates with an uninterrupted run under the same hardware, data order and protection settings. Measure the pause during saving, steps repeated and time from failure to the first valid training step. Cluster validation is still pending.</p>
+      </div>
+    </section>
+
     <section class="section soft" id="standard-systems">
       <div class="container">
         <div class="section-head"><span class="kicker">Tachy Data Layer</span><h2>Four standard systems for the data layer</h2><p>Existing storage providers can implement the public interfaces. For an integrated hardware and software deployment, choose a Tachy Data Layer standard system for the workload.</p></div><div class="table-wrap"><table>
           <thead><tr><th scope="col">Standard system</th><th scope="col">Proprietary software</th><th scope="col">Use case</th><th scope="col">Client interface</th></tr></thead>
           <tbody>
-            <tr><td data-label="Standard system"><strong>TachyKVBox</strong></td><td data-label="Proprietary software">TachyKV</td><td data-label="Use case">Save and restore reusable KV state across inference turns</td><td data-label="Client interface">Inference connector operations for lookup, save, load and completion</td></tr>
-            <tr><td data-label="Standard system"><strong>TachyFlash / TachyNode</strong></td><td data-label="Proprietary software">TachyFS</td><td data-label="Use case">Access training datasets, checkpoints and shared workspaces</td><td data-label="Client interface">File access with a supported subset of POSIX operations</td></tr>
-            <tr><td data-label="Standard system"><strong>TachyMemBox</strong></td><td data-label="Proprietary software">TachyVec</td><td data-label="Use case">Retrieve relevant context for search and agent memory</td><td data-label="Client interface">Vector write, similarity search and filtering interfaces</td></tr>
-            <tr><td data-label="Standard system"><strong>TachyArray</strong></td><td data-label="Proprietary software">Braid</td><td data-label="Use case">Provide persistent block storage to compute nodes</td><td data-label="Client interface">NVMe over Fabrics (NVMe-oF) block device interface</td></tr>
+            <tr><td data-label="Standard system"><strong>TachyKVBox</strong></td><td data-label="Proprietary software">TachyKV</td><td data-label="Use case">Save and restore reusable KV state across inference turns</td><td data-label="Client interface">The inference connector provides lookup, save, load and completion notifications. After a hit, verify the engine can read the data.</td></tr>
+            <tr><td data-label="Standard system"><strong>TachyFlash / TachyNode</strong></td><td data-label="Proprietary software">TachyFS</td><td data-label="Use case">Access training datasets, model files, checkpoints and shared workspaces</td><td data-label="Client interface">File access supports a subset of POSIX operations. Check the release for when writes become visible and durable.</td></tr>
+            <tr><td data-label="Standard system"><strong>TachyMemBox</strong></td><td data-label="Proprietary software">TachyVec</td><td data-label="Use case">Retrieve relevant documents and agent memories</td><td data-label="Client interface">Vector writes, similarity queries and filters. Verify access and version before using a candidate.</td></tr>
+            <tr><td data-label="Standard system"><strong>TachyArray</strong></td><td data-label="Proprietary software">Braid</td><td data-label="Use case">Provide persistent block storage to compute nodes</td><td data-label="Client interface">NVMe over Fabrics (NVMe-oF) block access. Higher layers confirm file and checkpoint commits.</td></tr>
           </tbody>
         </table></div><p class="lead-copy">These four systems include proprietary, closed-source software. Check the relevant product release for supported operations. You can adopt the <a href="data-layer-spec.html">specification</a> and <a href="community.html">open-source components</a> independently of these systems.</p>
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js"></script>
-  <script src="../assets/js/ecosystem.js?v=20261220-2"></script>
+  <footer class="site-footer"><div class="container"><div class="footer-grid"><div><div class="footer-brand"><img src="../assets/img/favicon.svg" alt=""><span>TachyOS</span></div><p class="footer-desc">Open data interfaces and execution<br>software for AI clusters.</p></div><div><h4>Components</h4><ul><li><a href="loom-orchestrator.html">Loom Orchestrator</a></li><li><a href="warp-runtime.html">Warp Runtime</a></li><li><a href="tachy-infer.html">TachyInfer</a></li><li><a href="tachy-console.html">Tachy Console</a></li></ul></div><div><h4>Resources</h4><ul><li><a href="ecosystem.html#standard-systems">Data Layer systems</a></li><li><a href="docs.html">Documentation</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="brand.html">Brand</a></li></ul></div><div><h4>Community</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">Contribute</a></li><li><a href="vision.html">Vision</a></li></ul></div></div><div class="footer-motto"><span class="motto">Protect data, preserve correctness and finish more work on time with the same resources.</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer><script src="../assets/js/main.js?v=20261222a"></script>
+  <script src="../assets/js/ecosystem.js?v=20261222a"></script>
 </body></html>

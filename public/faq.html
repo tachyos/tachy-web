@@ -87,8 +87,9 @@
               <article class="faq-item" id="faq-cell">
                 <h4>一个 Cell 有多大？同属一个 Cell 的任务能互相读取数据吗？</h4>
                 <div class="faq-answer">
-                  <p>Cell 是编排器 Loom 的局部调度单元。每个 Cell 负责安排一组任务，核算它们的资源用量，并在故障发生时组织恢复。一个 Cell 可以管理多台机器，一个工厂也可以使用多个 Cell 提供的容量。</p>
-                  <p>同属一个 Cell 并不赋予任务互访的权限。例如，两个项目可以共用一台机器。每次读取报告时，系统仍要核对租户、项目、报告的共享范围和当次授权。</p>
+                  <p>Loom 的计算准入域（<code>CapacityCell</code>）没有固定台数。域内统一管理准入、预算和恢复。一个域可以承载多份模型副本。初期设计要求同一副本的全部必需成员由同一个域授权。</p>
+                  <p>假设八台机器分成两组，各运行一份模型。损失两台机器后，若它们来自同一组，还有一份完整副本。若每组各损失一台，两组都要停接。<a href="cell.html">试着改变失联的节点 →</a></p>
+                  <p>存储域单独管理目录和数据分片。两个项目即使共用一台机器，也不能自动读取对方的数据。每次读取报告时，系统仍要核对租户、项目、报告的共享范围和当次授权。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-waiting">
@@ -227,6 +228,7 @@
                 <div class="faq-answer">
                   <p>Loom 确定<strong>允许执行的端点范围</strong>（<code>RouteScope</code>），同时限定租户、预算和有效期。TachyAware 先核对各端点的授权和数据就绪情况，再比较排队、搬运和启动开销，记录<strong>这次请求发往哪里</strong>（<code>RouteDecision</code>）。</p>
                   <p>假设只有甲和乙在范围内，丙即使空闲也不能入选。乙预计会先准备好，但数据还没就绪，当前参考实现就不会选它。即使乙后来满足条件并入选，Warp 在启动执行前也要再次核对授权。</p>
+                  <p>多机设计还要核对两个入口是否通向<a href="cell.html#deployment">同一份部署</a>。若是，两个入口共用同一份剩余容量。若它们报告的当前成员清单互相冲突，则暂停选择该组，等重新核实。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-data-ready">
@@ -236,6 +238,7 @@
                   <p>按 <a href="data-layer-spec.html">Tachy Data Layer 规范</a>，引擎在数据请求（<code>DataDemand</code>）中指明对象版本、所需范围和布局。数据租约（<code>DataLease</code>）限定本次访问的范围和期限。</p>
                   <p>确认数据就绪时，要逐项核对完成记录（<code>Completion</code>）。所需数据必须完整、布局匹配、通过校验、对引擎可见，且租约仍然有效。</p>
                   <p>这时计算可能才刚刚开始。回收这块内存之前，还得确认所有使用它的操作都已结束。</p>
+                  <p>若同一前缀分布在多个设备上，<a href="data-layer-spec.html#shard-handoff">中间缺块</a>会缩短可用范围。排队与取数并行时，用<a href="cell.html#handoff">最后一份必需分片的可见时刻</a>计算还要等多久。</p>
                 </div>
               </article>
               <article class="faq-item" id="faq-sharing">
@@ -282,7 +285,7 @@
           </div>
           <div>
             <dt><a href="#faq-cell">Cell</a></dt>
-            <dd>局部调度单元（CapacityCell）。负责分配资源、核算用量，并在任务中断后决定从哪里恢复。</dd>
+            <dd>计算准入域（CapacityCell）。负责分配资源、核算用量，并在任务中断后决定从哪里恢复。</dd>
           </div>
           <div>
             <dt><a href="#faq-waiting">Run</a></dt>
@@ -321,7 +324,7 @@
         <div class="section-head">
           <span class="kicker">当前实现</span>
           <h2 id="implementation-title">本机测试验证了什么？</h2>
-          <p>下面列出当前参考实现覆盖的情形，以及还需要在真实设备和集群上验证的问题。</p>
+          <p>下列测试覆盖本机参考实现。<a href="cell.html">多机推理演练</a>和<a href="ecosystem.html#embodied-training">训练恢复算例</a>展示设计预期。真实设备上的同步、跨机接管和集群性能仍需独立验证。</p>
         </div>
         <dl class="faq-evidence">
           <div>
@@ -392,6 +395,6 @@
     <div><h4>资源</h4><ul><li><a href="ecosystem.html#standard-systems">数据层标准系统</a></li><li><a href="docs.html">文档中心</a></li><li><a href="faq.html">常见问题</a></li><li><a href="roadmap.html">路线图</a></li><li><a href="brand.html">品牌资源</a></li></ul></div>
     <div><h4>社区</h4><ul><li><a href="https://github.com/tachyos" target="_blank" rel="noopener">GitHub</a></li><li><a href="community.html">参与贡献</a></li><li><a href="vision.html">愿景</a></li></ul></div>
   </div><div class="footer-motto"><span class="motto">保障数据安全与计算正确，用同样的资源按时完成更多任务。</span><span>© <span data-year>2026</span> TachyOS · tachyos.tech</span></div></div></footer>
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/tachy-infer.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/tachy-infer.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/tachy-infer.html">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261220c">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261222a">
 </head>
 <body>
 
@@ -43,6 +43,7 @@
       <div class="badge-row">
         <span class="badge">Rust · Apache-2.0</span>
         <span class="badge gray">本机参考实现</span>
+        <a class="badge" href="#multi-node">多机服务设计 ↓</a>
         <a class="badge" href="https://github.com/tachyos/tachy-infer" target="_blank" rel="noopener">github.com/tachyos/tachy-infer ↗</a>
       </div>
     </div>
@@ -101,6 +102,33 @@
           <div><h3>Tachy 生态的推理操作系统：以开放数据层连接 Token 工厂与 Agent 工厂</h3><p>生态技术论文与架构宣言 · v0.1.2 · 2026-12-19</p><p>文章进一步将这些判断置于完整的系统边界中：数据状态是一等对象，InferPlan 在控制面形成不可变计划，StateContract 连接数据身份与恢复集合，BackendVariant 记录后端证据；框架内部优化不得改变跨层租约、完成与回退事实。</p></div>
           <a class="ref-link paper-link" href="papers/tachy-inference-ecosystem.html" aria-label="阅读《Tachy 生态的推理操作系统》全文">阅读全文 →</a>
         </aside>
+      </div>
+    </section>
+
+    <section class="section dark" id="multi-node" aria-labelledby="multi-node-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">多机服务 · 设计目标</span>
+          <h2 id="multi-node-title">显存总量够用，为什么模型仍然装不下？</h2>
+          <p>假设四个设备分区各有 80 GB 显存，四个并行进程（rank）的峰值分别为 84、66、66、66 GB。四项合计 282 GB，低于总量 320 GB，但第一个进程超出 4 GB。按这个布局无法部署。</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card">
+            <h3>逐个进程检查峰值</h3>
+            <p>TachyInfer 按计划和后端组合核对权重分片、KV、通信缓冲与工作区，再按物理设备汇总，并检查进程之间能否通信。Loom 据此选设备，Warp 核实本地分配。</p>
+          </article>
+          <article class="card">
+            <h3>检查两阶段能否重叠</h3>
+            <p>再看一个假设算例。可用空间为 12 GiB，当前工作区需要 8 GiB，提前准备下一阶段需要 6 GiB。两者重叠就要 14 GiB。可以推迟准备，等最后一个读者退出后再复用空间。</p>
+          </article>
+          <article class="card">
+            <h3>检查解码需要的状态</h3>
+            <p>排队时可以准备已获授权的连续前缀。本次预填充尚未生成的状态可以先预留空间和带宽。解码前逐片核对来源、位置、布局和目标可见性。缺片时等待或停止，只有获准且验证过的路径才可重算。</p>
+          </article>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-ghost" href="cell.html#handoff">查看最后一片数据如何影响开工时间 →</a>
+        </div>
       </div>
     </section>
 
@@ -168,7 +196,7 @@
       <div class="container">
         <div class="section-head"><span class="kicker">Validation</span><h2>哪些能力可以验证？</h2></div><div class="grid cols-2">
           <article class="card"><span class="card-index">01 / LOCAL</span><h3>本机参考实现</h3><p>确定性参考执行器可以核对逐词元、滑动窗口、固定递推和前缀摘要四类示例，比较增量结果和完整回放结果。</p></article>
-          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>自动分析真实模型、跨引擎执行与端到端加速仍需验证。参考用例和引用论文不能代替设备实测。</p></article>
+          <article class="card"><span class="card-index">02 / CLUSTER</span><h3>真实集群待验证</h3><p>在真实模型和后端上分别验证能否装载、能否启动、输出和后续状态是否正确、能否按时完成。测量各进程的显存峰值、通信等待和端到端耗时。</p></article>
         </div>
       </div>
     </section>
@@ -226,6 +254,6 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=20261222a"></script>
 </body>
 </html>
