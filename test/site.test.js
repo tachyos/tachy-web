@@ -138,6 +138,23 @@ test("中英文生态页包含相同的五张图、竖版资源和无需脚本�
   }
 });
 
+test("中英文生态页发布平台映射表与 2026-12-24 最新进展", async () => {
+  for (const url of ["/ecosystem.html", "/en/ecosystem.html"]) {
+    const page = (await app.inject(url)).body;
+    const mapping = page.match(/<section[^>]*id="platform-map"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    const progress = page.match(/<section[^>]*id="latest-progress"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(mapping, url);
+    assert.ok(progress, url);
+    assert.equal((mapping.match(/<tbody>[\s\S]*?<\/tbody>/) || [""])[0].match(/<tr>/g).length, 13, url);
+    for (const term of ["Factory", "CapacityCell", "Loom", "TachyAware", "Warp NodeAgent", "InferPlan", "Runtime Image", "StateBinding", "ModelInstance", "RuntimeActivation", "DeepInfer"]) {
+      assert.match(mapping, new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `${url} ${term}`);
+    }
+    for (const term of ["InferenceCellBundle", "RouteView", "StateBinding", "DeepInfer", "M6", "Spark"]) {
+      assert.match(progress, new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `${url} ${term}`);
+    }
+  }
+});
+
 test("五张 SVG 均可单独播放，支持横竖版与减少动态效果，且与绘图源文件一致", async () => {
   execFileSync(process.execPath, [require.resolve("../tools/diagrams/render.mjs"), "--check"]);
   for (const name of diagramNames) {

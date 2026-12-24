@@ -3,14 +3,14 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Ecosystem Components — TachyOS</title>
   <meta name="description" content="When can a group of machines serve a model? Explore the TachyOS design through inference, an agent waiting for a receipt and recovery from an interrupted robot training run.">
   <meta name="theme-color" content="#06131d"><meta property="og:title" content="Ecosystem Components — TachyOS"><meta property="og:description" content="When can a group of machines serve a model? Explore the TachyOS design through inference, an agent waiting for a receipt and recovery from an interrupted robot training run."><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261220b">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg"><link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png"><link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html"><link rel="stylesheet" href="../assets/css/style.css?v=20261224a">
   <link rel="stylesheet" href="../assets/css/ecosystem.css?v=20261220-2">
 </head><body>
   <nav class="site-nav" aria-label="Main navigation"><div class="container inner"><a class="brand" href="index.html"><img src="../assets/img/favicon.svg" alt="TachyOS logo"><span class="wordmark">Tachy<b>OS</b></span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><ul class="nav-links" id="nav-links"><li><a href="index.html">Home</a></li><li><a href="vision.html">Vision</a></li><li><a href="ecosystem.html" aria-current="page">Ecosystem</a></li><li><a href="faq.html">FAQ</a></li><li><a href="docs.html">Docs</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="community.html">Community</a></li><li><a href="brand.html">Brand</a></li><li><a class="lang-switch" href="../ecosystem.html" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul></div></nav>
   <header class="page-hero eco-intro"><div class="container">
     <span class="kicker">Ecosystem</span>
     <h1>How does TachyOS run a task?</h1>
-    <p class="lede">What can a follow-up question reuse? Which resources can an agent release while waiting for a receipt? Five diagrams illustrate the design.<br><a href="vision.html#native-stack">Bare-metal architecture →</a> · <a href="#components">Four open-source components ↓</a> · <a href="#embodied-training">Training recovery example ↓</a> · <a href="#standard-systems">Data Layer systems ↓</a></p>
+    <p class="lede">What can a follow-up question reuse? Which resources can an agent release while waiting for a receipt? Five diagrams illustrate the design.<br><a href="vision.html#native-stack">Bare-metal architecture →</a> · <a href="#platform-map">Kubernetes / Docker mapping ↓</a> · <a href="#components">Four open-source components ↓</a> · <a href="#embodied-training">Training recovery example ↓</a> · <a href="#standard-systems">Data Layer systems ↓</a></p>
   </div></header>
 
   <main>
@@ -153,9 +153,59 @@
         <ul class="eco-key" aria-label="Legend">
           <li>Control</li><li>Data</li><li>Reports and references</li><li>Wait or alternative</li>
         </ul>
-        <a href="#components">Components and implementation status <span aria-hidden="true">↓</span></a>
+        <a href="#platform-map">Platform mapping and latest progress <span aria-hidden="true">↓</span></a>
       </div>
     </div></section>
+
+    <section class="section soft" id="platform-map">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Platform Mapping · 2026-12-24</span>
+          <h2>From Kubernetes / Docker to Tachy</h2>
+          <p>This mapping explains boundaries and integration points. TachyOS can coexist with Kubernetes, Docker or another external platform. Factory, Loom, Warp and the data layer keep their own facts and authorization boundaries.</p>
+        </div>
+        <div class="table-wrap" tabindex="0">
+          <table class="platform-map-table" style="min-width:72rem">
+            <thead><tr><th scope="col">Kubernetes or Docker concept</th><th scope="col">Tachy equivalent</th><th scope="col">DeepInfer adaptation</th></tr></thead>
+            <tbody>
+              <tr><td>Cluster</td><td><code>Factory</code></td><td>Model, Provider, artifact, tenant and capacity governance</td></tr>
+              <tr><td>Node Pool</td><td><code>CapacityCell</code></td><td>Hardware topology, failure domains, resource accounting and communication domains</td></tr>
+              <tr><td>Scheduler</td><td><code>Loom</code></td><td>Stages, quotas, <code>Quantum</code>, and Prefill / Decode capacity</td></tr>
+              <tr><td>Service Router</td><td><code>TachyAware</code></td><td>Select a complete Provider service group within the authorized scope</td></tr>
+              <tr><td>Device Plugin</td><td><code>Warp NodeAgent</code></td><td>Discover GPU, NIC, NVMe, GDR and NUMA capabilities</td></tr>
+              <tr><td>CRD</td><td><code>InferPlan</code>, <code>BackendVariant</code>, <code>RuntimeProfile</code></td><td>Compute contract and deployment closure</td></tr>
+              <tr><td>OCI Image</td><td><code>Runtime Image</code> or <code>Native Runtime Artifact</code></td><td>DeepInfer wheel, C++ extensions, kernel, Recipe and model dependencies</td></tr>
+              <tr><td>Container Runtime</td><td><code>Warp Bubble</code> / <code>Provider Activation</code></td><td>Provider lifecycle, isolation, resources and fencing</td></tr>
+              <tr><td>Persistent Volume</td><td><code>TachyKV</code>, <code>TachyFS</code></td><td>Main KV, Indexer KV and state objects</td></tr>
+              <tr><td>Volume Mount</td><td><code>StateBinding</code></td><td>Host, pinned-host and VRAM buffer bindings for the current execution</td></tr>
+              <tr><td>Readiness Probe</td><td>Provider capability evidence</td><td>Validate device, model, kernel, layout, state and Completion evidence</td></tr>
+              <tr><td>StatefulSet</td><td><code>ModelInstance</code></td><td>Resident weights, parallel layout, resident engine and stage replicas</td></tr>
+              <tr><td>Pod lifecycle</td><td><code>RuntimeActivation</code></td><td>Start, run, drain, cancel, recover and settle</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead-copy">An OCI image is a delivery format. <code>RuntimeProfile</code>, leases, fencing, StateBinding and Completion carry Tachy execution semantics. DeepInfer-specific optimizations stay in the adapter and signed extensions rather than being copied into generic Loom, TachyAware or Warp selection branches.</p>
+      </div>
+    </section>
+
+    <section class="section" id="latest-progress">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Latest Progress · 2026-12-24</span>
+          <h2>Latest progress and current boundaries</h2>
+          <p>This summary follows the ecosystem charter and the architecture, reference slices and core code updated in each repository that day. Passing reference tests or static checks does not mean that a real GPU, production Provider or cross-node service is connected.</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card progress-card"><span class="badge">Architecture recorded</span><h3>InferenceCellBundle is a first-class object</h3><p>Ecosystem v0.2.66 and Bundle design v0.1 bind the runtime artifact, model artifact, ProviderType, BackendVariant, StateContract, StageGraph, CellBlueprint, RuntimeProfile templates, plan templates, fallback policy and evidence into a signed release object. <code>CellActivation</code> binds CapacityCell, environment epoch, lease and fencing at runtime.</p></article>
+          <article class="card progress-card"><span class="badge">Reference slices wired</span><h3>RouteView crosses the request boundary</h3><p>Loom, Warp, Exec, Connector, TachyAware, Control, Console and TachyKV now share the boundary for one resolve per request or Prefill attempt, Decode reuse, route / member epochs and rejection of stale, partial, unknown or conflicting facts. Real Data Layer replay and cross-repository hardware validation remain open.</p></article>
+          <article class="card progress-card"><span class="badge">Hard gates tightened</span><h3>StateBinding and activation checks</h3><p>TachyInfer’s Bundle contract slice, Warp activation binding and state-publication checks include tenant, layout fingerprint, environment epoch, run_epoch, fencing, artifact digest and Completion. Missing evidence stays on a rejection or approved fallback path and cannot become a cache hit.</p></article>
+          <article class="card progress-card"><span class="badge">Adapter design</span><h3>DeepInfer is the first Provider direction</h3><p><code>deepinfer</code> is registered as a ProviderType in the Bundle design. DeepSeek-V4.1-Flash VE, SM100 Prefill / Decode, Ascend 950 variants and the boundaries for main KV, Indexer KV, SWA, YOCO, Engram and multimodal state are defined. A real DeepInfer Provider, wheel / kernel run and GPU evidence do not exist yet.</p></article>
+          <article class="card progress-card"><span class="badge status">Hardware facts probed</span><h3>M6 and Spark are still pre-integration</h3><p>M6 has demonstrated basic MLX GPU computation and an Ollama small-model demo. Spark has reported GB10, CUDA 13.0 and <code>nvcc</code> facts. Neither has a Warp production Provider, NodeAgent, real model compatibility matrix or GPU lifecycle evidence that can be claimed yet.</p></article>
+          <article class="card progress-card"><span class="badge status">Next gate</span><h3>Move from contract slices to a loop</h3><p>The next stage is a shared Bundle Schema and Registry, a real TachyKV PlanBundle adapter, M6 / Spark Providers and NodeAgents, followed by a Console path through deployment, Prefill, Decode, Completion, drain, recovery, rollback and performance comparison.</p></article>
+        </div>
+        <div class="note" style="margin-top:22px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div><a href="roadmap.html">Open the validation roadmap →</a> · <a href="tachy-infer.html">Read the TachyInfer contract →</a> · <a href="warp-runtime.html">Read the Warp activation boundary →</a></div></div>
+      </div>
+    </section>
 
     <section id="components" class="section"><div class="container"><div class="section-head"><span class="kicker">Components</span><h2>What does each component do?</h2><p>These capabilities can live in a plugin, a library or a separate service. Four examples show when better information changes a decision and how to test whether a separate component pays off. <a href="docs.html#ecosystem-relationships">Compare existing approaches →</a></p></div><div class="grid cols-2">
       <article class="card repo-card">

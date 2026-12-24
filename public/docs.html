@@ -10,7 +10,7 @@
   <meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/docs.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/docs.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/docs.html">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261222a">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261224a">
 </head>
 <body>
 
@@ -108,7 +108,7 @@
             <tr><th scope="row"><a href="tachy-console.html#comparison">Console · 发布 →</a></th><td data-label="已有能力"><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry</a> 关联调用。<a href="https://argo-rollouts.readthedocs.io/en/latest/features/analysis/">Argo Rollouts</a> 按自定义指标比较版本。</td><td data-label="缺失的信息">同样多的成功调用可能只完成了较少的独立任务。</td><td data-label="公平对照">任务与尝试的对应关系、交付状态和生效版本。核对故障窗口内损失的有效产出。</td></tr>
           </tbody>
         </table></div>
-        <p class="lead-copy"><a href="vision.html#native-stack">TachyOS 原生集群参考架构</a>把节点管理、应用封装与集群分配分开。比较原生进程和容器时，固定常驻引擎、驱动、设备映射、CPU 亲和性和网络、存储路径。分别测安装预热、持续服务与升级恢复。再固定部署方式，只改变阶段调度、计划或资源交接，避免把拓扑或额外复制的代价记给容器。</p>
+        <p class="lead-copy"><a href="vision.html#native-stack">TachyOS 原生集群参考架构</a>把节点管理、应用封装与集群分配分开。比较原生进程和容器时，固定常驻引擎、驱动、设备映射、CPU 亲和性和网络、存储路径。分别测安装预热、持续服务与升级恢复。再固定部署方式，只改变阶段调度、计划或资源交接，避免把拓扑或额外复制的代价记给容器。<a href="ecosystem.html#platform-map">查看 Kubernetes / Docker 对照表 →</a></p>
         <div class="section-head" id="comparison-method" style="margin-top:40px">
           <span class="kicker">Evaluation</span>
           <h2>信息、策略和实现，收益来自哪一步？</h2>
@@ -173,7 +173,10 @@
               <tr><td><code>Warp Capsule</code> / <code>Continuation</code></td><td>曲率封装 / 续体</td><td>恢复任务的位置和相关状态引用</td></tr>
               <tr><td><code>Warp Factor</code></td><td>曲率因子</td><td>相对于基线的预期收益，有置信度和有效期，须用实测检验</td></tr>
               <tr><td><code>Factory</code> / <code>CapacityCell</code></td><td>工厂 / 计算准入域</td><td>工厂规划长期容量和策略。Loom 在一个域内统一管理准入、预算与恢复。存储域另行划分</td></tr>
+              <tr><td><code>InferenceCellBundle</code> / <code>CellActivation</code></td><td>推理单元包 / 单元激活</td><td>Bundle 冻结运行制品、模型、Provider、变体、状态契约与阶段拓扑。Activation 在运行时绑定 CapacityCell、环境纪元、租约和 fencing</td></tr>
               <tr><td><code>ModelInstance</code></td><td>模型实例</td><td>共同运行指定模型的一组进程。<a href="cell.html#deployment">完整副本</a>可以同时服务多个请求</td></tr>
+              <tr><td><code>StateBinding</code></td><td>状态绑定</td><td>当前执行对 Host、Pinned 或 VRAM 缓冲的短生命周期绑定，需核对租户、布局、版本、纪元和可见性</td></tr>
+              <tr><td>Provider capability evidence</td><td>Provider 能力证据</td><td>设备、模型、kernel、布局、状态和 Completion 的可核验证据，缺证时不得把服务标为就绪</td></tr>
               <tr><td><code>run_epoch</code> / <code>fencing</code></td><td>运行纪元 / 旧执行隔离</td><td>任务切换执行权后，用新的纪元拒绝旧执行的迟到写入</td></tr>
               <tr><td><code>InferPlan</code> / <code>StateContract</code> / <code>BackendVariant</code></td><td>推理计划 / 状态契约 / 后端变体</td><td>描述如何计算、可沿用的状态，以及哪种后端实现适用</td></tr>
               <tr><td><code>ProofStatus</code></td><td>证明状态</td><td>记录状态复用的证明程度，帮助判断何时需要完整回放</td></tr>

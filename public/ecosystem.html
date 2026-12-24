@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#06131d"><meta property="og:title" content="生态组件 — TachyOS"><meta property="og:description" content="多机模型服务何时能接单？追问同一份报告能复用多少计算？从推理、Agent 等待和具身训练恢复三个场景看 TachyOS 的设计。"><meta property="og:image" content="https://tachyos.tech/assets/img/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"><link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="alternate" hreflang="zh-CN" href="https://tachyos.tech/ecosystem.html"><link rel="alternate" hreflang="en" href="https://tachyos.tech/en/ecosystem.html"><link rel="alternate" hreflang="x-default" href="https://tachyos.tech/ecosystem.html">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261220b">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261224a">
   <link rel="stylesheet" href="assets/css/ecosystem.css?v=20261220-2">
 </head>
 <body>
@@ -20,7 +20,7 @@
   <header class="page-hero eco-intro"><div class="container">
     <span class="kicker">Ecosystem</span>
     <h1>TachyOS 如何运行一项任务？</h1>
-    <p class="lede">追问同一份报告能少算多少？Agent 等回执时能让出哪些资源？五张动态图展示 TachyOS 的设计。<br><a href="vision.html#native-stack">裸金属集群架构图 →</a> · <a href="#components">四个开源组件 ↓</a> · <a href="#embodied-training">具身训练恢复算例 ↓</a> · <a href="#standard-systems">数据层标准系统 ↓</a></p>
+    <p class="lede">追问同一份报告能少算多少？Agent 等回执时能让出哪些资源？五张动态图展示 TachyOS 的设计。<br><a href="vision.html#native-stack">裸金属集群架构图 →</a> · <a href="#platform-map">Kubernetes / Docker 对照表 ↓</a> · <a href="#components">四个开源组件 ↓</a> · <a href="#embodied-training">具身训练恢复算例 ↓</a> · <a href="#standard-systems">数据层标准系统 ↓</a></p>
   </div></header>
 
   <main>
@@ -163,9 +163,59 @@
         <ul class="eco-key" aria-label="图例">
           <li>请求与控制</li><li>数据传输</li><li>回执与引用</li><li>等待或备选路径</li>
         </ul>
-        <a href="#components">查看组件与实现进度 <span aria-hidden="true">↓</span></a>
+        <a href="#platform-map">查看平台映射与最新进展 <span aria-hidden="true">↓</span></a>
       </div>
     </div></section>
+
+    <section class="section soft" id="platform-map">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Platform Mapping · 2026-12-24</span>
+          <h2>从 Kubernetes / Docker 到 Tachy 的对应关系</h2>
+          <p>这些对应关系用于解释边界和接入方式。TachyOS 可以与 Kubernetes、Docker 或其他外部平台共存，Factory、Loom、Warp 和数据层仍分别保有自己的事实与授权边界。</p>
+        </div>
+        <div class="table-wrap" tabindex="0">
+          <table class="platform-map-table" style="min-width:72rem">
+            <thead><tr><th scope="col">Kubernetes 或 Docker 概念</th><th scope="col">Tachy 对应</th><th scope="col">DeepInfer 适配内容</th></tr></thead>
+            <tbody>
+              <tr><td>Cluster</td><td><code>Factory</code></td><td>模型、Provider、制品、租户和容量治理</td></tr>
+              <tr><td>Node Pool</td><td><code>CapacityCell</code></td><td>硬件拓扑、故障域、资源核算和通信域</td></tr>
+              <tr><td>Scheduler</td><td><code>Loom</code></td><td>阶段、配额、<code>Quantum</code>、Prefill / Decode 容量</td></tr>
+              <tr><td>Service Router</td><td><code>TachyAware</code></td><td>在已授权范围内选择完整 Provider 服务组</td></tr>
+              <tr><td>Device Plugin</td><td><code>Warp NodeAgent</code></td><td>GPU、NIC、NVMe、GDR、NUMA 能力发现</td></tr>
+              <tr><td>CRD</td><td><code>InferPlan</code>、<code>BackendVariant</code>、<code>RuntimeProfile</code></td><td>计算契约和部署闭包</td></tr>
+              <tr><td>OCI Image</td><td><code>Runtime Image</code> 或 <code>Native Runtime Artifact</code></td><td>DeepInfer wheel、C++ 扩展、kernel、Recipe、模型依赖</td></tr>
+              <tr><td>Container Runtime</td><td><code>Warp Bubble</code> / <code>Provider Activation</code></td><td>Provider 生命周期、隔离、资源和 fencing</td></tr>
+              <tr><td>Persistent Volume</td><td><code>TachyKV</code>、<code>TachyFS</code></td><td>主 KV、Indexer KV 和状态对象</td></tr>
+              <tr><td>Volume Mount</td><td><code>StateBinding</code></td><td>当前执行中的 Host / Pinned / VRAM 缓冲绑定</td></tr>
+              <tr><td>Readiness Probe</td><td>Provider capability evidence</td><td>设备、模型、kernel、布局、状态和 Completion 验证</td></tr>
+              <tr><td>StatefulSet</td><td><code>ModelInstance</code></td><td>权重驻留、并行布局、常驻引擎和阶段副本</td></tr>
+              <tr><td>Pod lifecycle</td><td><code>RuntimeActivation</code></td><td>启动、运行、排空、取消、恢复和结算</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead-copy">映射中的 OCI 镜像是交付形式，<code>RuntimeProfile</code>、租约、fencing、StateBinding 和 Completion 才是 Tachy 的执行语义。DeepInfer 的 Provider 私有优化保留在适配器和签名扩展中，不会被复制进 Loom、TachyAware 或 Warp 的通用选择分支。</p>
+      </div>
+    </section>
+
+    <section class="section" id="latest-progress">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Latest Progress · 2026-12-24</span>
+          <h2>最新进展与当前边界</h2>
+          <p>以下进展来自生态总纲和各仓当天的架构、参考切片与核心代码。参考实现和静态检查通过，不等同于真实 GPU、生产 Provider 或跨节点服务已经接通。</p>
+        </div>
+        <div class="grid cols-3">
+          <article class="card progress-card"><span class="badge">架构已登记</span><h3>InferenceCellBundle 成为一级对象</h3><p>生态总纲 v0.2.66 和 Bundle 设计 v0.1 已把运行制品、模型制品、ProviderType、BackendVariant、StateContract、StageGraph、CellBlueprint、RuntimeProfile 模板、计划模板、回退策略和证据绑定为可签名发布对象。<code>CellActivation</code> 再绑定 CapacityCell、环境纪元、租约和 fencing。</p></article>
+          <article class="card progress-card"><span class="badge">参考切片已接入</span><h3>RouteView 贯通请求级边界</h3><p>Loom、Warp、Exec、Connector、TachyAware、Control、Console 与 TachyKV 已围绕 RouteView 固定一次请求或 Prefill attempt 的解析、Decode 复用、route / member epoch 和 stale、partial、unknown、conflicting 拒绝语义。实际 Data Layer 回放和跨仓实机验收仍待完成。</p></article>
+          <article class="card progress-card"><span class="badge">硬门已收紧</span><h3>StateBinding 与激活校验</h3><p>TachyInfer 的 Bundle 合同切片、Warp 的 Activation binding 和状态发布检查已把租户、布局指纹、环境纪元、run_epoch、fencing、制品摘要和 Completion 纳入核验。失败路径保持拒绝或已批准的回退，不把缺证据当作命中。</p></article>
+          <article class="card progress-card"><span class="badge">设计适配器</span><h3>DeepInfer 首个 Provider 方向</h3><p><code>deepinfer</code> 已作为 ProviderType 写入 Bundle 设计。DeepSeek-V4.1-Flash 的 VE、SM100 Prefill / Decode、Ascend 950 变体和主 KV、Indexer KV、SWA、YOCO、Engram、多模态状态边界已经定义。真实 DeepInfer Provider、wheel / kernel 运行和 GPU 证据尚未形成。</p></article>
+          <article class="card progress-card"><span class="badge status">硬件事实已探测</span><h3>M6 与 Spark 仍在接入前</h3><p>M6 已证明基础 MLX GPU 计算并支持 Ollama 小模型演示。Spark 已取得 GB10、CUDA 13.0 和 <code>nvcc</code> 能力事实。两边都还没有可宣称的 Warp 生产 Provider、NodeAgent、真实模型兼容矩阵或 GPU 生命周期证据。</p></article>
+          <article class="card progress-card"><span class="badge status">下一关</span><h3>从合同切片走向闭环</h3><p>下一阶段是统一 Bundle Schema 与 Registry，完成真实 TachyKV PlanBundle 映射，接通 M6 / Spark Provider 和 NodeAgent，再用 Console 贯通部署、Prefill、Decode、Completion、排空、恢复、回滚与性能对照。</p></article>
+        </div>
+        <div class="note" style="margin-top:22px"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><div><a href="roadmap.html">查看验证路线图 →</a> · <a href="tachy-infer.html">查看 TachyInfer 契约 →</a> · <a href="warp-runtime.html">查看 Warp 激活边界 →</a></div></div>
+      </div>
+    </section>
 
     <section id="components" class="section"><div class="container">
       <div class="section-head"><span class="kicker">Components</span><h2>四个组件各自负责什么？</h2><p>一项能力可以由现有系统的插件、库或独立组件实现。以下四个例子说明哪些信息会改变决定，以及怎样检验新增一层是否值得。 <a href="docs.html#ecosystem-relationships">比较已有方案 →</a></p></div>

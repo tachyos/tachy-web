@@ -510,6 +510,11 @@ html[lang="en"] .hero h1 { font-size: clamp(38px, 4.2vw, 58px); }
 }
 .page-hero .lede a { color: var(--cyan); font-size: .92em; }
 #compare, #standard-systems, #components { scroll-margin-top: 65px; }
+#platform-map, #latest-progress { scroll-margin-top: 96px; }
+#platform-map .platform-map-table td:first-child { min-width: 155px; }
+#platform-map .platform-map-table td:nth-child(2) { min-width: 220px; }
+#platform-map .platform-map-table td:nth-child(3) { min-width: 360px; }
+#latest-progress .progress-card { min-height: 100%; }
 #standard-systems .table-wrap { margin-bottom: 22px; }
 .choice-control input:disabled { cursor: default; }
 
